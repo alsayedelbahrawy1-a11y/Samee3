@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-9in2IKGtco03SmKQg3LLpV2CaeXYvceG2iTnd/Qj+ls='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-Artwv1xXOoOdgORGv5aC+ETcK13YIgy6RsUedRC7i6k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -243,6 +243,14 @@ body.mode-tasmee3 .bottom-bar{display:none}
 body.mode-tasmee3 .mushaf-stage{padding-bottom:56px}
 body.mode-tasmee3 .float-status{display:none}
 .t3bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 11px;box-shadow:var(--shadow-lg)}
+.t3-pick-wrap{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.t3-pick{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;max-width:min(92vw,420px);box-shadow:var(--shadow-lg);text-align:center}
+.t3-pick-t{font-weight:700;font-size:15px;margin-bottom:4px}
+.t3-pick-s{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.t3-pick-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.t3-starttip{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom));z-index:60;max-width:min(92vw,430px);text-align:center;font-size:12px;line-height:1.7;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:7px 12px;box-shadow:var(--shadow-lg);color:var(--muted)}
+body.mode-tasmee3 .t3-starttip{display:block}
+body.t3-running .t3-starttip{display:none}
 body.mode-tasmee3 .t3bar{display:flex}
 .t3-stop{width:34px;height:34px;border-radius:50%;background:#d94a3d;color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .t3-stop.is-start{background:var(--primary);color:#fff}
@@ -762,6 +770,8 @@ body.is-offline #netBadge{display:block}
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
   </button>
 </div>
+
+<div class="t3-starttip" id="t3StartTip">ابدأ من أول آية على طول، من غير بسملة — ده في التسميع بس، مش في القراءة العادية.</div>
 
 <div class="toast" id="toast"></div>
 <audio id="audioEl" preload="auto" playsinline webkit-playsinline></audio>
@@ -3946,6 +3956,13 @@ function t3OnPosition(ev){
   T3.lastVK=`${c.word.surah}:${c.word.ayah}`;
   const now=Date.now();
   if(now-T3.followT>900){ T3.followT=now; t3Follow(T3.lastVK); }
+  if(T3.segments&&T3.segments.length>1&&T3.segEnds&&T3.segIdx<T3.segments.length-1){
+    const endIdx=T3.segEnds[T3.segIdx];
+    if(endIdx!=null&&endIdx>=0){
+      if(T3.pending&&idx>=endIdx) t3OpenSegment();   /* مؤقتًا: تبديل فوري عشان نقيس حالة السكتة */
+      else if(!T3.pending&&idx>=Math.max(0,endIdx-3)) t3SwapSegment();
+    }
+  }
   if(idx>=T3.words.length-1 && !T3.atEnd){
     T3.atEnd=true; toast("وصلت آخر الصفحة — اقفل المايك لما تخلص");
     try{
@@ -3955,6 +3972,95 @@ function t3OnPosition(ev){
     }catch(e){ T3.endFrame=0; }
   }
 }
+/* آخر كلمة في السورة الحالية: نفتح سيارة تانية لنفس الميك بدل ما نقفل ونفتح */
+/* التبديل على مرحلتين:
+   ١) نسخّن تاب الميك بتاع السورة الجاية بدري (٣ كلمات قبل آخر السورة) وهو مقفول —
+      عشان تكلفة فتحه ورسايل أول بلوكات منه تقع على صوت السورة القديمة، مش على أول السورة الجديدة.
+   ٢) عند آخر كلمة بنفتح التاب المقفول ونقفل القديم — فالسورة الجديدة تبدأ من أول كلمة نضيفة. */
+async function t3SwapSegment(){
+  if(T3.swapping||T3.pending) return;
+  if(!T3.segments||T3.segIdx>=T3.segments.length-1) return;
+  T3.swapping=true;
+  const next=T3.segIdx+1, sg=T3.segments[next];
+  let ss=null;
+  try{ ss=T3.mod.start({surah:sg.surah,fromAyah:sg.fromAyah,toAyah:sg.toAyah}); }catch(e){ ss=null; }
+  if(ss){
+    ss.subscribe(t3OnEvent);
+    let nm=null;
+    if(T3.mic&&T3.prep){
+      try{ nm=await T3.mod.listenMic(ss,T3.prep,t3LevelFor(next)); if(nm&&nm.setOpen) nm.setOpen(false); }
+      catch(e){ nm=null; t3PushLog({t:"swap",cls:"mic_rebind_failed",loc:sg.surah+":1",ms:Date.now()}); }
+    }
+    T3.pending={sess:ss,mic:nm,idx:next,sg:sg};
+  }
+  T3.swapping=false;
+}
+function t3OpenSegment(){
+  const p=T3.pending; if(!p) return;
+  T3.pending=null;
+  const prev=T3.session, oldMic=T3.mic, tSwap=Date.now();
+  T3.session=p.sess; T3.sessions.push(p.sess); T3.segIdx=p.idx; T3.swaps=(T3.swaps||0)+1;
+  try{ if(p.mic&&p.mic.setOpen) p.mic.setOpen(true); }catch(e){}
+  if(p.mic) T3.mic=p.mic;
+  try{ if(prev&&prev.end) prev.end().catch(()=>{}); }catch(e){}
+  /* التابات ما بتتقفلش (stop() بيقفل الكونتكست المشترك)، فبنوقف ضخها بس.
+     محدود: تاب واحد لكل مقطع في الصفحة — ٨ بالكتير — ومش بيكبر مع الوقت. */
+  try{ if(oldMic&&oldMic.setOpen) oldMic.setOpen(false); }catch(e){}
+  t3PushLog({t:"swap",cls:"segment_swap",loc:p.sg.surah+":1",ms:Date.now(),gapMs:Date.now()-tSwap});
+}
+
+/* كشف السكتة: مستوى الصوت بيوصل كل ٢٠ مللي، والسكتة = ٢٠٠ مللي تحت الحد.
+   الحد -٣٣ ديسيبل مقيس من تتبّع مستوى الملف نفسه (الكلام عند -٢٥ تقريبًا، السكوت عند -٤٠). */
+const T3_PAUSE_DB=-40, T3_PAUSE_MS=200, T3_ARM_MS=250;
+async function t3StartLevelWatch(){
+  try{
+    const p=T3.prep; if(!p||!p.stream||T3.an){ T3.watchErr="guard: prep="+(!!p)+" stream="+(!!(p&&p.stream))+" an="+(!!T3.an); return; }
+    const st=(p.stream&&typeof p.stream.then==="function")?await p.stream:p.stream;
+    if(!st){ T3.watchErr="no stream"; return; }
+    const ctx=p.context||new (window.AudioContext||window.webkitAudioContext)();
+    T3.acState=ctx.state;
+    try{ if(ctx.state!=="running") await ctx.resume(); T3.acState=ctx.state; }catch(e){ T3.watchErr="resume: "+String(e).slice(0,90); }
+    const src=ctx.createMediaStreamSource(st);
+    const an=ctx.createAnalyser(); an.fftSize=1024; src.connect(an);
+    const g=ctx.createGain(); g.gain.value=0; an.connect(g); g.connect(ctx.destination);
+    T3.an=an; T3.anBuf=new Uint8Array(an.fftSize);
+    T3.levelTimer=setInterval(()=>{
+      try{
+        an.getByteTimeDomainData(T3.anBuf);
+        let q=0; for(let i=0;i<T3.anBuf.length;i++){ const d=(T3.anBuf[i]-128)/128; q+=d*d; }
+        const db=10*Math.log10(q/T3.anBuf.length+1e-12);
+        T3.lvlMin=(T3.lvlMin===undefined)?db:Math.min(T3.lvlMin,db);
+        T3.lvlMax=(T3.lvlMax===undefined)?db:Math.max(T3.lvlMax,db);
+        const now=performance.now();
+        if(db>T3_PAUSE_DB) T3.lastLoud=now;
+        if(T3.arm){
+          const quiet=now-(T3.lastLoud||0), waited=now-T3.arm.t0;
+          if(quiet>=T3_PAUSE_MS||waited>=T3_ARM_MS){
+            T3.pauseLog=T3.pauseLog||[];
+            T3.pauseLog.push({quiet:Math.round(quiet),waited:Math.round(waited),why:quiet>=T3_PAUSE_MS?"pause":"cap",db:Math.round(db)});
+            T3.arm=null; t3OpenSegment();
+          }
+        }
+      }catch(e){}
+    },20);
+  }catch(e){ T3.watchErr=String(e).slice(0,140); }
+}
+function t3LevelFor(tag){ return function(v){
+  const _now=performance.now();
+  try{ T3.chunks=T3.chunks||[]; if(T3.chunks.length<8000) T3.chunks.push([tag,Math.round(_now)]); }catch(e){}
+  try{
+    if(typeof v==="number"){ if(v>T3_PAUSE_DB) T3.lastLoud=_now; if(!T3.lvlMin||v<T3.lvlMin) T3.lvlMin=v; if(!T3.lvlMax||v>T3.lvlMax) T3.lvlMax=v; }
+    if(T3.arm&&_now>=T3.arm.t0){
+      const quiet=_now-(T3.lastLoud||0);
+      if(quiet>=T3_PAUSE_MS || _now-T3.arm.t0>=T3_ARM_MS){
+        T3.pauseLog=T3.pauseLog||[];
+        T3.pauseLog.push({quiet:Math.round(quiet),waited:Math.round(_now-T3.arm.t0),why:quiet>=T3_PAUSE_MS?"pause":"cap",db:Math.round(v||0)});
+        T3.arm=null; t3OpenSegment();
+      }
+    }
+  }catch(e){}
+  if(T3.onLevelHook){ try{ T3.onLevelHook(v); }catch(e){} }
+}; }
 function t3OnChecker(ev){
   const st=ev.state;
   const key=ev.location?t3KeyRef(ev.location):null;
@@ -3971,6 +4077,7 @@ function t3OnChecker(ev){
     return;
   }
   if(st!=="confirmed"&&!ev.due) return;
+
   if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage") return;  /* مفيش توقّف على التخطّي */
   if(!ev.location||!t3InRange(ev.location.surah,ev.location.ayah)) return;
   /* الغلطة على كلام قُرأ قبل كده بمسافة؟ ده تكرار، مش غلط */
@@ -4044,7 +4151,7 @@ async function t3ExitPage(){
   $("t3ChipN").textContent="٠"; $("t3Chip").classList.remove("bad");
   t3Note("");
   state.tasmee3=false;
-  document.body.classList.remove("mode-tasmee3");
+  document.body.classList.remove("mode-tasmee3"); document.body.classList.remove("t3-running");
   document.querySelectorAll("#spreadWrap .qw").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra","t3w","masked"));
   T3.marks=new Map(); T3.ord=new Map(); T3.widx=new Map(); T3.words=[]; T3.range=null; window.__t3Range=null;
   T3.endFrame=0; T3.startMs=0; T3.atEnd=false;
@@ -4102,26 +4209,34 @@ async function t3RunStrict(){
   }
   $("t3Strict").innerHTML=`<div class="t3-empty">بيفحص الحروف…</div>`;
   await new Promise(r=>setTimeout(r,20));
-  const a0=T3.start?T3.start.idx:0, b0=T3.posIdx>=0?T3.posIdx:T3.words.length-1;
-  const rec=T3.words.slice(a0,b0+1);
+  /* الفحص بيتم على كل جلسة لوحدها: كل جلسة شافت سورتها هي بس،
+     فبنقارن شهادة كل جلسة بكلمات مقطعها هي، وبعدين نجمع النتيجة. */
   let res=null;
   try{
-    let all=sess.evidence?sess.evidence():[];
-    if(T3.endFrame){
-      const cut=T3.endFrame;
-      all=all.map(ev=>({phonemes:(ev.phonemes||[]).filter(p=>p.start<=cut)}));
+    const sessList=(T3.sessions&&T3.sessions.length)?T3.sessions:[sess];
+    const ends=T3.segEnds||[];
+    let flagged=[];
+    for(let i=0;i<sessList.length;i++){
+      const ss=sessList[i];
+      if(!ss||!ss.evidence) continue;
+      const a0=(i===0)?0:((ends[i-1]!=null&&ends[i-1]>=0)?ends[i-1]+1:0);
+      const b0=(ends[i]!=null&&ends[i]>=0)?ends[i]:T3.words.length-1;
+      const rec=T3.words.slice(a0,b0+1);
+      if(!rec.length) continue;
+      let all=ss.evidence()||[];
+      /* جلسة اتقفلت: الصوت بعد نهايتها مش بتاعها */
+      const cut=(ss===sess)?T3.endFrame:(ss.endFrame||0);
+      if(cut) all=all.map(ev=>({phonemes:(ev.phonemes||[]).filter(p=>p.start<=cut)}));
+      let r=null;
+      try{ r=mod.strictCheck(all,rec,T3.thr); }catch(e){ continue; }
+      if(!r||!r.flagged||!r.flagged.length) continue;
+      /* آخر كلمة في المقطع: الصوت بيتقطع عندها (نقل لسورة تانية أو إيقاف) فمش عادل عليها */
+      const _last=rec[rec.length-1];
+      flagged=flagged.concat(r.flagged.filter(f=>!(f.word.s===_last.s&&f.word.a===_last.a&&f.word.w===_last.w)));
     }
-    res=mod.strictCheck(all,rec.length?rec:T3.words,T3.thr);
+    res={flagged:flagged};
   }
   catch(e){ $("t3Strict").innerHTML=`<div class="t3-empty">الفحص مش متاح: ${esc(t3Err(e))}</div>`; return null; }
-  /* آخر كلمة في المقطع: الصوت بيقطع عندها (سكتة أو إيقاف) ففحص الحروف مش عادل عليها.
-     لو فيها غلط حقيقي، فحص المحرّك المباشر هو اللي بيلقطه. */
-  const _rec=(rec.length?rec:T3.words);
-  const _last=_rec[_rec.length-1];
-  if(_last&&res.flagged&&res.flagged.length){
-    res.flagged=res.flagged.filter(f=>!(f.word.s===_last.s&&f.word.a===_last.a&&f.word.w===_last.w));
-    res.lastWordSkipped=true;
-  }
   T3.lastStrict=res;
   if($("t3StrictThr")) $("t3StrictThr").textContent="الحد: "+toAr(T3.thr)+" حرف";
   if(!res.flagged.length){ $("t3Strict").innerHTML=`<div class="t3-ok">مطابق: مفيش فرق في الحروف</div>`; return res; }
@@ -4139,6 +4254,29 @@ function t3StartSession(){
   if(state.tasmee3){ t3OpenRes(); return; }
   t3Begin();
 }
+/* صفحة فيها أكتر من سورة: بنسأله يختار سورة واحدة.
+   السبب مقيس: بدء جلسة جديدة في نص التلاوة بيخلي أول ٣-٤ كلمات في السورة الجديدة
+   تطلع غلط، سواء كان بين السورتين سكتة أو لأ. جلسة واحدة من أول السورة نضيفة. */
+function t3PickSurah(segs){
+  return new Promise(res=>{
+    const names={112:"الإخلاص",113:"الفلق",114:"الناس"};
+    const d=document.createElement("div");
+    d.className="t3-pick-wrap";
+    d.innerHTML='<div class="t3-pick"><div class="t3-pick-t">اختار السورة اللي عايز تسمّعها</div><div class="t3-pick-s">التسميع بيبقى لسورة واحدة في المرة</div><div class="t3-pick-b"></div></div>';
+    const box=d.querySelector(".t3-pick-b");
+    segs.forEach(sg=>{
+      const b=document.createElement("button");
+      b.type="button"; b.className="pill"; b.textContent=names[sg.surah]||("سورة "+toAr(sg.surah));
+      b.onclick=()=>{ d.remove(); res(sg); };
+      box.appendChild(b);
+    });
+    const c=document.createElement("button");
+    c.type="button"; c.className="tiny-btn"; c.textContent="إلغاء";
+    c.onclick=()=>{ d.remove(); res(null); };
+    box.appendChild(c);
+    document.body.appendChild(d);
+  });
+}
 async function t3Begin(opts){
   opts=opts||{};
   if(T3.running||T3.busy) return null;
@@ -4149,6 +4287,14 @@ async function t3Begin(opts){
   try{
     const p=await t3PagePassage(opts.range||null);
     if(!p){ toast("الصفحة لسه بتتحمّل — جرّب بعد ثانية"); if(!opts.feed) micRestorePlayback(); return null; }
+    if((p.segments||[]).length>1&&!opts.oneSurah){
+      T3.busy=false;
+      const pick=await t3PickSurah(p.segments);
+      if(!pick){ if(!opts.feed) micRestorePlayback(); return null; }
+      return t3Begin(Object.assign({},opts,{oneSurah:true,surah:pick.surah,fromAyah:pick.fromAyah,toAyah:pick.toAyah,segments:[pick]}));
+    }
+    if(opts.segments) p.segments=opts.segments;
+    if(opts.oneSurah){ p.surah=opts.surah; p.fromAyah=opts.fromAyah; p.toAyah=opts.toAyah; }
     if(!T3.refReady){
       if(!T3.mod.hasReference()){
         t3Note("بننزّل نص القرآن للمقارنة… (مرة واحدة)");
@@ -4189,6 +4335,11 @@ async function t3Begin(opts){
       });
     }catch(e){}
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
+    /* نهاية كل مقطع داخل T3.words — عشان نعرف امتى ننتقل لسورة تانية */
+    T3.segEnds=[]; { let last=-1; (p.segments||[]).forEach(sg=>{
+        let end=last; T3.words.forEach((w,i)=>{ if(w.s===sg.surah&&w.a>=sg.fromAyah&&w.a<=sg.toAyah) end=i; });
+        T3.segEnds.push(end); last=end; }); }
+    T3.segIdx=0; T3.sessions=[]; T3.swaps=0;
     T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set();
     t3MaskAll();
     t3EnterPage();
@@ -4196,9 +4347,10 @@ async function t3Begin(opts){
     await new Promise(r=>setTimeout(r,200));
     t3Paint();
     t3UpdateChip(); t3RenderRes();
-    const session=T3.mod.start(p);
-    T3.session=session;
-    session.subscribe(t3OnEvent);
+    const _startSeg=(i)=>{ const sg=T3.segments[i];
+      const ss=T3.mod.start({surah:sg.surah,fromAyah:sg.fromAyah,toAyah:sg.toAyah});
+      ss.subscribe(t3OnEvent); T3.session=ss; T3.sessions.push(ss); T3.segIdx=i; return ss; };
+    const session=_startSeg(0);
     t3UiRunning(false);
     $("t3Timer").textContent="٠:٠٠";
     if(opts.feed){
@@ -4237,16 +4389,16 @@ async function t3StartMic(){
   micStopPlayback();   /* التلاوة تقف خالص قبل ما الميك يفتح */
   if(!T3.mod){ try{ await t3Load(); }catch(e){ return; } }
   let prep=null;
-  try{ prep=T3.mod.prepareMic(); }catch(e){ toast("الميكروفون مش متاح — افتح الصفحة على https"); return; }
+  try{ prep=T3.mod.prepareMic(); T3.prep=prep; }catch(e){ toast("الميكروفون مش متاح — افتح الصفحة على https"); return; }
   try{
-    T3.mic=await T3.mod.listenMic(T3.session,prep,null);
+    T3.mic=await T3.mod.listenMic(T3.session,prep,t3LevelFor(0)); document.body.classList.add("t3-running"); t3StartLevelWatch().catch(()=>{});
   }catch(e){ try{ prep.release(); }catch(e2){} toast(t3Err(e)); return; }
   if(!T3.t0) T3.t0=Date.now();
   t3UiRunning(true);
 }
 async function t3Stop(){
   if(!T3.session) return;
-  const mic=T3.mic, sess=T3.session; T3.mic=null;
+  const mic=T3.mic, sess=T3.session; T3.mic=null; document.body.classList.remove("t3-running"); try{ if(T3.levelTimer) clearInterval(T3.levelTimer); T3.levelTimer=null; }catch(e){}
   const to=ms=>new Promise(r=>setTimeout(r,ms));
   if(mic){ try{ await Promise.race([mic.stop(),to(5000)]); }catch(e){} }
   else { T3.aborted=true; try{ await Promise.race([sess.end(),to(4000)]); }catch(e){} }
@@ -4291,7 +4443,7 @@ function t3State(){
     summary:$("t3ResCounts")?$("t3ResCounts").textContent.replace(/\s+/g," ").trim():"",
     strictText:$("t3Strict")?$("t3Strict").textContent.trim():"",
     resOpen:$("sheet-t3res")?$("sheet-t3res").classList.contains("open"):false,
-    endFrame:T3.endFrame||0, startMs:T3.startMs||0, cursor:T3.cursor, jumps:T3.jumps||0, log:T3.log.slice(-60)
+    endFrame:T3.endFrame||0, startMs:T3.startMs||0, cursor:T3.cursor, jumps:T3.jumps||0, swaps:T3.swaps||0, segIdx:T3.segIdx||0, sessions:(T3.sessions||[]).length, chunks:(T3.chunks||[]).slice(0), pauseLog:(T3.pauseLog||[]).slice(0), lvlMin:T3.lvlMin||null, lvlMax:T3.lvlMax||null, watchErr:T3.watchErr||null, acState:T3.acState||null, chunkCount:(T3.chunks||[]).length, log:T3.log.slice(-60)
   };
 }
 async function t3RunAudio(o){
@@ -4389,6 +4541,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v46 -->
+<!-- samee3 build v47 -->
 </body>
 </html>
