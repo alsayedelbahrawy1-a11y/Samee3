@@ -3,7 +3,7 @@
    القاعدة: HTML دائمًا من الشبكة الأول (لو فيه نت)، والكاش بديل.
    أي نشر جديد بياخد الأولوية على طول، والكاش القديم بيتشال في activate. */
 
-const BUILD = "v23";                       /* بيتغيّر مع كل نشر */
+const BUILD = "v29";                       /* بيتغيّر مع كل نشر */
 const SHELL_CACHE = "samee3-shell-" + BUILD;
 const RUNTIME_CACHE = "samee3-runtime-" + BUILD;
 const SHELL = [
@@ -66,14 +66,40 @@ async function networkFirst(request, cacheName) {
   }
 }
 
+const RUNTIME_CAP = 220;                    /* حد أقصى لعدد مدخلات كاش التشغيل */
+
+async function trimCache(cache, cap) {
+  try {
+    const keys = await cache.keys();
+    for (let i = 0; i < keys.length - cap; i++) await cache.delete(keys[i]);
+  } catch (e) {}
+}
+
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const key = canonical(request.url);
   const hit = await cache.match(key);
   if (hit) return hit;
   const res = await fetch(request);
-  if (res && res.ok) { try { await cache.put(key, res.clone()); } catch (e) {} }
+  if (res && res.ok) {
+    try { await cache.put(key, res.clone()); trimCache(cache, RUNTIME_CAP); } catch (e) {}
+  }
   return res;
+}
+
+/* موديول التسميع لازم يبقى طازة: الشبكة الأول، والكاش بديل */
+async function freshFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const key = canonical(request.url);
+  try {
+    const res = await withTimeout(fetch(request, { cache: "no-store" }), NET_TIMEOUT);
+    if (res && res.ok) { try { await cache.put(key, res.clone()); trimCache(cache, RUNTIME_CAP); } catch (e) {} }
+    return res;
+  } catch (e) {
+    const hit = await cache.match(key);
+    if (hit) return hit;
+    throw e;
+  }
 }
 
 self.addEventListener("fetch", (event) => {
@@ -89,7 +115,8 @@ self.addEventListener("fetch", (event) => {
 
   /* 2) ملفات التطبيق نفسه (نفس الأصل) + الخطوط: الكاش الأول */
   if (url.origin === self.location.origin) {
-    if (/\.(js|css|woff2?|png|svg|webmanifest)$/.test(url.pathname) || url.pathname.endsWith("/samee3-asr.js")) {
+    if (url.pathname.endsWith("/samee3-asr.js")) { event.respondWith(freshFirst(req, RUNTIME_CACHE)); return; }
+    if (/\.(js|css|woff2?|png|svg|webmanifest)$/.test(url.pathname)) {
       event.respondWith(cacheFirst(req, RUNTIME_CACHE));
     }
     return;
