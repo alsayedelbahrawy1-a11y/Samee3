@@ -2437,7 +2437,7 @@ function vmResolve(text){
 
 /* ---- تنفيذ الأمر عبر نفس أدوات التطبيق ---- */
 async function vmExec(c, heard, viaModel){
-  const tag=viaModel?" · (موديل)":"";
+  const tag=viaModel?(typeof viaModel==="string"?" · ("+viaModel+")":" · (موديل)"):"";
   try{
     if(c.action==="play"){
       /* الرواية: بنشوف القارئ ده عنده الرواية دي في التطبيق ولا لأ — ومش بنخمّن */
@@ -2473,6 +2473,10 @@ async function vmExec(c, heard, viaModel){
       return true;
     }
     if(c.action==="change_reciter"){
+      if(c.reciter&&vmPendingFail&&Date.now()-vmPendingFail.at<120000){
+        vmLearnAdd(vmPendingFail.text,{action:"play",surah:parseVK(state.curVK)[0],reciter:c.reciter});
+        vmPendingFail=null;
+      }
       if(!c.reciter){
         const nm=c.reciterLive?`«${c.reciterLive}»`:"القارئ الجديد";
         logAsst(heard,`سمعت ${nm}، ومش لاقيه في قائمة القرّاء. مش هغيّر لقارئ تاني بالغلط.`);
@@ -2542,6 +2546,49 @@ function vmCatalogPrompt(){
 قواعد: «تسميع» و«استماع» نفس الشيء = tasmee3. سورة بدون أمر صريح = play. سؤال عام مش أمر = none.`;
   return vmPromptCache;
 }
+/* تحويل رد الموديل (JSON) لأمر متحقَّق منه ضد الكتالوج — مفيش تنفيذ من غير التحقق ده */
+function vmCommandFromJSON(j, heard){
+  const c={ok:false,heard:heard||"",action:(j&&j.action)||"none",surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,signal:true,confidence:Number((j&&j.confidence)||0)};
+  if(j&&j.surah!==null&&j.surah!==undefined&&j.surah!==""){
+    const num=parseInt(String(j.surah).replace(/[^\d]/g,""),10);
+    if(num>=1&&num<=114) c.surah=num;
+    else { const su=vmResolveSurah(String(j.surah)); if(su) c.surah=su.n; }
+  }
+  if(j&&j.reciter_id){ c.reciter=vmReciterById(String(j.reciter_id))||vmResolveReciter(String(j.reciter_id)); if(c.reciter&&c.reciter.ambiguous) c.reciter=null; }
+  if(j&&j.ayah) c.ayah=Math.max(1,Math.min(286,parseInt(j.ayah,10)||0))||null;
+  if(j&&j.page) c.page=Math.max(1,Math.min(604,parseInt(j.page,10)||0))||null;
+  if(j&&j.juz) c.juz=Math.max(1,Math.min(30,parseInt(j.juz,10)||0))||null;
+  if(j&&j.hizb) c.hizb=Math.max(1,Math.min(60,parseInt(j.hizb,10)||0))||null;
+  if(j&&j.theme) c.theme=["dark","light","sepia"].includes(String(j.theme))?String(j.theme):null;
+  if(c.action==="play"&&c.surah) c.ok=true;
+  else if(c.action&&c.action!=="play"&&c.action!=="none") c.ok=true;
+  return c;
+}
+/* Gemini بياخد الصوت مباشرة من المتصفح بمفتاح المستخدم — الكتالوج في نفس البرومت،
+   فالموديل بيختار من الأسماء الحقيقية بدل ما يكتب اللي سمعه على العموم. */
+async function vmGeminiAudio(ab){
+  const key=(state.aiKey||"").trim();
+  if(!key) return {ok:false,path:"no_key"};
+  const t0=vmNow();
+  try{
+    const body={contents:[{role:"user",parts:[
+        {text:vmCatalogPrompt()+"\n\nده تسجيل صوتي لأمر في التطبيق. حوّله لأمر واحد وأعد JSON فقط."},
+        {inlineData:{mimeType:"audio/wav",data:blobToB64(ab)}}]}],
+      generationConfig:{temperature:0,maxOutputTokens:220}};
+    const model=state.aiModel||"gemini-2.5-flash";
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+    const ms=Math.round(vmNow()-t0);
+    if(!r.ok) return {ok:false,path:"gemini_http_"+r.status,ms};
+    const data=await r.json();
+    const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
+    let txt=parts.filter(p=>p.text).map(p=>p.text).join(" ").trim().replace(/```json/gi,"").replace(/```/g,"");
+    const m=txt.match(/\{[\s\S]*\}/);
+    if(!m) return {ok:false,path:"gemini_no_json",ms};
+    const c=vmCommandFromJSON(JSON.parse(m[0]),"(صوت · Gemini)");
+    return Object.assign(c,{ok:c.ok,path:"gemini",ms});
+  }catch(e){ return {ok:false,path:"gemini_error",ms:Math.round(vmNow()-t0)}; }
+}
 async function vmModel(text){
   const t0=vmNow();
   try{
@@ -2565,20 +2612,7 @@ async function vmModel(text){
     const m=rawTxt.match(/\{[\s\S]*\}/);
     if(!m) return {ok:false,heard:text,action:null,reason:"no_json",ms:Math.round(vmNow()-t0)};
     const j=JSON.parse(m[0]);
-    const c={ok:false,heard:text,action:j.action||"none",surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,signal:true,confidence:Number(j.confidence||0),ms:Math.round(vmNow()-t0)};
-    if(j.surah!==null&&j.surah!==undefined&&j.surah!==""){
-      const num=parseInt(String(j.surah).replace(/[^\d]/g,""),10);
-      if(num>=1&&num<=114) c.surah=num;
-      else { const su=vmResolveSurah(String(j.surah)); if(su) c.surah=su.n; }
-    }
-    if(j.reciter_id){ c.reciter=vmReciterById(String(j.reciter_id))||vmResolveReciter(String(j.reciter_id)); }
-    if(j.ayah) c.ayah=Math.max(1,Math.min(286,parseInt(j.ayah,10)||0))||null;
-    if(j.page) c.page=Math.max(1,Math.min(604,parseInt(j.page,10)||0))||null;
-    if(j.juz) c.juz=Math.max(1,Math.min(30,parseInt(j.juz,10)||0))||null;
-    if(j.hizb) c.hizb=Math.max(1,Math.min(60,parseInt(j.hizb,10)||0))||null;
-    if(j.theme) c.theme=["dark","light","sepia"].includes(String(j.theme))?String(j.theme):null;
-    if(c.action==="play"&&c.surah) c.ok=true;
-    else if(c.action&&c.action!=="play"&&c.action!=="none") c.ok=true;
+    const c=vmCommandFromJSON(j,text); c.ms=Math.round(vmNow()-t0);
     return c;
   }catch(e){ return {ok:false,heard:text,action:null,reason:String(e&&e.message||e).slice(0,60),ms:Math.round(vmNow()-t0)}; }
 }
@@ -2593,9 +2627,19 @@ function vmNote(kind,ms,text,res){
 /* ---- نقطة الدخول: كل أمر (مكتوب أو مُحوّل من صوت) بيمرّ من هنا ---- */
 async function runVoiceCommand(text){
   const t0=vmNow();
+  const learned=vmLearnFind(text);
+  if(learned){
+    const okL=await vmExec(learned,text,"تعلّم");
+    vmNote("learned",vmNow()-t0,text,{ok:okL,action:learned.action,surah:learned.surah});
+    return;
+  }
   const local=vmResolve(text);
   if(local.ok){
     const okExec=await vmExec(local,text,false);
+    /* كان قبله أمر فشل؟ ده تصحيح — نحفظه */
+    if(vmPendingFail&&Date.now()-vmPendingFail.at<90000&&vmFlat(vmPendingFail.text)!==vmFlat(text)){
+      vmLearnAdd(vmPendingFail.text,local); vmPendingFail=null;
+    }
     vmNote("local",vmNow()-t0,text,{ok:okExec,action:local.action,surah:local.surah});
     return;
   }
@@ -2604,7 +2648,10 @@ async function runVoiceCommand(text){
     vmFail(text,local,"والنت مقطوع فمش قادر أسأل الموديل");
     return;
   }
-  if(local.askable||(local.reciterIntent&&!local.reciter)){ vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return; }
+  if(local.askable||(local.reciterIntent&&!local.reciter)){
+    vmPendingFail={text,at:Date.now()};
+    vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return;
+  }
   if(state.aiKey||state.aiProxy){
     const tm=vmNow();
     const m=await vmModel(text);
@@ -2656,10 +2703,56 @@ async function vmRunWav(arrayBuffer){
   await runVoiceCommand(text);
   return {ok:true,text,sttMs,totalMs:Math.round(vmNow()-t0),resolveMs:Math.round(vmNow()-t1),model:(j&&j.model)||null};
 }
+/* ================= التعلّم من تصحيحات المستخدم =================
+   لما أمر يفشل وبعده يقول الأمر الصح، بنحفظ «اللي سمعناه» ← «اللي كان قصده»
+   على الجهاز، وبنستخدمه قبل أي مطابقة. الحد ١٢٠ زوج، وبيبان ويتشال من إعدادات AI. */
+const VM_LEARN_KEY="samee3_voice_learn_v1";
+let vmPendingFail=null;
+function vmLearnAll(){ try{ return JSON.parse(store.get(VM_LEARN_KEY)||"[]")||[]; }catch(e){ return []; } }
+function vmLearnSave(list){ try{ store.set(VM_LEARN_KEY,JSON.stringify(list.slice(-120))); }catch(e){} vmLearnUI(); }
+function vmLearnAdd(heard,c){
+  const k=vmFlat(heard); if(!k||!c) return;
+  const list=vmLearnAll().filter(x=>x.k!==k);
+  list.push({k,heard:String(heard).slice(0,120),action:c.action||null,surah:c.surah||null,ayah:c.ayah||null,
+             reciterId:(c.reciter&&c.reciter.id)||null,ts:Date.now()});
+  vmLearnSave(list);
+}
+function vmLearnFind(text){
+  const k=vmFlat(text); if(!k) return null;
+  const hit=vmLearnAll().find(x=>x.k===k); if(!hit) return null;
+  const c={ok:false,heard:text,action:hit.action,surah:hit.surah,ayah:hit.ayah,learned:true,
+           reciter:hit.reciterId?vmReciterById(hit.reciterId):null};
+  if(c.action==="play"&&c.surah) c.ok=true;
+  else if(c.action&&c.action!=="play"&&c.action!=="none") c.ok=true;
+  return c.ok?c:null;
+}
+function vmLearnUI(){
+  const row=document.getElementById("vmLearnRow"); if(!row) return;
+  const n=vmLearnAll().length, el=document.getElementById("vmLearnCount");
+  if(el) el.textContent=n?`${toAr(n)} تصحيح محفوظ على الجهاز`:"مفيش تصحيحات محفوظة";
+}
+function vmLearnMount(){
+  const key=document.getElementById("aiKeyIn"); if(!key||document.getElementById("vmLearnRow")) return;
+  const host=key.closest(".field")||key.parentElement; if(!host) return;
+  const row=document.createElement("div");
+  row.id="vmLearnRow";
+  row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--gold-soft);border:1px solid var(--gold);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:.8rem";
+  const left=document.createElement("div");
+  const t=document.createElement("strong"); t.textContent="تعلّم من تصحيحاتك";
+  const c=document.createElement("small"); c.id="vmLearnCount"; c.style.display="block";
+  left.appendChild(t); left.appendChild(c);
+  const btn=document.createElement("button");
+  btn.type="button"; btn.className="tiny-btn danger"; btn.textContent="مسح";
+  btn.addEventListener("click",()=>{ vmLearnSave([]); toast("اتمسحت تصحيحات التعلّم"); });
+  row.appendChild(left); row.appendChild(btn);
+  host.insertAdjacentElement("afterend",row);
+  vmLearnUI();
+}
 /* خطاف للاختبار والقياس */
 window.__samee3Voice={ run:(t)=>runVoiceCommand(t), resolve:(t)=>vmResolve(t), fold:(t)=>vmFold(t),
   stats:()=>vmStats.slice(), clear:()=>{vmStats.length=0;}, model:(t)=>vmModel(t), exec:(c,t,m)=>vmExec(c,t,m),
-  runWav:(ab)=>vmRunWav(ab), rec:()=>({active:!!(voiceRec&&voiceRec.active), safety:!!(voiceRec&&voiceRec.safety)}) };
+  runWav:(ab)=>vmRunWav(ab), rec:()=>({active:!!(voiceRec&&voiceRec.active), safety:!!(voiceRec&&voiceRec.safety)}),
+  gemini:(ab)=>vmGeminiAudio(ab), learn:()=>vmLearnAll(), learnAdd:(h,c)=>vmLearnAdd(h,c), learnClear:()=>vmLearnSave([]) };
 
 async function runCommand(raw){
   const clean=(raw||"").trim(); if(!clean) return;
@@ -2668,6 +2761,11 @@ async function runCommand(raw){
 
 /* =============== إدخال صوتي: تسجيل + Workers AI عبر الـWorker، ورجوع لتحويل المتصفح =============== */
 const ASST_HINT_DEFAULT="قل أي آية أو طلب طبيعي — ولن يخلط بين نص الآية وأسماء السور";
+/* إعدادات المايك للأوامر: بنسيب معالجة الصوت بتاعة المتصفح مقفولة (echoCancellation
+   و noiseSuppression = false) لأنها بتقصّ المدود والتجويد وبتشوّه أسماء السور والقرّاء
+   قبل ما توصل للمحرّك، وبنشغّل autoGainControl بس عشان المستوى يبقى ثابت.
+   لو جربت على جهاز فيه ضوضاء عالية وطلع أسوأ، غيّر الـfalse دي لـtrue وبس. */
+const VM_MIC_CONSTRAINTS={channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true};
 let voiceRec=null;
 
 function aiWorkerBase(){
@@ -2748,7 +2846,7 @@ function voiceBusyUi(on, btnEl, hintEl){
   else { setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; }
 }
 async function startVoiceRecorder(btnEl,hintEl,base){
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const stream=await navigator.mediaDevices.getUserMedia({audio:VM_MIC_CONSTRAINTS});
   let mime="";
   for(const t of ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus","audio/mpeg"]){
     try{ if(window.MediaRecorder.isTypeSupported(t)){ mime=t; break; } }catch(e){}
@@ -2778,12 +2876,25 @@ async function startVoiceRecorder(btnEl,hintEl,base){
     try{
       if(!navigator.onLine) throw new Error("offline");
       const wav=await blobToWav16k(blob);
-      const _tStt=vmNow();
-      /* lang لازم تفضل "ar" بالظبط: "ar-EG" بتخلي الـWorker يستخدم موديل أضعف ويرجّع كلام غلط */
       const wavT=vmTrimWav16(wav);
+      const secs=Math.round(wavT.byteLength/32000);
+      /* ١) Gemini بيسمع الصوت بنفسه ومعاه الكتالوج — أدق مع أسماء القرّاء والسور */
+      if((state.aiKey||"").trim()){
+        const g=await vmGeminiAudio(wavT);
+        vmNote("stt_gemini",g.ms||0,"(صوت "+secs+"ث)",{ok:!!g.ok,action:g.action||null,surah:g.surah||null});
+        if(g.ok){
+          setMicMsg(""); if($("asstInput")) $("asstInput").value="(صوت · Gemini)";
+          ran=true; await vmExec(g,"(صوت · Gemini)","صوت · Gemini");
+          return;
+        }
+        vmNote("stt_fallback",0,"(صوت "+secs+"ث)",{ok:false,action:"whisper"});
+      }
+      /* ٢) ولو مفيش مفتاح أو فشل: Whisper على الـWorker.
+         lang لازم تفضل "ar" بالظبط: "ar-EG" بتخلي الـWorker يستخدم موديل أضعف ويرجّع كلام غلط */
+      const _tStt=vmNow();
       const res=await fetch(base+"/stt",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({audio:blobToB64(wavT),format:"wav",lang:"ar",prompt:vmSttPrompt()})});
-      vmNote("stt",vmNow()-_tStt,"(صوت "+Math.round(wav.byteLength/32000)+"ث ← "+Math.round(wavT.byteLength/32000)+"ث)",{ok:res.ok});
+      vmNote("stt",vmNow()-_tStt,"(صوت "+secs+"ث)",{ok:res.ok});
       const j=await res.json().catch(()=>null);
       if(!res.ok||!j||!j.text) throw new Error((j&&(j.error||j.detail))||("HTTP_"+res.status));
       const text=String(j.text).trim(); setMicMsg("");
@@ -3976,6 +4087,7 @@ async function autoCachePages(){
   }catch(e){}
 }
 setTimeout(autoCachePages, 9000);
+setTimeout(()=>{ try{ vmLearnMount(); }catch(e){} }, 1500);
 
 /* Service Worker: التطبيق نفسه يفتح بدون نت */
 if("serviceWorker" in navigator){
