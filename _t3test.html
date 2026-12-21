@@ -2810,7 +2810,9 @@ async function t3RunStrict(){
   $("t3Strict").innerHTML=`<div class="t3-empty">بيفحص الحروف…</div>`;
   await new Promise(r=>setTimeout(r,20));
   let res=null;
-  try{ res=mod.strictCheck(sess.evidence?sess.evidence():[],T3.words,T3.thr); }
+  const a0=T3.start?T3.start.idx:0, b0=T3.maxIdx>=0?T3.maxIdx:T3.words.length-1;
+  const rec=T3.words.slice(a0,b0+1).filter(w=>T3.marks.get(t3KeyOf(w))!=="t3-skip");
+  try{ res=mod.strictCheck(sess.evidence?sess.evidence():[],rec.length?rec:T3.words,T3.thr); }
   catch(e){ $("t3Strict").innerHTML=`<div class="t3-empty">الفحص مش متاح: ${t3Err(e)}</div>`; return null; }
   T3.lastStrict=res;
   if($("t3StrictThr")) $("t3StrictThr").textContent="الحد: "+toAr(T3.thr)+" حرف";
