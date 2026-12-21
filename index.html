@@ -269,6 +269,12 @@ body.mode-tasmee3 .t3bar{display:flex}
 .t3-sum-row strong{font-size:1.05rem;color:var(--ink)}
 .t3-sum-row strong.bad{color:var(--danger)}
 .t3-meta{font-size:.75rem;color:var(--muted);margin-top:12px;line-height:1.7}
+
+/* شارة الحالة: تبان بس وقت ما النت مقطوع */
+#netBadge{position:fixed;left:50%;bottom:calc(56px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  display:none;z-index:30;background:#3a2f14;color:#ffe9a8;border:1px solid #8a6d1f;border-radius:999px;
+  padding:3px 11px;font-size:.72rem;font-weight:700;opacity:.96;pointer-events:none;white-space:nowrap}
+body.is-offline #netBadge{display:block}
 </style>
 </head>
 <body>
@@ -3377,12 +3383,15 @@ function setOfflineUI(off){
   document.body.classList.toggle("is-offline", !!off);
   const tag=$("offlineTag");
   if(off&&tag&&tag.classList.contains("show")) tag.textContent="بدون نت";
+  let nb=document.getElementById("netBadge");
+  if(!nb){ nb=document.createElement("div"); nb.id="netBadge"; nb.setAttribute("role","status"); document.body.appendChild(nb); }
+  nb.textContent=off?"بدون نت — المحفوظ بس":"";
 }
 window.addEventListener("offline",()=>{ setOfflineUI(true); toast("بقيت بدون نت — القراءة والمحمّل شغالين"); });
 window.addEventListener("online",()=>{ setOfflineUI(false); toast("رجعت الشبكة"); });
 setOfflineUI(!navigator.onLine);
 
-/* تخزين كل صفحات المصحف تلقائيًا في الخلفية (٢.٦ ميجا تقريبًا) — مرة واحدة وقابل للاستكمال */
+/* تخزين كل صفحات المصحف تلقائيًا في الخلفية (~٤٦ ميجا: ٦٠٤ صفحة + ٤٨ خط) — مرة واحدة وقابل للاستكمال */
 async function autoCachePages(){
   try{
     if(!navigator.onLine) return;
