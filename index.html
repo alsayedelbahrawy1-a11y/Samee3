@@ -230,31 +230,47 @@ html[data-theme="light"] .qline.line-surah{border-color:var(--primary);color:var
 .loading-box{text-align:center;padding:42px 14px;color:var(--muted);font-size:.95rem;width:100%;margin:auto}
 .spinner{width:26px;height:26px;border:2.5px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px}
 @keyframes spin{to{transform:rotate(360deg)}}
-/* TASMEE3 — recitation highlighting on the mushaf page itself */
+/* TASMEE3 — recitation on the mushaf page: masked passage, reveal as he reads */
 .qw.t3-heard{color:var(--primary)}
 .qw.t3-cur{background:var(--ayah-play);box-shadow:0 0 0 1.6px var(--primary) inset;border-radius:5px}
 .qw.t3-wrong{color:var(--danger);background:var(--danger-soft);text-decoration:underline wavy var(--danger);border-radius:5px}
 .qw.t3-extra{color:var(--gold);background:var(--gold-soft);text-decoration:underline wavy var(--gold);border-radius:5px}
+.qw.t3-skip{color:#9a6a00;background:var(--gold-soft);border-radius:5px;box-shadow:0 0 0 1.4px #d9a83a inset}
+body.mode-tasmee3 .qw.t3w.masked{color:transparent !important;background-image:linear-gradient(to bottom,transparent 22%,var(--mask) 22%,var(--mask) 78%,transparent 78%);background-size:calc(100% - 2px) 100%;background-position:center;background-repeat:no-repeat;border-radius:6px}
 body.mode-tasmee3 .bottom-bar{display:none}
 body.mode-tasmee3 .mushaf-stage{padding-bottom:56px}
+body.mode-tasmee3.t3-paused .mushaf-stage{padding-bottom:118px}
 body.mode-tasmee3 .float-status{display:none}
 .t3bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 11px;box-shadow:var(--shadow-lg)}
 body.mode-tasmee3 .t3bar{display:flex}
 .t3-stop{width:34px;height:34px;border-radius:50%;background:#d94a3d;color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .t3-stop.is-start{background:var(--primary);color:#fff}
+.t3-stop.is-paused{background:#c98a12;color:#fff}
 .t3-exit{width:28px;height:28px;border-radius:50%;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2)}
 .t3-exit:hover{color:var(--danger)}
 .t3-timer{font-size:.9rem;font-weight:700;color:var(--muted);min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
 .t3-chip{font-size:.85rem;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:5px 11px}
 .t3-chip.bad{color:var(--danger);background:var(--danger-soft)}
+.t3-alert{position:fixed;left:10px;right:10px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:61;display:none;align-items:center;gap:10px;background:#fff8e6;border:1.4px solid #d9a83a;border-radius:14px;padding:9px 12px;box-shadow:var(--shadow-lg)}
+.t3-alert.show{display:flex}
+.t3-alert-t{flex:1;min-width:0;font-size:.86rem;line-height:1.5;color:#6b4a00}
+.t3-alert-t strong{color:#b5730a;margin-inline-end:4px}
+.t3-alert-t span{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.t3-resume{flex:none;background:var(--primary);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:.9rem}
 .t3-status{font-size:.88rem;font-weight:700;color:var(--muted);text-align:center;line-height:1.6;min-height:1.4em}
 .t3-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
 .t3-head-row strong{font-size:.94rem}
 .t3-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--border);font-size:.9rem}
 .t3-row:last-child{border:0}
 .t3-loc{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.t3-skiptxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t3-ok{color:var(--primary);font-weight:700}
 .t3-bad{color:var(--danger);font-weight:700}
+.t3-empty{font-size:.86rem;color:var(--muted);padding:4px 2px}
+.t3-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
+.t3-sum-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
+.t3-sum-row strong{font-size:1.05rem;color:var(--ink)}
+.t3-sum-row strong.bad{color:var(--danger)}
 .t3-meta{font-size:.75rem;color:var(--muted);margin-top:12px;line-height:1.7}
 </style>
 </head>
@@ -719,43 +735,52 @@ body.mode-tasmee3 .t3bar{display:flex}
         <div><strong>حساسية فحص الحروف</strong><small>عدد الحروف المختلفة اللي تعدّي</small></div>
         <select class="mini-select" id="t3Thr"><option value="2">٢</option><option value="3">٣</option><option value="4">٤</option></select>
       </div>
-      <button type="button" class="tiny-btn primary" id="t3Start" style="width:100%;padding:12px;font-size:1rem">ابدأ التسميع على الصفحة</button>
-      <div class="t3-status" id="t3Status" style="margin-top:10px">اختار المقطع، وبعدين ابدأ التسميع على الصفحة.</div>
+      <button type="button" class="tiny-btn primary" id="t3Start" style="width:100%;padding:12px;font-size:1rem">افتح المقطع في وضع التسميع</button>
+      <div class="t3-status" id="t3Status" style="margin-top:10px">اختار السورة والآيات، وبعدين افتح المقطع.</div>
       <div class="progress-bar" id="t3BarWrap" style="display:none"><div id="t3Fill" style="width:0%"></div></div>
-      <div class="info-note">الصفحة هي الشاشة: الكلام اللي تقرأه بيتلوّن مكانه، والكلمة اللي عليها الدور بتتحدد، والغلط بيبقى أحمر. الموديل بيشتغل على جهازك، والصوت مايطلعش لأي سيرفر.</div>
+      <div class="info-note">المقطع بيتفتح على الصفحة ومخفي كله. اضغط المايك واقرأ: الكلمة اللي تقولها صح بتظهر مكانها، الغلط بيظهر أحمر، ولو خطّيت كلمة أو أكتر التسميع بيقف ويقولك خطّيت إيه. الموديل بيشتغل على جهازك، والصوت مايطلعش لأي سيرفر.</div>
       <div class="t3-meta" id="t3Meta"></div>
     </div>
   </div>
 </div>
 
-<!-- SHEET: TASMEE3 RESULT -->
+<!-- SHEET: TASMEE3 SUMMARY -->
 <div class="sheet-bg" id="sheet-t3res">
   <div class="sheet">
     <div class="sheet-head">
       <div style="display:flex;align-items:center;gap:8px">
-        <strong>نتيجة التسميع</strong>
-        <span class="ai-badge" id="t3ResBadge">الملاحظات</span>
+        <strong>ملخّص التسميع</strong>
+        <span class="ai-badge" id="t3ResBadge">الملخّص</span>
       </div>
       <button type="button" class="sheet-close" data-close="sheet-t3res">✕</button>
     </div>
     <div class="sheet-body">
-      <div class="t3-head-row"><strong>الأخطاء</strong><span class="pct-chip" id="t3Count">٠</span></div>
+      <div class="t3-sum" id="t3ResCounts"></div>
+      <div class="t3-head-row"><strong>أخطاء الكلمات</strong><span class="pct-chip" id="t3Count">٠</span></div>
       <div id="t3Mistakes"></div>
-      <div id="t3Summary" style="font-weight:700;margin-top:6px;font-size:.92rem"></div>
+      <div class="t3-head-row"><strong>اللي اتخطّى</strong><span class="pct-chip" id="t3SkipCount">٠</span></div>
+      <div id="t3Skips"></div>
       <div class="t3-head-row"><strong>فحص الحروف</strong><span style="font-size:.78rem;color:var(--muted)" id="t3StrictThr"></span></div>
       <div id="t3Strict"></div>
+      <div id="t3Summary" style="font-weight:700;margin-top:8px;font-size:.92rem"></div>
       <button type="button" class="tiny-btn" data-close="sheet-t3res" style="width:100%;margin-top:14px;padding:10px">رجوع للصفحة</button>
     </div>
   </div>
 </div>
 
+<!-- SKIP ALERT (compact strip above the bar, never over the text) -->
+<div class="t3-alert" id="t3Alert" role="alert">
+  <div class="t3-alert-t"><strong>تخطيت</strong><span id="t3AlertWhat"></span></div>
+  <button type="button" class="t3-resume" id="t3Resume">كمّل</button>
+</div>
+
 <!-- COMPACT RECITATION BAR -->
 <div class="t3bar" id="t3bar">
-  <button type="button" class="t3-stop" id="t3Stop" title="وقّف التسميع" aria-label="وقّف التسميع">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+  <button type="button" class="t3-stop" id="t3Stop" title="ابدأ التسميع" aria-label="ابدأ التسميع">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>
   </button>
   <span class="t3-timer" id="t3Timer">٠:٠٠</span>
-  <button type="button" class="t3-chip" id="t3Chip" title="النتيجة"><span id="t3ChipN">٠</span> ملاحظة</button>
+  <button type="button" class="t3-chip" id="t3Chip" title="الملخّص"><span id="t3ChipN">٠</span> ملاحظة</button>
   <button type="button" class="t3-exit" id="t3Exit" title="إغلاق التسميع" aria-label="إغلاق التسميع">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
   </button>
@@ -2172,7 +2197,7 @@ function buildLinesHTML(data){
       if(w.type==="bismillah") return `<span class="qb" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
       if(w.type==="end") return `<span class="qe" data-vk="${w.verse_key}" data-end-vk="${w.verse_key}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
       if(w.type==="word"){
-        if(isHifz||state.tasmee3){ const wi=state.hifzWords.length, wt=w.text||""; state.hifzWords.push({vk:w.verse_key,norm:normAr(wt),skel:qSkel(wt),st:state.tasmee3?"vis":(state.hifzAllShown?"peek":"masked")}); return `<span class="${state.tasmee3?"qw t3w":(state.hifzAllShown?"qw peek":"qw masked")}" data-vk="${w.verse_key}" data-wi="${wi}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`; }
+        if(isHifz||state.tasmee3){ const wi=state.hifzWords.length, wt=w.text||""; state.hifzWords.push({vk:w.verse_key,norm:normAr(wt),skel:qSkel(wt),st:state.tasmee3?"vis":(state.hifzAllShown?"peek":"masked")}); const _vk=String(w.verse_key||""), _sa=_vk.split(":"), _s=+_sa[0], _a=+_sa[1], _R=window.__t3Range; const _m=(state.tasmee3&&_R&&_s===_R.s&&_a>=_R.a1&&_a<=_R.a2)?" masked":""; return `<span class="${state.tasmee3?"qw t3w"+_m:(state.hifzAllShown?"qw peek":"qw masked")}" data-vk="${w.verse_key}" data-wi="${wi}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`; }
         return `<span class="qw" data-vk="${w.verse_key}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
       }
       return `<span class="qq" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
@@ -2429,17 +2454,22 @@ document.addEventListener("keydown",e=>{
 /* ================== تسميع على الصفحة (Tilawa ASR) ================== */
 const T3_KEY="samee3_tasmee3_cfg";
 let T3_CFG={}; try{ T3_CFG=JSON.parse(store.get(T3_KEY)||"{}"); }catch(e){}
-const T3={mod:null,modP:null,refReady:false,ready:false,session:null,mic:null,
-  words:[],ord:new Map(),marks:new Map(),running:false,busy:false,
+const T3={mod:null,modP:null,refReady:false,ready:false,session:null,cap:null,
+  words:[],widx:new Map(),ord:new Map(),marks:new Map(),
+  running:false,busy:false,paused:false,aborted:false,
   thr:Math.max(1,Number(T3_CFG.thr)||2),tier:T3_CFG.tier==="lite"?"lite":"full",
-  tick:null,t0:0,lastStrict:null,mistakes:new Map(),passage:null,followT:0,lastVK:null};
+  tick:null,t0:0,
+  passage:null,range:null,
+  start:null,startInfo:null,posIdx:-1,maxIdx:-1,lastState:"",curKey:null,
+  skips:[],mistakes:new Map(),lastStrict:null,log:[],
+  followT:0,lastVK:null,curSkip:null,endedAt:null,pendingOmit:null,graceUntil:0};
 const T3_LBL={wrong_word:"كلمة غلط",omitted_word:"كلمة ناقصة",added_word:"كلمة زايدة",skipped_passage:"مقطع متخطّى",
   short_vowel:"حركة قصيرة",long_vowel:"حركة طويلة",vowel_length:"طول الحركة",missing_shadda:"شدة ناقصة",
-  madd_natural:"مدّ",tafkheem:"تفخيم",ghunna:"غنة",qalqalah:"قلقلة"};
+  madd_natural:"مدّ",tafkheeh:"تفخيم",tafkheem:"تفخيم",ghunna:"غنة",qalqalah:"قلقلة"};
 
 function t3CfgSave(){ T3_CFG={tier:T3.tier,thr:T3.thr}; store.set(T3_KEY,JSON.stringify(T3_CFG)); }
 function t3Load(){
-  if(!T3.modP) T3.modP=import("./samee3-asr.js").then(m=>{ T3.mod=m; return m; }).catch(e=>{ T3.modP=null; throw e; });
+  if(!T3.modP){ const u=(window.__T3_ASR_URL||"./samee3-asr.js"); T3.modP=import(u).then(m=>{ T3.mod=m; return m; }).catch(e=>{ T3.modP=null; throw e; }); }
   return T3.modP;
 }
 function t3Err(e){
@@ -2482,6 +2512,12 @@ async function t3EnsureRef(){
   T3.refReady=true;
 }
 
+/* ---------- مفاتيح الكلمات ---------- */
+function t3KeyOf(w){ return `${w.s}:${w.a}:${w.w}`; }
+function t3KeyRef(r){ return `${r.surah}:${r.ayah}:${r.word}`; }
+function t3Idx(key){ const i=T3.widx.get(key); return i===undefined?-1:i; }
+function t3InRange(s,a){ return !!(T3.range && s===T3.range.s && a>=T3.range.a1 && a<=T3.range.a2); }
+
 /* ---------- الصفحة: ربط كلمات المرجع بعناصر المصحف ---------- */
 function t3BuildOrd(){
   T3.ord=new Map();
@@ -2505,59 +2541,182 @@ function t3BuildOrd(){
     list.forEach(p=>{
       const t=normAr(p.text);
       for(let j=ri;j<ref.length;j++){
-        if(normAr(ref[j].text)===t){ T3.ord.set(`${s}:${a}:${ref[j].w}`,p.el); ri=j+1; return; }
+        if(normAr(ref[j].text)===t){ T3.ord.set(`${s}:${ref[j].a}:${ref[j].w}`,p.el); ri=j+1; return; }
       }
       const w=Math.min(ref.length,ri+1);
-      if(w>=1) T3.ord.set(`${s}:${a}:${w}`,p.el);
+      if(w>=1) T3.ord.set(`${s}:${ref[w-1].a}:${ref[w-1].w}`,p.el);
     });
   });
+}
+/* كل كلمة في المقطع مخفية لحد ما تتقرأ */
+function t3MaskAll(){
+  window.__t3Range=T3.range?{s:T3.range.s,a1:T3.range.a1,a2:T3.range.a2}:null;
+  T3.marks=new Map();
+  T3.words.forEach(w=>T3.marks.set(t3KeyOf(w),"t3-mask"));
+  T3.curKey=null; T3.posIdx=-1; T3.maxIdx=-1; T3.start=null; T3.startInfo=null;
+  T3.lastState=""; T3.curSkip=null;
 }
 function t3Paint(){
   if(!state.tasmee3) return;
   t3BuildOrd();
-  document.querySelectorAll("#spreadWrap .qw.t3w").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra"));
+  document.querySelectorAll("#spreadWrap .qw.t3w").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra","t3-skip"));
   T3.ord.forEach((el,key)=>{
     const m=T3.marks.get(key);
-    if(m) el.classList.add(m);
+    if(!m||m==="t3-mask"){ el.classList.add("masked"); return; }
+    el.classList.remove("masked");
+    el.classList.add(m);
   });
 }
 function t3Repaint(){ if(state.tasmee3) t3Paint(); }
-function t3Key(o){ return `${o.surah}:${o.ayah}:${o.word}`; }
+function t3Reveal(a,b,cls){
+  for(let i=Math.max(0,a);i<=Math.min(T3.words.length-1,b);i++){
+    const k=t3KeyOf(T3.words[i]);
+    if(cls==="t3-skip"){ if(T3.marks.get(k)!=="t3-heard"&&T3.marks.get(k)!=="t3-wrong") T3.marks.set(k,"t3-skip"); continue; }
+    const cur=T3.marks.get(k);
+    if(cur==="t3-wrong"||cur==="t3-extra") continue;
+    T3.marks.set(k,"t3-heard");
+  }
+}
+function t3SetCur(key){
+  if(T3.curKey===key) return;
+  if(T3.curKey){ const old=T3.marks.get(T3.curKey); if(old==="t3-cur") T3.marks.set(T3.curKey,"t3-heard"); }
+  T3.curKey=key;
+  if(key&&T3.marks.get(key)!=="t3-wrong"&&T3.marks.get(key)!=="t3-extra") T3.marks.set(key,"t3-cur");
+}
 
 /* ---------- أحداث المحرّك ---------- */
+function t3Log(ev){
+  const o={t:ev.type,ms:ev.timeMs};
+  if(ev.type==="position"){
+    o.state=ev.state;
+    const c=ev.observed&&ev.observed[0];
+    if(c){ o.word=c.word.surah+":"+c.word.ayah+":"+c.word.word; o.span=c.span.start.surah+":"+c.span.start.ayah+":"+c.span.start.word+"-"+o.word; o.conf=+(c.confidence||0).toFixed(2); }
+    if(ev.withdrawn&&ev.withdrawn.length) o.withdrawn=ev.withdrawn.map(w=>w.surah+":"+w.ayah+":"+w.word);
+    if(ev.hold) o.hold=ev.hold;
+  }else if(ev.type==="checker"){
+    o.state=ev.state; o.cls=ev.errorClass; o.loc=ev.location?ev.location.surah+":"+ev.location.ayah+":"+ev.location.word:"";
+    if(ev.due) o.due=true; if(ev.expected) o.exp=ev.expected; if(ev.observed) o.obs=ev.observed;
+  }else if(ev.type==="capabilities"){ o.supported=(ev.supported||[]).length; }
+  T3.log.push(o);
+  if(T3.log.length>400) T3.log.shift();
+}
+function t3OnEvents(evs){ (evs||[]).forEach(t3OnEvent); }
 function t3OnEvent(ev){
   if(!ev) return;
-  if(ev.type==="position"){
-    const c=ev.observed&&ev.observed[0];
-    if(!c||ev.state!=="locked") return;
-    const key=t3Key(c.word);
-    const idx=T3.words.findIndex(w=>`${w.s}:${w.a}:${w.w}`===key);
-    if(idx<0) return;
-    for(let i=0;i<idx;i++){
-      const k=`${T3.words[i].s}:${T3.words[i].a}:${T3.words[i].w}`;
-      const m=T3.marks.get(k);
-      if(m!=="t3-wrong"&&m!=="t3-extra") T3.marks.set(k,"t3-heard");
-    }
-    T3.marks.set(key,"t3-cur");
-    t3Paint();
-    T3.lastVK=`${c.word.surah}:${c.word.ayah}`;
-    const now=Date.now();
-    if(now-T3.followT>900){ T3.followT=now; t3Follow(T3.lastVK); }
+  t3Log(ev);
+  if(ev.type==="position") return t3OnPosition(ev);
+  if(ev.type==="checker") return t3OnChecker(ev);
+}
+function t3OnPosition(ev){
+  const st=ev.state, prev=T3.lastState; T3.lastState=st;
+  if(ev.withdrawn&&ev.withdrawn.length){
+    ev.withdrawn.forEach(w=>{ const k=t3KeyRef(w); if(T3.marks.get(k)==="t3-heard"||T3.marks.get(k)==="t3-cur") T3.marks.set(k,"t3-mask"); });
+  }
+  if(st!=="locked"){ t3Paint(); return; }
+  const c=ev.observed&&ev.observed[0]; if(!c) return;
+  const key=t3KeyRef(c.word), idx=t3Idx(key); if(idx<0) return;
+  const sKey=t3KeyRef(c.span.start), sIdx=Math.max(0,t3Idx(sKey));
+  const first=T3.start===null;
+  if(first){
+    T3.start={key:sKey,idx:sIdx};
+    T3.maxIdx=sIdx-1;
+    T3.startInfo={idx:sIdx,words:Math.max(1,idx-sIdx+1),ms:Date.now()-T3.t0,
+      ayah:c.span.start.ayah,text:(T3.words[sIdx]||{}).text||"",word:key};
+    toast(`بدأنا من آية ${toAr(c.span.start.ayah)} — اتأكدنا بعد ${toAr(Math.max(1,idx-sIdx+1))} كلمة`);
+  }else if(sIdx>T3.maxIdx+1 && prev==="locked" && !T3.paused && !T3.curSkip && Date.now()>T3.graceUntil){
+    t3SkipSpan(T3.maxIdx+1,sIdx-1,"position");
+    T3.maxIdx=sIdx-1;
+  }
+  if(T3.paused){ t3Paint(); return; }
+  t3Reveal(Math.max(T3.maxIdx+1,sIdx),idx);
+  T3.maxIdx=Math.max(T3.maxIdx,idx);
+  T3.posIdx=idx;
+  t3SetCur(key);
+  t3Paint();
+  T3.lastVK=`${c.word.surah}:${c.word.ayah}`;
+  const now=Date.now();
+  if(now-T3.followT>900){ T3.followT=now; t3Follow(T3.lastVK); }
+  if(idx>=T3.words.length-1 && !T3.atEnd){ T3.atEnd=true; toast("وصلت آخر المقطع — اقفل المايك لما تخلص"); }
+}
+function t3OnChecker(ev){
+  const st=ev.state;
+  const key=ev.location?t3KeyRef(ev.location):null;
+  const idx=key?t3Idx(key):-1;
+  if(st==="suspected"&&!ev.due&&(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage")){
+    if(idx>=0) T3.pendingOmit=idx;
     return;
   }
-  if(ev.type==="checker"){
-    const st=ev.state;
-    const key=ev.location?t3Key(ev.location):null;
-    if(st==="resolved"||st==="uncertain"||st==="withdrawn"){
-      if(T3.mistakes.delete(ev.id)){ t3UpdateChip(); t3RenderRes(); }
-      if(key&&(T3.marks.get(key)==="t3-wrong"||T3.marks.get(key)==="t3-extra")){ T3.marks.set(key,"t3-heard"); t3Paint(); }
-      return;
+  if(st==="resolved"||st==="uncertain"||st==="withdrawn"){
+    if(T3.mistakes.delete(ev.id)){
+      if(key&&(T3.marks.get(key)==="t3-wrong"||T3.marks.get(key)==="t3-extra")) T3.marks.set(key,"t3-heard");
+      t3Paint(); t3UpdateChip(); t3RenderRes();
     }
-    if(st!=="confirmed"&&!ev.due) return;
-    T3.mistakes.set(ev.id,ev);
-    if(key) T3.marks.set(key,ev.errorClass==="added_word"?"t3-extra":"t3-wrong");
-    t3Paint(); t3UpdateChip(); t3RenderRes();
+    return;
   }
+  if(st!=="confirmed"&&!ev.due) return;
+  if(idx<0||!t3InRange(ev.location.surah,ev.location.ayah)) return;
+  if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage"){
+    if(st==="suspected"&&!ev.due){ T3.pendingOmit=idx; return; }
+    if(T3.curSkip||T3.paused) return;
+    T3.pendingOmit=idx;
+    t3SkipSpan(idx,Math.max(idx,T3.maxIdx),"checker");
+    T3.pendingOmit=null;
+    return;
+  }
+  T3.mistakes.set(ev.id,ev);
+  if(key){
+    T3.marks.set(key,ev.errorClass==="added_word"?"t3-extra":"t3-wrong");
+    if(idx>T3.maxIdx) T3.maxIdx=idx;
+  }
+  t3Paint(); t3UpdateChip(); t3RenderRes();
+}
+
+/* ---------- التخطّي: يوقف ويقول ---------- */
+function t3SkipSpan(from,to,src){
+  from=Math.max(0,Math.min(from,T3.words.length-1)); to=Math.max(from,Math.min(to,T3.words.length-1));
+  let a=-1,b=-1;
+  for(let i=from;i<=to;i++){
+    if(T3.marks.get(t3KeyOf(T3.words[i]))==="t3-mask"){ if(a<0)a=i; b=i; }
+  }
+  if(a<0){
+    const m=T3.marks.get(t3KeyOf(T3.words[from]));
+    if(m==="t3-heard"||m==="t3-cur"){ a=from; b=from; } else return false;
+  }
+  if(T3.pendingOmit!=null&&T3.pendingOmit>=a-2&&T3.pendingOmit<=b&&T3.pendingOmit>=0) a=Math.min(a,T3.pendingOmit);
+  if(T3.skips.some(s=>!(b<s.from||a>s.to))) return false;
+  t3SkipAt(a,b,src); return true;
+}
+function t3SkipAt(a,b,src){
+  if(T3.paused||T3.curSkip) return;
+  a=Math.max(0,Math.min(a,T3.words.length-1)); b=Math.max(a,Math.min(b,T3.words.length-1));
+  const ws=T3.words.slice(a,b+1);
+  if(!ws.length) return;
+  const rec={from:a,to:b,src:src,ayah:ws[0].a,toAyah:ws[ws.length-1].a,word:ws[0].w,
+    text:ws.map(w=>w.text).join(" "),n:ws.length};
+  T3.skips.push(rec); T3.curSkip=rec;
+  t3Reveal(a,b,"t3-skip");
+  T3.maxIdx=Math.max(T3.maxIdx,b);
+  t3Pause(rec);
+}
+function t3Pause(rec){
+  T3.paused=true;
+  if(T3.cap){ try{ T3.cap.setOpen(false); }catch(e){} }
+  const el=$("t3Alert"); if(el) el.classList.add("show");
+  const what=$("t3AlertWhat");
+  if(what) what.textContent=rec?`${rec.n>1?toAr(rec.n)+" كلمات":"كلمة"} · ${rec.ayah===rec.toAyah?"آية "+toAr(rec.ayah):"آيات "+toAr(rec.ayah)+"–"+toAr(rec.toAyah)} · «${rec.text}»`:"";
+  document.body.classList.add("t3-paused");
+  t3UiRunning(true);
+  t3Paint(); t3UpdateChip(); t3RenderRes();
+}
+function t3Resume(){
+  if(!T3.paused) return;
+  T3.paused=false; T3.curSkip=null; T3.pendingOmit=null;
+  T3.graceUntil=Date.now()+2000;
+  if(T3.maxIdx<T3.posIdx) T3.maxIdx=T3.posIdx;
+  if(T3.cap){ try{ T3.cap.setOpen(true); }catch(e){} }
+  const el=$("t3Alert"); if(el) el.classList.remove("show");
+  document.body.classList.remove("t3-paused");
+  t3UiRunning(true);
 }
 async function t3Follow(vk){
   if(!vk||!state.tasmee3) return;
@@ -2567,22 +2726,28 @@ async function t3Follow(vk){
 
 /* ---------- شريط التسميع ---------- */
 function t3UpdateChip(){
-  const n=T3.mistakes.size+(T3.lastStrict&&T3.lastStrict.flagged?T3.lastStrict.flagged.length:0);
+  const n=T3.mistakes.size+T3.skips.length;
   const chip=$("t3Chip"); if(!chip) return;
   $("t3ChipN").textContent=toAr(n);
   chip.classList.toggle("bad",n>0);
-  chip.title=n?"افتح النتيجة":"مفيش ملاحظات";
+  chip.title=n?"افتح الملخّص":"مفيش ملاحظات";
 }
 const T3_ICO_STOP='<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
 const T3_ICO_MIC='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>';
+const T3_ICO_PLAY='<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>';
 function t3UiRunning(on){
   T3.running=on;
   clearInterval(T3.tick);
   const b=$("t3Stop");
-  if(b){ b.innerHTML=on?T3_ICO_STOP:T3_ICO_MIC; b.classList.toggle("is-start",!on); b.title=on?"وقّف التسميع":"ابدأ التسميع"; b.setAttribute("aria-label",b.title); }
-  if(on){
-    T3.t0=Date.now();
-    $("t3Timer").textContent="٠:٠٠";
+  if(b){
+    b.innerHTML=T3.paused?T3_ICO_PLAY:(on?T3_ICO_STOP:T3_ICO_MIC);
+    b.classList.toggle("is-start",!on&&!T3.paused);
+    b.classList.toggle("is-paused",T3.paused);
+    b.title=T3.paused?"كمّل التسميع":(on?"وقّف المايك":"ابدأ التسميع");
+    b.setAttribute("aria-label",b.title);
+  }
+  if(on&&!T3.paused){
+    if(!T3.t0) T3.t0=Date.now();
     T3.tick=setInterval(()=>{
       const s=Math.floor((Date.now()-T3.t0)/1000);
       $("t3Timer").textContent=`${toAr(Math.floor(s/60))}:${toAr(String(s%60).padStart(2,"0"))}`;
@@ -2596,44 +2761,61 @@ function t3EnterPage(){
 }
 function t3ExitPage(){
   clearInterval(T3.tick);
-  if(T3.mic){ try{ T3.mic.stop(); }catch(e){} T3.mic=null; }
+  if(T3.cap){ try{ T3.cap.stop(); }catch(e){} T3.cap=null; }
   if(T3.session){ try{ T3.session.dispose(); }catch(e){} T3.session=null; }
-  T3.running=false;
+  T3.running=false; T3.paused=false; T3.curSkip=null; T3.t0=0;
   $("t3Timer").textContent="٠:٠٠";
   $("t3ChipN").textContent="٠"; $("t3Chip").classList.remove("bad");
+  const al=$("t3Alert"); if(al) al.classList.remove("show");
+  document.body.classList.remove("t3-paused");
   state.tasmee3=false;
   document.body.classList.remove("mode-tasmee3");
-  document.querySelectorAll("#spreadWrap .qw").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra","t3w"));
-  T3.marks=new Map(); T3.ord=new Map();
+  document.querySelectorAll("#spreadWrap .qw").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra","t3-skip","t3w","masked"));
+  T3.marks=new Map(); T3.ord=new Map(); T3.widx=new Map(); T3.words=[]; T3.range=null; window.__t3Range=null;
   if(state.mode==="hifz") renderPages(0);
 }
 
-/* ---------- النتيجة ---------- */
+/* ---------- الملخّص ---------- */
 function t3RenderRes(){
-  const list=[...T3.mistakes.values()];
-  const box=$("t3Mistakes"); if(!box) return;
-  $("t3Count").textContent=toAr(list.length);
-  box.innerHTML=list.length?list.map(m=>{
+  const mis=[...T3.mistakes.values()];
+  const box=$("t3Mistakes");
+  if($("t3Count")) $("t3Count").textContent=toAr(mis.length);
+  if($("t3SkipCount")) $("t3SkipCount").textContent=toAr(T3.skips.length);
+  if(box) box.innerHTML=mis.length?mis.map(m=>{
     const l=m.location||{};
-    return `<div class="t3-row"><span>${T3_LBL[m.errorClass]||m.errorClass}</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)} · كلمة ${toAr(l.word)}</span></div>`;
-  }).join(""):`<div style="font-size:.88rem;color:var(--muted)">مفيش أخطاء متأكدة.</div>`;
-  const c={}; list.forEach(m=>{ c[m.errorClass]=(c[m.errorClass]||0)+1; });
-  $("t3Summary").textContent=list.length?`النتيجة — ${Object.entries(c).map(([k,v])=>`${T3_LBL[k]||k}: ${toAr(v)}`).join(" · ")}`:"";
+    return `<div class="t3-row"><span class="t3-bad">«${m.expected||""}»</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)} · كلمة ${toAr(l.word)}</span></div>`;
+  }).join(""):`<div class="t3-empty">مفيش أخطاء كلمات.</div>`;
+  const sk=$("t3Skips");
+  if(sk) sk.innerHTML=T3.skips.length?T3.skips.map(s=>
+    `<div class="t3-row"><span class="t3-skiptxt">${s.ayah===s.toAyah?"آية "+toAr(s.ayah):"آيات "+toAr(s.ayah)+"–"+toAr(s.toAyah)} · «${s.text}»</span><span class="t3-loc">${toAr(s.n)} ${s.n>1?"كلمات":"كلمة"}</span></div>`
+  ).join(""):`<div class="t3-empty">مفيش حاجة متخطّاة.</div>`;
+  const cnt=$("t3ResCounts");
+  if(cnt){
+    const st=T3.startInfo;
+    cnt.innerHTML=`
+      <div class="t3-sum-row"><span>أخطاء الكلمات</span><strong class="${mis.length?"bad":""}">${toAr(mis.length)}</strong></div>
+      <div class="t3-sum-row"><span>أجزاء اتخطّت</span><strong class="${T3.skips.length?"bad":""}">${toAr(T3.skips.length)}</strong></div>
+      <div class="t3-sum-row"><span>بدأت من</span><strong>${st?("آية "+toAr(st.ayah)):"—"}</strong></div>
+      <div class="t3-sum-row"><span>كلمات اتقرأت</span><strong>${toAr(Math.max(0,T3.maxIdx-(T3.start?T3.start.idx:0)+1))}</strong></div>`;
+  }
+  const sm=$("t3Summary");
+  if(sm) sm.textContent=mis.length||T3.skips.length?`${toAr(mis.length)} خطأ · ${toAr(T3.skips.length)} تخطّي`:"";
 }
 async function t3RunStrict(){
   const mod=T3.mod, sess=T3.session;
   if(!mod||!sess||!T3.refReady) return null;
-  $("t3Strict").innerHTML=`<div style="font-size:.88rem;color:var(--muted)">بيفحص الحروف…</div>`;
+  if(!$("t3Strict")) return null;
+  $("t3Strict").innerHTML=`<div class="t3-empty">بيفحص الحروف…</div>`;
   await new Promise(r=>setTimeout(r,20));
   let res=null;
-  try{ res=mod.strictCheck(sess.evidence?sess.evidence():[],T3.words,T3.thr); }
-  catch(e){ $("t3Strict").innerHTML=`<div style="font-size:.88rem;color:var(--muted)">الفحص مش متاح: ${t3Err(e)}</div>`; return null; }
+  const a0=T3.start?T3.start.idx:0, b0=T3.maxIdx>=0?T3.maxIdx:T3.words.length-1;
+  const rec=T3.words.slice(a0,b0+1).filter(w=>T3.marks.get(t3KeyOf(w))!=="t3-skip");
+  try{ res=mod.strictCheck(sess.evidence?sess.evidence():[],rec.length?rec:T3.words,T3.thr); }
+  catch(e){ $("t3Strict").innerHTML=`<div class="t3-empty">الفحص مش متاح: ${t3Err(e)}</div>`; return null; }
   T3.lastStrict=res;
-  $("t3StrictThr").textContent="الحد: "+toAr(T3.thr)+" حرف";
-  if(!res.flagged.length){ $("t3Strict").innerHTML=`<div class="t3-ok" style="font-size:.9rem">مطابق: مفيش فرق في الحروف</div>`; t3UpdateChip(); return res; }
+  if($("t3StrictThr")) $("t3StrictThr").textContent="الحد: "+toAr(T3.thr)+" حرف";
+  if(!res.flagged.length){ $("t3Strict").innerHTML=`<div class="t3-ok">مطابق: مفيش فرق في الحروف</div>`; return res; }
   $("t3Strict").innerHTML=res.flagged.map(f=>`<div class="t3-row"><span class="t3-bad">«${f.word.text}»</span><span class="t3-loc">${toAr(f.word.a)}:${toAr(f.word.w)} · ${toAr(f.edits)} حروف مختلفة</span></div>`).join("");
-  res.flagged.forEach(f=>{ T3.marks.set(`${f.word.s}:${f.word.a}:${f.word.w}`,"t3-wrong"); });
-  t3Paint(); t3UpdateChip();
   return res;
 }
 
@@ -2644,26 +2826,23 @@ function t3OnOpen(){
   if(!T3.session){ $("t3Surah").value=cur; t3SyncRange(true); }
   document.querySelectorAll("[data-t3tier]").forEach(b=>b.classList.toggle("active",b.dataset.t3tier===T3.tier));
   $("t3Thr").value=String(T3.thr);
-  t3SetStatus("اختار المقطع، وبعدين ابدأ التسميع على الصفحة.",null);
+  t3SetStatus("اختار السورة والآيات، وبعدين افتح المقطع.",null);
   t3Load().then(()=>t3EnsureRef()).catch(e=>t3SetStatus("مشكلة: "+t3Err(e),null));
 }
 function t3OpenRes(){
   t3RenderRes();
-  if(T3.lastStrict!==null) $("t3StrictThr").textContent="الحد: "+toAr(T3.thr)+" حرف";
+  if(T3.lastStrict!==null&&$("t3StrictThr")) $("t3StrictThr").textContent="الحد: "+toAr(T3.thr)+" حرف";
   openSheet("t3res");
 }
 
-/* ---------- البدء والإيقاف ---------- */
+/* ---------- بدء الجلسة (من غير مايك) ---------- */
 async function t3Begin(opts){
   opts=opts||{};
   if(T3.running||T3.busy) return null;
   if(!T3.mod){ try{ await t3Load(); }catch(e){ t3SetStatus("مشكلة: "+t3Err(e),null); return null; } }
   let prepared=null;
-  if(!opts.feed){
-    try{ prepared=T3.mod.prepareMic(); }
-    catch(e){ t3SetStatus("الميكروفون مش متاح — افتح الصفحة على https ومن الموبايل",null); return null; }
-  }
-  T3.busy=true; $("t3Start").disabled=true;
+  if(opts.prepareMic){ try{ prepared=T3.mod.prepareMic(); }catch(e){ prepared=null; } }
+  T3.busy=true; if($("t3Start")) $("t3Start").disabled=true;
   try{
     await t3EnsureRef();
     t3SetStatus("بنجهّز الموديل… أول مرة بينزل، وبعدها بيتخزن على جهازك.",0);
@@ -2672,77 +2851,114 @@ async function t3Begin(opts){
       t3SetStatus(`بننزّل ${stage}… ${toAr(Math.round(p.fraction*100))}٪`,p.stage==="warmup"?1:p.fraction);
     });
     T3.ready=true;
-    $("t3Meta").textContent=`الموديل: ${info.tier||""} · ${info.backend||""} — كله على جهازك، مفيش صوت بيطلع لأي سيرفر.`;
+    if($("t3Meta")) $("t3Meta").textContent=`الموديل: ${info.tier||""} · ${info.backend||""} — كله على جهازك، مفيش صوت بيطلع لأي سيرفر.`;
     const p=t3Passage();
     T3.passage=p;
+    T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
-    T3.marks=new Map(); T3.mistakes=new Map(); T3.lastStrict=null; T3.lastVK=null;
+    T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
+    T3.mistakes=new Map(); T3.skips=[]; T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.endedAt=null; T3.pendingOmit=null; T3.graceUntil=0;
+    T3.maskAll=T3.maskAll||null;
+    t3MaskAll();
     t3EnterPage();
     await ensureVKVisible(`${p.surah}:${p.fromAyah}`).catch(()=>{});
     renderPages(0);
-    await new Promise(r=>setTimeout(r,150));
+    await new Promise(r=>setTimeout(r,200));
     t3Paint();
     t3UpdateChip(); t3RenderRes();
     const session=T3.mod.start(p);
     T3.session=session;
     session.subscribe(t3OnEvent);
+    T3.t0=0;
+    t3UiRunning(false);
+    $("t3Timer").textContent="٠:٠٠";
+    t3SetStatus("المقطع اتفتح ومخفي. اضغط المايك واقرأ.",null);
     if(opts.feed){
-      t3UiRunning(true);
+      T3.aborted=false;
+      if(opts.delayStartMs) await new Promise(r=>setTimeout(r,opts.delayStartMs));
+      T3.t0=Date.now(); t3UiRunning(true);
       for(const u of (opts.feedUrls||[])){
         const pcm=await T3.mod.decodeUrl(u);
         if(opts.gap) await session.pushAudio(T3.mod.silence(opts.gap),16000);
-        await T3.mod.feed(session,pcm);
+        await t3FeedPcm(session,pcm);
         if(opts.delayMs) await new Promise(r=>setTimeout(r,opts.delayMs));
       }
-      await session.end();
-      await t3Finish();
+      if(!opts.keepOpen){ await t3Stop(); }
       return t3State();
     }
-    T3.mic=await T3.mod.listenMic(session,prepared);
-    prepared=null;
-    t3UiRunning(true);
-    setMicMsg("");
+    if(prepared){ t3AdoptPrepared(prepared); }
     return null;
   }catch(e){
     if(prepared){ try{ prepared.release(); }catch(e2){} }
     t3SetStatus("مشكلة: "+t3Err(e),null);
     t3ExitPage();
     return null;
-  }finally{ T3.busy=false; $("t3Start").disabled=false; }
+  }finally{ T3.busy=false; if($("t3Start")) $("t3Start").disabled=false; }
+}
+let t3Prepared=null;
+function t3AdoptPrepared(prep){ t3Prepared=prep; }
+async function t3FeedPcm(session,pcm){
+  const CH=4800;
+  for(let i=0;i<pcm.length;i+=CH){
+    while(T3.paused && !T3.aborted) await new Promise(r=>setTimeout(r,80));
+    if(T3.aborted) return;
+    await session.pushAudio(pcm.subarray(i,Math.min(pcm.length,i+CH)),16000);
+  }
+}
+
+/* ---------- المايك ---------- */
+async function t3StartMic(){
+  if(!T3.session||T3.running) return;
+  if(!T3.mod){ try{ await t3Load(); }catch(e){ return; } }
+  let prep=t3Prepared; t3Prepared=null;
+  if(!prep){ try{ prep=T3.mod.prepareMic(); }catch(e){ toast("الميكروفون مش متاح"); return; } }
+  try{
+    T3.cap=await T3.mod.capture(T3.session,prep,{onEvents:t3OnEvents,onError:e=>{ toast("وقف الاستماع: "+t3Err(e)); }});
+  }catch(e){ try{ prep.release(); }catch(e2){} toast(t3Err(e)); return; }
+  if(!T3.t0) T3.t0=Date.now();
+  T3.aborted=false;
+  t3UiRunning(true);
+  setMicMsg&&setMicMsg("");
+}
+async function t3Stop(){
+  if(!T3.session) return;
+  const cap=T3.cap; T3.cap=null;
+  if(cap){ try{ await cap.stop(); }catch(e){} }
+  T3.aborted=true;
+  const sess=T3.session;
+  try{ if(sess) await sess.end(); }catch(e){}
+  await t3Finish();
 }
 async function t3Finish(){
   t3UiRunning(false);
+  T3.endedAt=Date.now();
   t3UpdateChip();
   await t3RunStrict();
   t3RenderRes();
   t3UpdateChip();
-  const n=T3.mistakes.size+(T3.lastStrict?T3.lastStrict.flagged.length:0);
-  if(n>0) t3OpenRes();
-  else toast("خلصنا — مفيش أخطاء متأكدة");
-}
-async function t3Stop(){
-  if(!T3.running&&!T3.session) return;
-  const mic=T3.mic, sess=T3.session;
-  T3.mic=null;
-  try{ if(mic) await mic.stop(); }catch(e){}
-  try{ if(sess) await sess.end(); }catch(e){}
-  await t3Finish();
+  const n=T3.mistakes.size+T3.skips.length;
+  t3OpenRes();
+  if(!n) toast("خلصنا — مفيش أخطاء ولا تخطّي");
 }
 function t3State(){
   const heard=document.querySelectorAll("#spreadWrap .qw.t3-heard").length;
+  const masked=document.querySelectorAll("#spreadWrap .qw.t3w.masked").length;
   const cur=document.querySelectorAll("#spreadWrap .qw.t3-cur").length;
   const wrong=document.querySelectorAll("#spreadWrap .qw.t3-wrong").length;
-  const extra=document.querySelectorAll("#spreadWrap .qw.t3-extra").length;
-  const list=[...T3.mistakes.values()].map(m=>({c:m.errorClass,l:`${m.location.surah}:${m.location.ayah}:${m.location.word}`}));
+  const skipped=document.querySelectorAll("#spreadWrap .qw.t3-skip").length;
   return {
-    ready:T3.ready, running:T3.running, pageMode:!!state.tasmee3,
-    page:state.page, passageWords:T3.words.length,
-    onPage:{heard:heard,cur:cur,wrong:wrong,extra:extra},
-    mistakes:list, mistakeCount:list.length,
-    strictTotal:T3.lastStrict?T3.lastStrict.total:null,
-    flags:T3.lastStrict?T3.lastStrict.flagged.map(f=>({t:f.word.text,a:f.word.a,w:f.word.w,e:f.edits})):[],
-    chip:$("t3ChipN").textContent, strictText:$("t3Strict").textContent.trim(),
-    resOpen:$("sheet-t3res").classList.contains("open")
+    ready:T3.ready, running:T3.running, paused:T3.paused, pageMode:!!state.tasmee3,
+    page:state.page, passage:T3.passage, passageWords:T3.words.length,
+    start:T3.startInfo, maskedCount:masked, heard:heard, cur:cur, wrong:wrong, skippedOnPage:skipped,
+    revealed:T3.marks?[...T3.marks.values()].filter(v=>v==="t3-heard"||v==="t3-wrong"||v==="t3-skip").length:0,
+    maxIdx:T3.maxIdx, skips:T3.skips.map(s=>({ayah:s.ayah,toAyah:s.toAyah,n:s.n,text:s.text,src:s.src})),
+    mistakes:[...T3.mistakes.values()].map(m=>({cls:m.errorClass,loc:m.location?`${m.location.surah}:${m.location.ayah}:${m.location.word}`:"",exp:m.expected||""})),
+    alert:$("t3Alert")?$("t3Alert").classList.contains("show"):false,
+    alertText:$("t3AlertWhat")?$("t3AlertWhat").textContent:"",
+    summary:$("t3ResCounts")?$("t3ResCounts").textContent.replace(/\s+/g," ").trim():"",
+    strictText:$("t3Strict")?$("t3Strict").textContent.trim():"",
+    resOpen:$("sheet-t3res")?$("sheet-t3res").classList.contains("open"):false,
+    log:T3.log.slice(-60)
   };
 }
 async function t3RunAudio(o){
@@ -2752,19 +2968,23 @@ async function t3RunAudio(o){
   $("t3From").value=String(o.from||1);
   $("t3To").value=String(o.to||1);
   await t3EnsureRef();
-  return await t3Begin({ feed:true, feedUrls:o.urls||[], gap:o.gap||0, delayMs:o.delayMs||0, tier:o.tier });
+  return await t3Begin({ feed:true, feedUrls:o.urls||[], gap:o.gap||0, delayMs:o.delayMs||0, tier:o.tier, keepOpen:o.keepOpen, delayStartMs:o.delayStartMs||0 });
 }
 
 /* ---------- الأزرار ---------- */
-$("t3Start").addEventListener("click",()=>t3Begin());
-$("t3Stop").addEventListener("click",()=>{ if(T3.running) t3Stop(); else t3Begin(); });
-$("t3Exit").addEventListener("click",()=>t3ExitPage());
-$("t3Chip").addEventListener("click",()=>t3OpenRes());
-$("t3Surah").addEventListener("change",()=>t3SyncRange(true));
-["t3From","t3To"].forEach(id=>$(id).addEventListener("change",()=>t3SyncRange(false)));
-$("t3Thr").addEventListener("change",e=>{
+if($("t3Start")) $("t3Start").addEventListener("click",()=>t3Begin());
+if($("t3Stop")) $("t3Stop").addEventListener("click",()=>{
+  if(T3.paused) return t3Resume();
+  if(T3.running) return t3Stop();
+  return t3StartMic();
+});
+if($("t3Resume")) $("t3Resume").addEventListener("click",()=>t3Resume());
+if($("t3Exit")) $("t3Exit").addEventListener("click",()=>t3ExitPage());
+if($("t3Chip")) $("t3Chip").addEventListener("click",()=>t3OpenRes());
+if($("t3Surah")) $("t3Surah").addEventListener("change",()=>t3SyncRange(true));
+["t3From","t3To"].forEach(id=>{ if($(id)) $(id).addEventListener("change",()=>t3SyncRange(false)); });
+if($("t3Thr")) $("t3Thr").addEventListener("change",e=>{
   T3.thr=Math.max(1,Math.min(5,Number(e.target.value)||2)); t3CfgSave();
-  if(T3.session) t3RunStrict();
 });
 document.querySelectorAll("[data-t3tier]").forEach(b=>b.addEventListener("click",()=>{
   if(T3.ready){ toast("الموديل اتحمّل خلاص — التغيير هيبان بعد إعادة تحميل الصفحة"); return; }
@@ -2776,7 +2996,7 @@ document.addEventListener("click",e=>{
   if(e.target.classList.contains("sheet-bg")||e.target.closest("[data-close]")){ if(T3.running) t3Stop(); }
 },true);
 window.__samee3Tasmee3={ open:()=>openSheet("tasmee3"), runAudio:t3RunAudio, state:t3State, stop:t3Stop, begin:t3Begin,
-  exit:t3ExitPage, module:()=>({loaded:!!T3.mod,ref:T3.refReady,ready:T3.ready,tier:T3.tier,thr:T3.thr}) };
+  startMic:t3StartMic, resume:t3Resume, exit:t3ExitPage, module:()=>({loaded:!!T3.mod,ref:T3.refReady,ready:T3.ready,tier:T3.tier,thr:T3.thr}) };
 
 /* INIT */
 applyTheme(state.theme);
