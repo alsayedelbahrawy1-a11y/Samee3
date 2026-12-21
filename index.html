@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-5WCAVtrJ8kU3S9p/IJZgl5dSeN1eGxOS7jA2Ier/Pw8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-zgvP1PHEPvTir/W5nnJ7u9O8g9dwSBcgMHKQ9b9u+Js='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -3622,25 +3622,48 @@ function t3Note(msg){
 }
 
 /* ---------- المقطع = الصفحات الظاهرة ---------- */
-async function t3PagePassage(){
-  /* التسميع بيتعلّق بالصفحة اللي بيبدأ منها، مش بالصفحة التانية في الفتحة.
-     على الموبايل فيه صفحة واحدة فالنتيجة زي ما هي بالحرف. */
-  const pages=(visiblePages()||[]).slice().sort((a,b)=>a-b);
-  for(const p of pages){
-    let d=null;
-    try{ d=await fetchQcfPage(p); }catch(e){ d=null; }
-    if(!d||!d.lines) continue;
-    const by=new Map();
-    d.lines.forEach(l=>(l.words||[]).forEach(w=>{
-      const m=String(w.verse_key||"").split(":"); const s=+m[0], a=+m[1];
-      if(!s||!a) return;
-      const o=by.get(s)||{n:0,min:a,max:a}; o.n++; o.min=Math.min(o.min,a); o.max=Math.max(o.max,a); by.set(s,o);
-    }));
-    let best=null;
-    by.forEach((v,s)=>{ if(!best||v.n>best.n) best={surah:s,fromAyah:v.min,toAyah:v.max,n:v.n}; });
-    if(best&&best.n) return {surah:best.surah,fromAyah:best.fromAyah,toAyah:best.toAyah};
+/* المقطع اللي بيتسمّع = كل كلمة ظاهرة على الشاشة بالترتيب، مش سورة واحدة.
+   في الفتحة (صفحتين) بناخد الاتنين بالترتيب، ولو الصفحة فيها أكتر من سورة
+   (زي ٦٠٤) بنقسّمها مقاطع سورة سورة — كل مقطع بمداه الحقيقي. */
+function t3VisibleWords(){
+  const out=[];
+  document.querySelectorAll("#spreadWrap .qw[data-vk]").forEach(el=>{
+    const vk=String(el.dataset.vk||""); const m=vk.split(":");
+    const su=+m[0], ay=+m[1];
+    if(!su||!ay) return;
+    out.push({s:su,a:ay,el:el});
+  });
+  return out;
+}
+function t3SegmentsOf(words){
+  const segs=[];
+  words.forEach(w=>{
+    let cur=segs[segs.length-1];
+    if(!cur||cur.surah!==w.s){ cur={surah:w.s,fromAyah:w.a,toAyah:w.a,n:0}; segs.push(cur); }
+    cur.fromAyah=Math.min(cur.fromAyah,w.a); cur.toAyah=Math.max(cur.toAyah,w.a); cur.n++;
+  });
+  return segs;
+}
+async function t3PagePassage(range){
+  const words=t3VisibleWords();
+  if(!words.length) return null;
+  let use=words;
+  /* نطاق مختار: بنقصره على اللي ظاهر فعلاً، ومش بنسمح له يعدّي لسورة تانية */
+  if(range&&range.s){
+    const inRange=words.filter(w=>w.s===range.s&&w.a>=range.a1&&w.a<=range.a2);
+    if(inRange.length){ use=inRange; }
+    else { t3PushLog({t:"range",cls:"range_not_visible",loc:`${range.s}:${range.a1}-${range.a2}`,ms:Date.now()}); }
   }
-  return null;
+  const segs=t3SegmentsOf(use);
+  /* عناصر مش قادرين نحولها لكلمة: بنعدّها مرة واحدة في السجل بدل ما نتجاهلها في صمت */
+  const visibleCount=document.querySelectorAll("#spreadWrap .qw").length;
+  const mappedCount=words.length;
+  if(visibleCount>mappedCount){
+    t3PushLog({t:"passage",cls:"unmapped_elements",count:visibleCount-mappedCount,ms:Date.now()});
+  }
+  const p={segments:segs, surah:segs[0].surah, fromAyah:segs[0].fromAyah, toAyah:segs[0].toAyah,
+           page:state.page, pages:(visiblePages()||[]).slice().sort((a,b)=>a-b), range:range||null};
+  return p;
 }
 
 /* ---------- مفاتيح الكلمات ---------- */
@@ -4080,7 +4103,7 @@ async function t3Begin(opts){
   if(!T3.mod){ try{ await t3Load(); }catch(e){ toast("مشكلة: "+t3Err(e)); if(!opts.feed) micRestorePlayback(); return null; } }
   T3.busy=true;
   try{
-    const p=await t3PagePassage();
+    const p=await t3PagePassage(opts.range||null);
     if(!p){ toast("الصفحة لسه بتتحمّل — جرّب بعد ثانية"); if(!opts.feed) micRestorePlayback(); return null; }
     if(!T3.refReady){
       if(!T3.mod.hasReference()){
@@ -4098,7 +4121,13 @@ async function t3Begin(opts){
     t3Note("");
     T3.passage=p;
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
-    T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
+    /* كل مقاطع الشاشة بالترتيب — سورة ورا سورة لو الصفحة فيها أكتر من واحدة */
+    T3.words=[];
+    (p.segments||[]).forEach(sg=>{
+      try{ T3.words=T3.words.concat(T3.mod.expectedWords(sg.surah,sg.fromAyah,sg.toAyah)||[]); }
+      catch(e){ t3PushLog({t:"passage",cls:"segment_failed",loc:`${sg.surah}:${sg.fromAyah}-${sg.toAyah}`,ms:Date.now()}); }
+    });
+    if(!T3.words.length) T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
     T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set();
     t3MaskAll();
@@ -4207,7 +4236,7 @@ function t3State(){
 }
 async function t3RunAudio(o){
   await t3Load();
-  return await t3Begin({ feed:true, feedUrls:o.urls||[], gap:o.gap||0, delayMs:o.delayMs||0, tier:o.tier, keepOpen:o.keepOpen, delayStartMs:o.delayStartMs||0 });
+  return await t3Begin({ feed:true, feedUrls:o.urls||[], gap:o.gap||0, delayMs:o.delayMs||0, tier:o.tier, keepOpen:o.keepOpen, delayStartMs:o.delayStartMs||0, range:o.range||null });
 }
 
 /* ---------- الأزرار ---------- */
@@ -4300,6 +4329,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v42 -->
+<!-- samee3 build v43 -->
 </body>
 </html>
