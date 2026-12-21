@@ -2464,7 +2464,7 @@ const T3={mod:null,modP:null,refReady:false,ready:false,session:null,cap:null,
   passage:null,range:null,
   start:null,startInfo:null,posIdx:-1,maxIdx:-1,lastState:"",curKey:null,
   skips:[],mistakes:new Map(),lastStrict:null,log:[],
-  followT:0,lastVK:null,curSkip:null,endedAt:null};
+  followT:0,lastVK:null,curSkip:null,endedAt:null,pendingOmit:null,graceUntil:0};
 const T3_LBL={wrong_word:"كلمة غلط",omitted_word:"كلمة ناقصة",added_word:"كلمة زايدة",skipped_passage:"مقطع متخطّى",
   short_vowel:"حركة قصيرة",long_vowel:"حركة طويلة",vowel_length:"طول الحركة",missing_shadda:"شدة ناقصة",
   madd_natural:"مدّ",tafkheeh:"تفخيم",tafkheem:"تفخيم",ghunna:"غنة",qalqalah:"قلقلة"};
@@ -2625,8 +2625,9 @@ function t3OnPosition(ev){
     T3.startInfo={idx:sIdx,words:Math.max(1,idx-sIdx+1),ms:Date.now()-T3.t0,
       ayah:c.span.start.ayah,text:(T3.words[sIdx]||{}).text||"",word:key};
     toast(`بدأنا من آية ${toAr(c.span.start.ayah)} — اتأكدنا بعد ${toAr(Math.max(1,idx-sIdx+1))} كلمة`);
-  }else if(sIdx>T3.maxIdx+1 && prev==="locked" && !T3.paused && !T3.curSkip){
-    t3SkipAt(T3.maxIdx+1,sIdx-1,"position");
+  }else if(sIdx>T3.maxIdx+1 && prev==="locked" && !T3.paused && !T3.curSkip && Date.now()>T3.graceUntil){
+    t3SkipSpan(T3.maxIdx+1,sIdx-1,"position");
+    T3.maxIdx=sIdx-1;
   }
   if(T3.paused){ t3Paint(); return; }
   t3Reveal(Math.max(T3.maxIdx+1,sIdx),idx);
@@ -2653,10 +2654,11 @@ function t3OnChecker(ev){
   if(st!=="confirmed"&&!ev.due) return;
   if(idx<0||!t3InRange(ev.location.surah,ev.location.ayah)) return;
   if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage"){
-    if(T3.curSkip) return;
-    const from=Math.max(idx,T3.start?T3.start.idx:0);
-    const to=Math.max(from,Math.min(T3.maxIdx,T3.words.length-1));
-    t3SkipAt(from,to,"checker");
+    if(st==="suspected"&&!ev.due){ T3.pendingOmit=idx; return; }
+    if(T3.curSkip||T3.paused) return;
+    T3.pendingOmit=idx;
+    t3SkipSpan(idx,Math.max(idx,T3.maxIdx),"checker");
+    T3.pendingOmit=null;
     return;
   }
   T3.mistakes.set(ev.id,ev);
@@ -2668,6 +2670,20 @@ function t3OnChecker(ev){
 }
 
 /* ---------- التخطّي: يوقف ويقول ---------- */
+function t3SkipSpan(from,to,src){
+  from=Math.max(0,Math.min(from,T3.words.length-1)); to=Math.max(from,Math.min(to,T3.words.length-1));
+  let a=-1,b=-1;
+  for(let i=from;i<=to;i++){
+    if(T3.marks.get(t3KeyOf(T3.words[i]))==="t3-mask"){ if(a<0)a=i; b=i; }
+  }
+  if(a<0){
+    const m=T3.marks.get(t3KeyOf(T3.words[from]));
+    if(m==="t3-heard"||m==="t3-cur"){ a=from; b=from; } else return false;
+  }
+  if(T3.pendingOmit!=null&&T3.pendingOmit>=a-2&&T3.pendingOmit<=b&&T3.pendingOmit>=0) a=Math.min(a,T3.pendingOmit);
+  if(T3.skips.some(s=>!(b<s.from||a>s.to))) return false;
+  t3SkipAt(a,b,src); return true;
+}
 function t3SkipAt(a,b,src){
   if(T3.paused||T3.curSkip) return;
   a=Math.max(0,Math.min(a,T3.words.length-1)); b=Math.max(a,Math.min(b,T3.words.length-1));
@@ -2685,14 +2701,16 @@ function t3Pause(rec){
   if(T3.cap){ try{ T3.cap.setOpen(false); }catch(e){} }
   const el=$("t3Alert"); if(el) el.classList.add("show");
   const what=$("t3AlertWhat");
-  if(what) what.textContent=rec?`${rec.n>1?rec.n+" كلمات":"كلمة"} — آية ${toAr(rec.ayah)}: «${rec.text}»`:"";
+  if(what) what.textContent=rec?`${rec.n>1?toAr(rec.n)+" كلمات":"كلمة"} · ${rec.ayah===rec.toAyah?"آية "+toAr(rec.ayah):"آيات "+toAr(rec.ayah)+"–"+toAr(rec.toAyah)} · «${rec.text}»`:"";
   document.body.classList.add("t3-paused");
   t3UiRunning(true);
   t3Paint(); t3UpdateChip(); t3RenderRes();
 }
 function t3Resume(){
   if(!T3.paused) return;
-  T3.paused=false; T3.curSkip=null;
+  T3.paused=false; T3.curSkip=null; T3.pendingOmit=null;
+  T3.graceUntil=Date.now()+2000;
+  if(T3.maxIdx<T3.posIdx) T3.maxIdx=T3.posIdx;
   if(T3.cap){ try{ T3.cap.setOpen(true); }catch(e){} }
   const el=$("t3Alert"); if(el) el.classList.remove("show");
   document.body.classList.remove("t3-paused");
@@ -2835,7 +2853,7 @@ async function t3Begin(opts){
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
-    T3.mistakes=new Map(); T3.skips=[]; T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.endedAt=null;
+    T3.mistakes=new Map(); T3.skips=[]; T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.endedAt=null; T3.pendingOmit=null; T3.graceUntil=0;
     T3.maskAll=T3.maskAll||null;
     t3MaskAll();
     t3EnterPage();
