@@ -2453,22 +2453,24 @@ function t3Note(msg){
 
 /* ---------- المقطع = الصفحات الظاهرة ---------- */
 async function t3PagePassage(){
-  const pages=visiblePages();
-  const by=new Map();
+  /* التسميع بيتعلّق بالصفحة اللي بيبدأ منها، مش بالصفحة التانية في الفتحة.
+     على الموبايل فيه صفحة واحدة فالنتيجة زي ما هي بالحرف. */
+  const pages=(visiblePages()||[]).slice().sort((a,b)=>a-b);
   for(const p of pages){
     let d=null;
     try{ d=await fetchQcfPage(p); }catch(e){ d=null; }
     if(!d||!d.lines) continue;
+    const by=new Map();
     d.lines.forEach(l=>(l.words||[]).forEach(w=>{
       const m=String(w.verse_key||"").split(":"); const s=+m[0], a=+m[1];
       if(!s||!a) return;
       const o=by.get(s)||{n:0,min:a,max:a}; o.n++; o.min=Math.min(o.min,a); o.max=Math.max(o.max,a); by.set(s,o);
     }));
+    let best=null;
+    by.forEach((v,s)=>{ if(!best||v.n>best.n) best={surah:s,fromAyah:v.min,toAyah:v.max,n:v.n}; });
+    if(best&&best.n) return {surah:best.surah,fromAyah:best.fromAyah,toAyah:best.toAyah};
   }
-  let best=null;
-  by.forEach((v,s)=>{ if(!best||v.n>best.n) best={surah:s,fromAyah:v.min,toAyah:v.max,n:v.n}; });
-  if(!best||!best.n) return null;
-  return {surah:best.surah,fromAyah:best.fromAyah,toAyah:best.toAyah};
+  return null;
 }
 
 /* ---------- مفاتيح الكلمات ---------- */
