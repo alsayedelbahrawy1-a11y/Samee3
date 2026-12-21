@@ -2644,6 +2644,10 @@ function t3OnChecker(ev){
   const st=ev.state;
   const key=ev.location?t3KeyRef(ev.location):null;
   const idx=key?t3Idx(key):-1;
+  if(st==="suspected"&&!ev.due&&(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage")){
+    if(idx>=0) T3.pendingOmit=idx;
+    return;
+  }
   if(st==="resolved"||st==="uncertain"||st==="withdrawn"){
     if(T3.mistakes.delete(ev.id)){
       if(key&&(T3.marks.get(key)==="t3-wrong"||T3.marks.get(key)==="t3-extra")) T3.marks.set(key,"t3-heard");
