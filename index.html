@@ -4,6 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-n0nce-Sam33-22' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#fffdf7">
 <title>سَمِيع — مصحف المدينة التفاعلي</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3385,6 +3386,9 @@ setOfflineUI(!navigator.onLine);
 async function autoCachePages(){
   try{
     if(!navigator.onLine) return;
+    const conn=navigator.connection||{};
+    if(conn.saveData) return;                                  /* وضع توفير البيانات مفتوح */
+    if(/^(slow-2g|2g)$/.test(String(conn.effectiveType||""))) return;
     if(state.pagesAuto) return;
     const pc=await idbCount(ST_PAGES);
     if(pc>=604) return;
