@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-ZyIWWJTtjKAgdHUHsn1i1XtQ5KKWFZ331WwccbDThRg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-5WCAVtrJ8kU3S9p/IJZgl5dSeN1eGxOS7jA2Ier/Pw8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -3371,7 +3371,7 @@ async function renderReciters(){
   const list=RECITERS.filter(r=>{
     if(state.recCat==="egypt"&&!r.egypt) return false; if(state.recCat==="world"&&r.egypt) return false;
     if(state.recCat==="riwayat"&&!["ورش","قالون","الدوري","شعبة"].includes(r.style)) return false;
-    if(!["all","egypt","world","ورش"].includes(state.recCat)&&r.style!==state.recCat) return false;
+    if(!["all","egypt","world","ورش","riwayat"].includes(state.recCat)&&r.style!==state.recCat) return false;
     return !q||normAr(r.name).includes(q)||normAr(r.shortName).includes(q)||normAr(r.c).includes(q)||normAr(r.style).includes(q);
   });
   box.innerHTML=list.length?list.map(r=>`<button type="button" class="pick-item ${r.id===state.reciterId?"active":""}" data-pick-rec="${esc(r.id)}"><div><strong>${esc(r.name)} <span class="${r.egypt?"eg-badge":"ctry-badge"}">${esc(r.c)}</span></strong><span>${esc(recStyleLabel(r.style))}${r.ea?"":" · آية بآية غير متاح"}</span></div><span class="pill ${r.id===state.reciterId?"active":""}">${r.id===state.reciterId?"✓":"اختيار"}</span></button>`).join(""):`<div class="loading-box" style="padding:14px"><button type="button" class="tiny-btn primary" data-rcat="live">ابحث في ٢٤٦+ قارئًا</button></div>`;
@@ -4300,6 +4300,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v41 -->
+<!-- samee3 build v42 -->
 </body>
 </html>
