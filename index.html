@@ -2511,7 +2511,7 @@ function t3MaskAll(){
   window.__t3Range=T3.range?{s:T3.range.s,a1:T3.range.a1,a2:T3.range.a2}:null;
   T3.marks=new Map();
   T3.words.forEach(w=>T3.marks.set(t3KeyOf(w),"t3-mask"));
-  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map();
+  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set();
   T3.lastState="";
 }
 function t3Paint(){
@@ -2569,37 +2569,61 @@ function t3OnEvent(ev){
   if(ev.type==="checker") return t3OnChecker(ev);
 }
 /* ---------- توقيت الإظهار والتلميح ---------- */
-const T3_REVEAL_MS=700;      /* بنستنى شويّة بعد ما الكلمة تخلص قبل ما تظهر */
+/* قاعدة صارمة: الكلمة ما تظهرش غير بعد ما تنتهي وتتأكد. مفيش إظهار متقدّم ومفيش كلمة اتشافت تختفي. */
+const T3_REVEAL_MS=700;
 function t3Later(fn){ const id=setTimeout(fn,T3_REVEAL_MS); T3.timers.push(id); return id; }
-function t3Flush(){
-  (T3.timers||[]).forEach(clearTimeout); T3.timers=[];
-  T3.marks.forEach((m,k)=>{ if(m==="t3-pending") T3.marks.set(k,"t3-heard"); });
-  t3Paint();
+function t3Box(){
+  const i=(T3.shownTo===null||T3.shownTo===undefined)?-1:T3.shownTo+1;
+  if(i>=0&&i<T3.words.length) t3SetCur(t3KeyOf(T3.words[i]));
+}
+function t3Land(i){
+  const k=t3KeyOf(T3.words[i]);
+  if(T3.wdSet.has(k)) return;                     /* المحرّك رجع في الكلمة قبل ما تظهر */
+  const m=T3.marks.get(k);
+  if(m!=="t3-wrong"&&m!=="t3-extra"&&m!=="t3-heard"&&m!=="t3-hint"){
+    if(m!=="t3-pending"&&m!=="t3-cur") return;
+    T3.marks.set(k,"t3-heard");
+  }
+  T3.shownTo=Math.max(T3.shownTo===null?-1:T3.shownTo,i);
+  t3Box(); t3Paint();
 }
 function t3RevealLater(a,b){
   for(let i=Math.max(0,a);i<=Math.min(T3.words.length-1,b);i++){
     const k=t3KeyOf(T3.words[i]);
+    if(T3.wdSet.has(k)) continue;
     const m0=T3.marks.get(k);
     if(m0!=="t3-mask"&&m0!=="t3-cur") continue;
     T3.marks.set(k,"t3-pending");
-    t3Later(()=>{ const m1=T3.marks.get(k); if(m1==="t3-pending"||m1==="t3-cur"){ T3.marks.set(k,"t3-heard"); t3Paint(); } });
+    t3Later(()=>{ const m1=T3.marks.get(k); if(m1==="t3-pending"||m1==="t3-cur") t3Land(i); });
   }
 }
+function t3Flush(){
+  (T3.timers||[]).forEach(clearTimeout); T3.timers=[];
+  T3.marks.forEach((m,k)=>{ if(m==="t3-pending") T3.marks.set(k,"t3-heard"); });
+  if(T3.posIdx>=0) T3.shownTo=Math.max(T3.shownTo===null?-1:T3.shownTo,T3.posIdx);
+  t3Box(); t3Paint();
+}
 function t3Hint(){
-  if(!T3.session||T3.cursor===null||T3.cursor===undefined) return;
-  const i=T3.cursor; if(i<0||i>=T3.words.length) return;
+  if(!T3.session) return;
+  const i=(T3.shownTo===null||T3.shownTo===undefined)?0:T3.shownTo+1;
+  if(i<0||i>=T3.words.length) return;
   const k=t3KeyOf(T3.words[i]);
   T3.marks.set(k,"t3-hint");
   T3.hinted.push(i);
-  T3.cursor=i+1;
-  t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):k);
-  t3Paint();
+  T3.shownTo=i;
+  t3Box(); t3Paint();
   toast("دي الكلمة — كمّل اللي بعدها");
 }
 function t3OnPosition(ev){
   const st=ev.state; T3.lastState=st;
   if(ev.withdrawn&&ev.withdrawn.length){
-    ev.withdrawn.forEach(w=>{ const k=t3KeyRef(w); if(T3.marks.get(k)==="t3-heard"||T3.marks.get(k)==="t3-cur") T3.marks.set(k,"t3-mask"); });
+    ev.withdrawn.forEach(w=>{
+      const k=t3KeyRef(w);
+      T3.wdSet.add(k);
+      /* لسه ما ظهرتش؟ تتلغي وما تظهرش. ظهرت خلاص؟ تفضل ظاهرة. */
+      if(T3.marks.get(k)==="t3-pending") T3.marks.set(k,"t3-mask");
+    });
+    t3Paint();
   }
   if(st!=="locked"){ t3Paint(); return; }
   const c=ev.observed&&ev.observed[0]; if(!c) return;
@@ -2612,6 +2636,8 @@ function t3OnPosition(ev){
     T3.startMs=ev.timeMs||0;
     T3.cursor=idx+1;
     t3Reveal(sIdx,idx);
+    T3.shownTo=idx;
+    t3Box();
     toast(`بدأنا من آية ${toAr(c.span.start.ayah)} — اتأكدنا بعد ${toAr(Math.max(1,idx-sIdx+1))} كلمة`);
   }
   /* قراءة بالترتيب: المكان بيتحرك كلمة ورا كلمة بس. أي قفزة لموضع تاني في الصفحة بتتجاهل. */
@@ -2635,10 +2661,13 @@ function t3OnPosition(ev){
     return;
   }
   T3.lastJumpKey=null;
-  t3RevealLater(Math.max(T3.cursor,sIdx),idx);
+  /* بنكشف لحد الكلمة اللي قبل اللي المحرّك بيقولها: اللي بيقولها لسه بتتقال */
+  const lim=Math.min(idx-1,T3.words.length-1);
+  if(lim>=0) t3RevealLater((T3.shownTo===null?-1:T3.shownTo)+1,lim);
+  if(T3.wdSet.has(key)) T3.wdSet.delete(key);
   T3.posIdx=Math.max(T3.posIdx,idx);
   T3.cursor=Math.max(T3.cursor,idx+1);
-  t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):key);
+  t3Box();
   t3Paint();
   T3.lastVK=`${c.word.surah}:${c.word.ayah}`;
   const now=Date.now();
@@ -2681,7 +2710,12 @@ function t3OnChecker(ev){
   const k2=t3KeyOf(tw);
   const cls=ev.errorClass==="added_word"?"t3-extra":"t3-wrong";
   T3.mistakes.set(ev.id,Object.assign({},ev,{location:{surah:tw.s,ayah:tw.a,word:tw.w}}));
-  t3Later(()=>{ T3.marks.set(k2,cls); t3Paint(); });
+  t3Later(()=>{
+    if(T3.wdSet.has(k2)) return;
+    T3.marks.set(k2,cls);
+    if(tgt>=(T3.shownTo===null?-1:T3.shownTo)) { T3.shownTo=tgt; t3Box(); }
+    t3Paint();
+  });
   T3.posIdx=Math.max(T3.posIdx,tgt);
   if(T3.cursor===null||tgt>=T3.cursor) T3.cursor=tgt+1;
   t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):k2);
@@ -2835,7 +2869,7 @@ async function t3Begin(opts){
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
-    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map();
+    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set();
     t3MaskAll();
     t3EnterPage();
     renderPages(0);
