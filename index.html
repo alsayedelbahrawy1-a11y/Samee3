@@ -2248,7 +2248,7 @@ function vmResolveSurah(text){
       const at=a.split(" ").filter(Boolean);
       if(at.length===1){
         for(const t of toks){
-          const hit=(t===at[0])||(at[0].length>=4&&vmClose(t,at[0]));
+          const hit=(t===at[0])||(at[0].length>=5&&vmClose(t,at[0]));
           if(hit){ const sc=at[0].length+(t===at[0]?3:0); if(sc>bestScore){ bestScore=sc; best=s; } }
         }
       } else {
@@ -2268,7 +2268,7 @@ function vmResolveReciter(text){
       const at=a.split(" ").filter(Boolean);
       let sc=0;
       if(at.length===1){
-        for(const t of toks){ if(t===at[0]||(at[0].length>=4&&vmClose(t,at[0]))){ sc=Math.max(sc, at[0].length+(t===at[0]?3:0)); } }
+        for(const t of toks){ if(t===at[0]||(at[0].length>=5&&vmClose(t,at[0]))){ sc=Math.max(sc, at[0].length+(t===at[0]?3:0)); } }
       } else if(nf.includes(a)) sc=a.length+4;
       if(sc>bestScore){ bestScore=sc; best=r; }
     }
@@ -2287,13 +2287,14 @@ function vmResolve(text){
   const nb=normAr(raw);
   const out={ok:false,heard:raw,action:null,surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,signal:false,confidence:0};
   if(!nb) return out;
+  const nf=vmFold(raw);
 
   /* الأمر — على النص المطبَّع بدون طيّ (الطيّ بيغيّر شكل «وقف» إلى «وكف») */
   if(/(^|\s)(وقف|اسكت|بطل|ايقاف|اقفل|كفايه|خلاص)(\s|$)/.test(nb)) out.action="stop";
   else if(/(اللي بعدها|الايه اللي بعدها|بعدها|التاليه|التالي|اللي بعده)/.test(nb)) out.action="next_ayah";
   else if(/(اللي قبلها|الايه اللي قبلها|قبلها|السابقه|السابق)/.test(nb)) out.action="prev_ayah";
   else if(/(كمل|استكمل|واصل|من اخر مكان|اخر مكان|اللي كنت واقف)/.test(nb)) out.action="resume";
-  else if(/(تسميع|استماع|سماع|اختبرني|اقرا وانا)/.test(nb)) out.action="tasmee3";
+  else if (/(تسميع|استماع|سماع|اختبرني|اقرا وانا)/.test(nb) || /(تسميع|استماع|سماع|اختبرني)/.test(nf)) out.action="tasmee3";
   else if(/تفسير/.test(nb)) out.action="tafsir";
   else if(/(ليلي|مظلم|غامق)/.test(nb)) { out.action="theme"; out.theme="dark"; }
   else if(/(نهاري|فاتح|ابيض)/.test(nb)) { out.action="theme"; out.theme="light"; }
@@ -2348,9 +2349,11 @@ async function vmExec(c, heard, viaModel){
     if(c.action==="resume"){ closeSheet("sheet-assistant"); resumeLastListening(); logAsst(heard,`بكمل من آخر مكان${tag}.`); return true; }
     if(c.action==="tasmee3"){
       closeSheet("sheet-assistant");
-      openSheet("tasmee3");
+      const opener=document.querySelector('[data-open="tasmee3"]');
+      if(opener) opener.click();
       try{ if(window.__samee3Tasmee3&&window.__samee3Tasmee3.open) window.__samee3Tasmee3.open(); }catch(e){}
-      logAsst(heard,`بدأ التسميع على الصفحة اللي قدامك${tag}.`);
+      const open=!!document.querySelector('#sheet-tasmee3')&&!document.querySelector('#sheet-tasmee3').classList.contains('hidden');
+      logAsst(heard,open?`بدأ التسميع على الصفحة اللي قدامك${tag}.`:`فتحت التسميع${tag} — لو مش باين اضغط زر التسميع.`);
       return true;
     }
     if(c.action==="tafsir"){ closeSheet("sheet-assistant"); openTafsir(state.selectedVK||state.curVK); logAsst(heard,`تم فتح التفسير${tag}.`); return true; }
