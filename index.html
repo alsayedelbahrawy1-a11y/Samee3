@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-pRG1YCq3jVlkcJlZflgeEa7jMFsiqisZwrb482F/KD4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-l03m0AGXlD9080kDYi94eSDkuyu6tq0OYeuHNZRQp2k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -2644,6 +2644,13 @@ function vmCommandFromJSON(j, heard){
   else if(c.action&&c.action!=="play"&&c.action!=="none"&&confOk) c.ok=true;
   return c;
 }
+/* وجهة الصوت — قاعدة واحدة، ومفيش استنتاج:
+   مفتاح Google صالح موجود ⇒ Gemini مباشرة (أدق مع أسماء القرّاء والسور، وده سبب وجود المفتاح).
+   مفيش مفتاح Google ⇒ /stt على الـWorker (Whisper).
+   المفتاح بيتبعت لجوجل بس، والصوت بيروح لمكان واحد في المرة، ومش بيتبعت لأي مكان تاني. */
+function vmAudioRoute(){
+  return /^AIza[0-9A-Za-z_\-]{20,}$/.test((state.aiKey||"").trim())?"gemini":(aiWorkerBase()?"worker":"none");
+}
 /* Gemini بياخد الصوت مباشرة من المتصفح بمفتاح المستخدم — الكتالوج في نفس البرومت،
    فالموديل بيختار من الأسماء الحقيقية بدل ما يكتب اللي سمعه على العموم. */
 async function vmGeminiAudio(ab){
@@ -2999,7 +3006,7 @@ async function startVoiceRecorder(btnEl,hintEl,base){
       const wavT=vmTrimWav16(wav);
       const secs=Math.round(wavT.byteLength/32000);
       /* ١) Gemini بيسمع الصوت بنفسه ومعاه الكتالوج — أدق مع أسماء القرّاء والسور */
-      if((state.aiKey||"").trim()){
+      if(vmAudioRoute()==="gemini"){
         const g=await vmGeminiAudio(wavT);
         vmNote("stt_gemini",g.ms||0,"(صوت "+secs+"ث)",{ok:!!g.ok,action:g.action||null,surah:g.surah||null});
         if(g.ok){
@@ -3165,7 +3172,8 @@ async function measureFullQuranSize(rec){
 async function startFullQuranFlow(){
   const rec=getReciter(), btn=$("btnDlFullRec");
   const pend=state.fullConfirm;
-  if(pend&&pend.recId===rec.id&&(Date.now()-pend.at)<180000){ clearFullConfirm(); return downloadFullQuranForReciter(); }
+  const liteSel=!!($("offQuality")&&$("offQuality").value==="lite");
+  if(pend&&pend.recId===rec.id&&(pend.q===undefined||!!pend.q===liteSel)&&(Date.now()-pend.at)<180000){ clearFullConfirm(); return downloadFullQuranForReciter(); }
   toast("بقياس حجم الـ١١٤ سورة…");
   clearFullConfirm();
   const est=await measureFullQuranSize(rec);
@@ -3174,10 +3182,13 @@ async function startFullQuranFlow(){
   const known=est.bytes, perSurah=known>0?known/Math.max(1,est.missing):0;
   const approx=Math.round(known+(est.unknown*perSurah));
   const txt=approx>0?(fmtMB(approx)+(est.unknown?" تقريبًا":"")):"غير معروف";
-  $("fullRecStatus").textContent=`الحجم: ${txt} · اضغط تاني للتأكيد`;
+  const liteNow=!!($("offQuality")&&$("offQuality").value==="lite");
+  const big=approx>0&&approx>=800*1024*1024;
+  const bigNote=big&&!liteNow?" · ده كبير — اختار ٦٤ كيلو":"";
+  $("fullRecStatus").textContent=`الحجم: ${txt} · اضغط تاني للتأكيد${bigNote}`;
   if(btn) btn.textContent=`⏸ متأكد؟ (${txt})`;
-  state.fullConfirm={recId:rec.id, at:Date.now()};
-  toast(`هيتحمّل ${txt} — اضغط تاني للبدء`);
+  state.fullConfirm={recId:rec.id, at:Date.now(), q:liteNow?1:0};
+  toast(big&&!liteNow?`هيتحمّل ${txt} — ده كبير، جرّب جودة ٦٤ كيلو الأول`:`هيتحمّل ${txt} — اضغط تاني للبدء`);
   if(state.fullConfirmTimer) clearTimeout(state.fullConfirmTimer);
   state.fullConfirmTimer=setTimeout(()=>{ const c=state.fullConfirm; const cur=getReciter();
     if(c&&cur&&c.recId===cur.id){ state.fullConfirm=null; state.fullConfirmTimer=null; const b=$("btnDlFullRec"); if(b) b.textContent="⤓ تحميل ١١٤ سورة"; renderOfflineSheet(); }
@@ -4018,7 +4029,7 @@ async function t3RunStrict(){
     }
     res=mod.strictCheck(all,rec.length?rec:T3.words,T3.thr);
   }
-  catch(e){ $("t3Strict").innerHTML=`<div class="t3-empty">الفحص مش متاح: ${t3Err(e)}</div>`; return null; }
+  catch(e){ $("t3Strict").innerHTML=`<div class="t3-empty">الفحص مش متاح: ${esc(t3Err(e))}</div>`; return null; }
   /* آخر كلمة في المقطع: الصوت بيقطع عندها (سكتة أو إيقاف) ففحص الحروف مش عادل عليها.
      لو فيها غلط حقيقي، فحص المحرّك المباشر هو اللي بيلقطه. */
   const _rec=(rec.length?rec:T3.words);
@@ -4272,6 +4283,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v35 -->
+<!-- samee3 build v36 -->
 </body>
 </html>
