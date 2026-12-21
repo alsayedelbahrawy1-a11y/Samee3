@@ -1479,8 +1479,17 @@ function resumeLastListening(){
 }
 function togglePlay(){
   if(!audioAllowed()) return; clearFade();
-  /* الاستكمال من آخر مكان بقى على زرار الاستكمال بس — التشغيل بيشغّل اللي هو واقف عليه */
-  if(!audioEl.src||state.audioMode==="idle"){ playVK(state.curVK); return; }
+  /* الاستكمال من آخر مكان بقى على زرار الاستكمال بس — التشغيل بيشغّل اللي هو واقف عليه.
+     ولو الآية الحالية مش على الصفحة اللي قدامه، يبدأ من أول آية في الصفحة دي. */
+  if(!audioEl.src||state.audioMode==="idle"){
+    let vk=state.curVK;
+    const onScreen=vk?document.querySelector(`[data-vk="${vk}"]`):null;
+    if(!onScreen){
+      const first=document.querySelector("#spreadWrap [data-vk]");
+      if(first&&first.dataset.vk) vk=first.dataset.vk;
+    }
+    playVK(vk||state.curVK); return;
+  }
   if(audioEl.paused){ audioEl.volume=1; audioEl.play().catch(()=>toast("تحقق من الإنترنت")); } else { audioEl.pause(); recordListenCheckpoint(true); }
   updateAudioButtons(); updateMediaSession();
 }
