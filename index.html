@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-qhyFvyQFaRm6U0tIMibrkSxDRa9x1xiTGHxarurfop8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-iMEZhmre1JIeoNsnLqrvaa7QqpSoQ0vugrQ2MBF+SEM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -2436,11 +2436,12 @@ function vmResolve(text){
   else if(rc){ out.reciter=rc; out.signal=true; }
   const reciterCue=/(^|\s)(بصوت|للشيخ|الشيخ|القارئ|للقارئ|بقراءه)(\s|$)/.test(nb);
   /* جملة بتبدأ ببداية آية معروفة = بحث بالكلمات، مش اسم سورة */
-  const VM_VERSE_MARK=/(^|\s)(يا ايها|قل اعوذ|قل هو|اذا جاء|اذا وقعت|قالوا|ان الله|واتقوا|واعتصموا|ربنا|سبحان)(\s|$)/;
-  const suRaw=VM_VERSE_MARK.test(nf)&&toks.length>=4?null:vmResolveSurah(raw,!(hasSurahWord||playVerb||reciterCue));
+  const VM_VERSE_MARK=/(^|\s)(يا\s*(ايها|أيها)|قل\s*(اعوذ|أعوذ|هو)|اذا\s*(جاء|وقعت|إذا)|قالوا|ان\s*الله|إن\s*الله|واتقوا|واعتصموا|ربنا|سبحان)(\s|$)/;
+  const verseMark=VM_VERSE_MARK.test(nf)||VM_VERSE_MARK.test(nb);
+  const suRaw=verseMark&&toks.length>=4?null:vmResolveSurah(raw,!(hasSurahWord||playVerb||reciterCue));
   const su=(suRaw&&!hasSurahWord&&!playVerb&&!reciterCue&&!vmNameCovered(raw,suRaw,out.reciter))?null:suRaw;
   if(su){ out.surah=su.n; out.signal=true; }
-  else if(VM_VERSE_MARK.test(nf)&&toks.length>=4){
+  else if(verseMark&&toks.length>=4){
     out.action="play"; out.phrase=raw.replace(/^(عايز اسمع|نفسي اسمع|عايز أسمع|شغل|شغلي|اسمع|سمع|اقرا|اقرالي|هات|هاتلي|وريني)\s+/,"").trim(); out.signal=true;
   }
   const rw=vmResolveRiwaya(raw); if(rw){ out.riwaya=rw; out.signal=true; }
@@ -2484,7 +2485,7 @@ function vmResolve(text){
   if(out.riwaya && !out.reciter && !out.reciterLive) out.askable=true;
   if(out.reciterAmbiguous) out.askable=true;
   if(out.reciterIntent && !out.reciter) out.askable=true;
-  if(out.action==="play" && out.surah) out.ok=true;
+  if(out.action==="play" && (out.surah||out.phrase)) out.ok=true;
   if(out.action && out.action!=="play" && out.action!=="none") out.ok=true;
   if(out.action==="play" && !out.surah && !out.ayah) out.ok=false;
   /* قارئ مطلوب ومش موجود = الأمر فاشل، حتى لو السورة اتحددت */
@@ -4261,6 +4262,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v33 -->
+<!-- samee3 build v34 -->
 </body>
 </html>
