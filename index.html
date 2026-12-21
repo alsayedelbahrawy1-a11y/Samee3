@@ -2741,8 +2741,9 @@ async function t3Follow(vk){
 }
 
 /* ---------- الشريط ---------- */
+function t3MistakeCount(){ return t3MistakeWords().size; }
 function t3UpdateChip(){
-  const n=t3MistakeWords().size;
+  const n=t3MistakeCount();
   const chip=$("t3Chip"); if(!chip) return;
   $("t3ChipN").textContent=toAr(n);
   chip.classList.toggle("bad",n>0);
@@ -2824,6 +2825,7 @@ function t3RenderRes(){
   }
   const sm=$("t3Summary");
   if(sm) sm.textContent=mis.length?`${toAr(mis.length)} خطأ`:"مفيش أخطاء";
+  t3UpdateChip();
 }
 async function t3RunStrict(){
   const mod=T3.mod, sess=T3.session;
@@ -2988,7 +2990,7 @@ async function t3Finish(){
   t3RenderRes();
   t3UpdateChip();
   t3OpenRes();
-  if(!T3.mistakes.size) toast("خلصنا — مفيش أخطاء");
+  if(!t3MistakeCount()) toast("خلصنا — مفيش أخطاء");
 }
 function t3State(){
   const masked=document.querySelectorAll("#spreadWrap .qw.t3w.masked").length;
