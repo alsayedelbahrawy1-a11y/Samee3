@@ -2923,10 +2923,11 @@ async function t3StartMic(){
 async function t3Stop(){
   if(!T3.session) return;
   const cap=T3.cap; T3.cap=null;
-  if(cap){ try{ await cap.stop(); }catch(e){} }
+  const to=ms=>new Promise(r=>setTimeout(r,ms));
+  if(cap){ try{ await Promise.race([cap.stop(),to(2500)]); }catch(e){} }
   T3.aborted=true;
   const sess=T3.session;
-  try{ if(sess) await sess.end(); }catch(e){}
+  try{ if(sess) await Promise.race([sess.end(),to(4000)]); }catch(e){}
   await t3Finish();
 }
 async function t3Finish(){
