@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-n0nce-Sam33-22' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-n0nce-Sam33-22' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#fffdf7">
@@ -2308,6 +2308,49 @@ async function downloadSurahOffline(surahNum, silentUI){
     return true;
   }catch(e){ if(!silentUI){ wrap.classList.add("hidden"); toast("تعذّر التحميل"); } return false; }
 }
+async function measureFullQuranSize(rec){
+  const code=await resolveMp3qCode(rec); if(!code) return null;
+  const status=$("fullRecStatus"), btn=$("btnDlFullRec"); if(btn) btn.disabled=true;
+  const have=new Set(state.offlineMeta.filter(x=>x.recId===rec.id).map(x=>x.surah));
+  const queue=[]; for(let s=1;s<=114;s++) if(!have.has(s)) queue.push(s);
+  let total=0, unknown=0, done=0, qi=0;
+  await Promise.all(Array.from({length:10},async()=>{
+    while(qi<queue.length){
+      const s=queue[qi++];
+      try{
+        const ar=await fetch(`${MP3Q_API}/recitations/${code}/surahs/${s}`);
+        if(ar.ok){
+          const d=(await ar.json()).data||{}, f=d.files||{}, u=(f.original&&f.original.url)||d.url||"";
+          let len=0;
+          if(u){
+            try{ const h=await fetch(u,{method:"HEAD"}); len=parseInt(h.headers.get("content-length")||"0",10)||0; }catch(e){}
+            if(!len){ try{ const rg=await fetch(u,{headers:{Range:"bytes=0-0"}}); const m=(rg.headers.get("content-range")||"").match(/\/(\d+)/); if(m) len=parseInt(m[1],10)||0; }catch(e){} }
+          }
+          if(len>0) total+=len; else unknown++;
+        } else unknown++;
+      }catch(e){ unknown++; }
+      done++; if(done%3===0||done===queue.length) status.textContent=`قياس الحجم… ${toAr(done)} / ${toAr(queue.length)}`;
+    }
+  }));
+  if(btn) btn.disabled=false;
+  return {bytes:total, unknown, missing:queue.length};
+}
+async function startFullQuranFlow(){
+  const rec=getReciter(), btn=$("btnDlFullRec");
+  const pend=state.fullConfirm;
+  if(pend&&pend.recId===rec.id&&(Date.now()-pend.at)<180000){ state.fullConfirm=null; if(btn) btn.textContent="⤓ تحميل ١١٤ سورة"; return downloadFullQuranForReciter(); }
+  toast("بقياس حجم الـ١١٤ سورة…");
+  const est=await measureFullQuranSize(rec);
+  if(!est){ $("fullRecStatus").textContent="مش قادر أقيس الحجم — جرّب تاني"; if(btn) btn.textContent="⤓ تحميل ١١٤ سورة"; return; }
+  const known=est.bytes, perSurah=known>0?known/Math.max(1,est.missing):0;
+  const approx=Math.round(known+(est.unknown*perSurah));
+  const txt=approx>0?(fmtMB(approx)+(est.unknown?" تقريبًا":"")):"غير معروف";
+  $("fullRecStatus").textContent=`الحجم: ${txt} · اضغط تاني للتأكيد`;
+  if(btn) btn.textContent=`⏸ متأكد؟ (${txt})`;
+  state.fullConfirm={recId:rec.id, at:Date.now()};
+  toast(`هيتحمّل ${txt} — اضغط تاني للبدء`);
+  setTimeout(()=>{ const c=state.fullConfirm; if(c&&c.recId===rec.id){ state.fullConfirm=null; const b=$("btnDlFullRec"); if(b) b.textContent="⤓ تحميل ١١٤ سورة"; renderOfflineSheet(); } },180000);
+}
 async function downloadFullQuranForReciter(){
   try{ if(navigator.storage&&navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
   const rec=getReciter(); state.fullRecCancel=false;
@@ -2628,7 +2671,7 @@ document.addEventListener("click", async e=>{
     case "cancel-pages": state.pagesCancel=true; break;
     case "dl-cur-surah": downloadSurahOffline(parseVK(state.curVK)[0],false); break;
     case "dl-pick-surah": downloadSurahOffline(+$("offSurahPick").value,false); break;
-    case "dl-full-quran": downloadFullQuranForReciter(); break;
+    case "dl-full-quran": startFullQuranFlow(); break;
     case "cancel-full": state.fullRecCancel=true; break;
     case "cycle-speed": { const sp=[0.75,1,1.25,1.5,2]; state.speed=sp[(sp.indexOf(state.speed)+1)%sp.length]; audioEl.playbackRate=state.speed; save(); updateAudioButtons(); break; }
     case "toggle-repeat": state.repeatOne=!state.repeatOne; updateAudioButtons(); toast(state.repeatOne?"تكرار الآية":"إلغاء التكرار"); break;
