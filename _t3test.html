@@ -2852,6 +2852,7 @@ async function t3Begin(opts){
     $("t3Timer").textContent="٠:٠٠";
     t3SetStatus("المقطع اتفتح ومخفي. اضغط المايك واقرأ.",null);
     if(opts.feed){
+      T3.aborted=false;
       if(opts.delayStartMs) await new Promise(r=>setTimeout(r,opts.delayStartMs));
       T3.t0=Date.now(); t3UiRunning(true);
       for(const u of (opts.feedUrls||[])){
