@@ -1092,7 +1092,7 @@ function updateResumeStrip(){
   const st=$("resumeStrip");
   if(state.resumeDismissed||!state.lastListen||state.mode!=="listen"||!audioEl.paused||state.audioMode!=="idle"){ st.classList.remove("open"); return; }
   const ll=state.lastListen, rec=getReciter(ll.reciterId);
-  $("rsText").innerHTML=`وقفت عند: <span>${getSurah(ll.surah)[1]} · آية ${toAr(ll.ayah)}</span> (${rec.shortName})`;
+  $("rsText").innerHTML=`وقفت عند: <span>${esc(getSurah(ll.surah)[1])} · آية ${toAr(ll.ayah)}</span> (${esc(rec.shortName)})`;
   st.classList.add("open");
 }
 
@@ -1321,7 +1321,7 @@ async function fetchFallbackPage(p){ const r=await fetch(`https://api.alquran.cl
 async function updatePagesOfflineStats(){
   const [pc,fc]=await Promise.all([idbCount(ST_PAGES),idbCount(ST_FONTS)]), pct=Math.round((pc/604)*100);
   $("mpOffStatus").textContent=`الصفحات: ${toAr(pc)} / ٦٠٤ · الخطوط: ${toAr(fc)}`; $("mpOffPct").textContent=`${toAr(pct)}٪`; $("mpOffFill").style.width=pct+"%";
-  $("btnDlAllPages").textContent=pc>=604&&fc>=40?"✓ المصحف كاملًا محفوظ بدون نت":"⤓ تحميل المصحف كاملًا (٦٠٤ ص + الخطوط)";
+  $("btnDlAllPages").textContent=pc>=604&&fc>=48?"✓ المصحف كاملًا محفوظ بدون نت":"⤓ تحميل المصحف كاملًا (٦٠٤ ص + الخطوط)";
   try{ if(navigator.storage&&navigator.storage.estimate){ const e=await navigator.storage.estimate(); $("mpOffEst").textContent=`المستخدم: ${fmtMB(e.usage||0)} من ${fmtMB(e.quota||0)}`; } }catch(e){}
 }
 async function downloadAll604Pages(){
@@ -2904,8 +2904,14 @@ function voiceBusyUi(on, btnEl, hintEl){
   if(on){ setMicMsg("أسمعك…"); if(hintEl) hintEl.textContent="اتكلم عادي… هوقف لوحدي لما تسكت"; }
   else { setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; }
 }
+let vmMicStarting=false;
 async function startVoiceRecorder(btnEl,hintEl,base){
-  const stream=await navigator.mediaDevices.getUserMedia({audio:VM_MIC_CONSTRAINTS});
+  if(vmMicStarting||(voiceRec&&voiceRec.active)) return;
+  vmMicStarting=true;
+  let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:VM_MIC_CONSTRAINTS}); }
+  catch(e){ vmMicStarting=false; throw e; }
+  vmMicStarting=false;
   let mime="";
   for(const t of ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus","audio/mpeg"]){
     try{ if(window.MediaRecorder.isTypeSupported(t)){ mime=t; break; } }catch(e){}
@@ -3248,7 +3254,7 @@ async function renderReciters(){
       const url=q?`${MP3Q_API}/reciters?q=${encodeURIComponent($("recSearch").value.trim())}&locale=ar`:`${MP3Q_API}/reciters?locale=ar&all=true`;
       const items=extractArray(await fetch(url).then(r=>r.json())).map(normalizeV4Reciter).slice(0,80);
       hint.classList.remove("hidden"); hint.textContent=`${toAr(items.length)} قارئًا — تلاوة متصلة`;
-      box.innerHTML=items.map(it=>{ const dc=(it.recs[0]&&it.recs[0].fullCode)||`${it.code}/r1`, st=(it.recs[0]&&it.recs[0].style)||"مرتل", sel=state.reciterId===`live_${it.code}`; return `<button type="button" class="pick-item ${sel?"active":""}" data-pick-live="${it.code}" data-live-name="${it.name.replace(/"/g,'')}" data-live-code="${dc}" data-live-style="${st}"><div><strong>${it.name}</strong><span>${st} · متصل</span></div><span class="pill ${sel?"active":""}">${sel?"✓":"اختيار"}</span></button>`; }).join("")||`<div class="loading-box">لا نتائج</div>`;
+      box.innerHTML=items.map(it=>{ const dc=(it.recs[0]&&it.recs[0].fullCode)||`${it.code}/r1`, st=(it.recs[0]&&it.recs[0].style)||"مرتل", sel=state.reciterId===`live_${it.code}`; return `<button type="button" class="pick-item ${sel?"active":""}" data-pick-live="${esc(it.code)}" data-live-name="${esc(it.name)}" data-live-code="${esc(dc)}" data-live-style="${esc(st)}"><div><strong>${esc(it.name)}</strong><span>${esc(st)} · متصل</span></div><span class="pill ${sel?"active":""}">${sel?"✓":"اختيار"}</span></button>`; }).join("")||`<div class="loading-box">لا نتائج</div>`;
     }catch(e){ box.innerHTML=`<div class="loading-box">تعذّر البحث</div>`; } return;
   }
   const list=RECITERS.filter(r=>{
@@ -4157,6 +4163,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v28-c -->
+<!-- samee3 build v28-d -->
 </body>
 </html>
