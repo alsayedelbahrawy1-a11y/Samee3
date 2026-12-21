@@ -2297,9 +2297,9 @@ function vmReciterById(id){ const r=RECITERS.find(x=>x.id===id); return r?{id:r.
 const VM_ACTION_LABEL={play:"تشغيل",stop:"إيقاف",next_ayah:"الآية اللي بعدها",prev_ayah:"الآية اللي قبلها",
   resume:"استكمال",tasmee3:"تسميع/استماع",tafsir:"تفسير",page:"صفحة",juz:"جزء",hizb:"حزب",theme:"الشكل",none:"مفيش أمر"};
 
-function vmResolveSurah(text){
+function vmResolveSurah(text, strict){
   const nf=vmFold(text), flat=vmFlat(text);
-  const toks=nf.split(" ").filter(Boolean), ftoks=flat?[flat]:[];
+  const toks=nf.split(" ").filter(Boolean);
   const cands=[];
   for(const s of VM_SURAHS){
     let sc=0;
@@ -2307,15 +2307,29 @@ function vmResolveSurah(text){
       if(!a) continue;
       const af=vmFlat(a); if(!af) continue;
       if(flat===af) sc=Math.max(sc, af.length+8);
-      else if(flat.includes(af)) sc=Math.max(sc, af.length+4);
-      else if(af.length>=5){
-        for(const t of toks){ if(vmClose(t,vmFold(a))) sc=Math.max(sc, af.length-1); }
+      else if(!strict && flat.includes(af)) sc=Math.max(sc, af.length+4);
+      else if(!strict && af.length>=7){
+        for(const t of toks){ if(vmLev(t,af)<=1) sc=Math.max(sc, af.length-1); }
       }
     }
     if(sc>0) cands.push({score:sc,item:s});
   }
   const r=vmBestOf(cands);
   return r.ambiguous?null:r.best?r.best.item:null;
+}
+/* من غير «سورة» ولا فعل تشغيل: لازم الجملة كلها تبقى اسم السورة (+ قارئ)،
+   عشان «الشمس طالعة» و«الناس بتقول إيه» ميبقوش تشغيل */
+function vmNameCovered(text,su,rec){
+  const ft=vmFlat(text); if(!ft) return false;
+  const pieces=[];
+  (su.aliases||[]).forEach(a=>pieces.push(vmFlat(a)));
+  if(rec&&rec.aliases) rec.aliases.forEach(a=>pieces.push(vmFlat(a)));
+  const stop=["سوره","صوره","يا","شيخ","القارئ","بصوت","للشيخ","الشيخ","مرتل","مجود","المعلم","ورش","قالون","الدوري","حفص","شعبه",
+              "كامله","كامل","كله","كلها","الان","دلوقتي","بسرعه","رقم","ايه","الايه","ال","و","من","في","علي","مع"];
+  let rest=ft;
+  for(const p of pieces.filter(Boolean).sort((a,b)=>b.length-a.length)) rest=rest.split(p).join("");
+  for(const p of stop) rest=rest.split(p).join("");
+  return rest.length<=1;
 }
 function vmResolveReciter(text){
   const nf=vmFold(text), flat=vmFlat(text);
@@ -2374,30 +2388,40 @@ function vmResolve(text){
   if(!nb) return out;
   const nf=vmFold(raw);
 
-  /* الأمر — على النص المطبَّع بدون طيّ (الطيّ بيغيّر شكل «وقف» إلى «وكف») */
-  if(/(^|\s)(وقف|اسكت|بطل|ايقاف|اقفل|كفايه|خلاص)(\s|$)/.test(nb)) out.action="stop";
-  else if(/(اللي بعدها|الايه اللي بعدها|بعدها|التاليه|التالي|اللي بعده)/.test(nb)) out.action="next_ayah";
-  else if(/(اللي قبلها|الايه اللي قبلها|قبلها|السابقه|السابق)/.test(nb)) out.action="prev_ayah";
-  else if(/(كمل|استكمل|واصل|من اخر مكان|اخر مكان|اللي كنت واقف)/.test(nb)) out.action="resume";
-  else if (/(تسميع|استماع|سماع|اختبرني|اقرا وانا)/.test(nb) || /(تسميع|استماع|سماع|اختبرني)/.test(nf)) out.action="tasmee3";
-  else if(/تفسير/.test(nb)) out.action="tafsir";
-  else if(/(ليلي|مظلم|غامق)/.test(nb)) { out.action="theme"; out.theme="dark"; }
-  else if(/(نهاري|فاتح|ابيض)/.test(nb)) { out.action="theme"; out.theme="light"; }
-  else if(/(ورقي|سيبيا|دافي)/.test(nb)) { out.action="theme"; out.theme="sepia"; }
+  /* كل الأفعال بكلمات كاملة: «إسماعيل» مش «سماع»، و«أكمل» مش «كمل» */
+  const W=(w)=>"(^|\\s)"+w+"(\\s|$)";
+  const hasSurahWord=/(^|\s)(سوره|صوره)(\s|$)/.test(nb);
+  const playVerb=/(^|\s)(شغل|شغلي|شغلولي|ابدا|سمع|اسمع|اقرا|اقرالي|تلاوه|هات|هاتلي|وريني|افتح|عايز اسمع|نفسي اسمع)(\s|$)/.test(nb);
+  const toks=nb.split(" ").filter(Boolean);
+  const isQuestion=/(^|\s)(كم|هل|ازاي|ازاى|مين|ايه|ايه\?|امتى|امتي|فين|ليه|بتقول|طالعه|طالعة)(\s|$)/.test(nb);
+  const themeCue=/(^|\s)(الوضع|الشكل|المظهر|لون|خلي|اعمل|غير)(\s|$)/.test(nb);
+
+  if(/(^|\s)(وقف|اسكت|بطل|ايقاف|اقفل|كفايه)(\s|$)/.test(nb) && !hasSurahWord && toks.length<=5 && !/[0-9]/.test(nb)) out.action="stop";
+  else if(/(الايه اللي بعدها|الايه التاليه|الايه الجايه|اللي بعدها|اللي بعده)/.test(nb) && !isQuestion) out.action="next_ayah";
+  else if(/(الايه اللي قبلها|الايه السابقه|اللي قبلها)/.test(nb) && !isQuestion) out.action="prev_ayah";
+  else if(/(^|\s)(كمل|استكمل|واصل)(\s|$)/.test(nb) || /(من اخر مكان|اخر مكان|اللي كنت واقف)/.test(nb)) out.action="resume";
+  else if(/(^|\s)(تسميع|اختبرني|سمعلي|سمّعلي|اقرا وانا)(\s|$)/.test(nb) || /(^|\s)(تسميع|اختبرني|سمعلي)(\s|$)/.test(nf)) out.action="tasmee3";
+  else if(/(^|\s)تفسير(\s|$)/.test(nb)) out.action="tafsir";
+  else if(themeCue && /(^|\s)(ليلي|مظلم|غامق)(\s|$)/.test(nb)) { out.action="theme"; out.theme="dark"; }
+  else if(themeCue && /(^|\s)(نهاري|فاتح|ابيض)(\s|$)/.test(nb)) { out.action="theme"; out.theme="light"; }
+  else if(themeCue && /(^|\s)(ورقي|سيبيا|دافي)(\s|$)/.test(nb)) { out.action="theme"; out.theme="sepia"; }
   else {
-    const pg=vmNumAfter(nb,["صفحه","صفحه رقم","ص"]);
+    /* الأرقام بكلمة كاملة قبلها: «نقص 10» مش صفحة، و«حفص 2» مش صفحة 2 */
+    const pg=vmNumAfter(nb,["صفحه","صفحه رقم"]);
     const jz=vmNumAfter(nb,["الجزء","جزء"]);
     const hz=vmNumAfter(nb,["الحزب","حزب"]);
     if(pg!==null){ out.action="page"; out.page=pg; }
     else if(jz!==null){ out.action="juz"; out.juz=jz; }
     else if(hz!==null){ out.action="hizb"; out.hizb=hz; }
-    else if(/(شغل|ابدا|سمع|اقرا|تلاوه|هات|وريني|افتح)/.test(nb)) out.action="play";
+    else if(playVerb) out.action="play";
   }
   /* الخانات — على النص المطويّ */
-  const su=vmResolveSurah(raw); if(su){ out.surah=su.n; out.signal=true; }
   const rc=vmResolveReciter(raw);
   if(rc&&rc.ambiguous){ out.reciterAmbiguous=rc.candidates; out.signal=true; }
   else if(rc){ out.reciter=rc; out.signal=true; }
+  const suRaw=vmResolveSurah(raw,!(hasSurahWord||playVerb));
+  const su=(suRaw&&!hasSurahWord&&!playVerb&&!vmNameCovered(raw,suRaw,out.reciter))?null:suRaw;
+  if(su){ out.surah=su.n; out.signal=true; }
   const rw=vmResolveRiwaya(raw); if(rw){ out.riwaya=rw; out.signal=true; }
   /* الجملة بتطلب قارئ صريح؟ لو آه ولقيناهوش: مفيش تشغيل بأي قارئ تاني */
   out.reciterIntent=/(بصوت|للشيخ|الشيخ|القارئ|للقارئ|بقراءه|بصوت الشيخ|غير القارئ|بدل القارئ|بدّل القارئ)/.test(nb);
@@ -2418,7 +2442,7 @@ function vmResolve(text){
   if(!out.action && out.surah) out.action="play";
   /* في «شغل X سورة Y» الكلمة الزايدة X غالبًا اسم قارئ مش في القائمة */
   if(out.action==="play" && out.surah && !out.reciter && !out.reciterLive){
-    const known=/(شغل|ابدا|سمع|اقرا|تلاوه|هات|وريني|افتح|سوره|صوره|صفحه|جزء|حزب|الجزء|الايه|ايه|مرتل|مجود|معلم|ورش|قالون|الدوري|حفص|شعبه|اللي|من|في|علي|مع|و)/g;
+    const known=/(شغل|ابدا|سمع|اقرا|تلاوه|هات|وريني|افتح|سوره|صوره|صفحه|جزء|حزب|الجزء|الايه|ايه|مرتل|مجود|معلم|ورش|قالون|الدوري|حفص|شعبه|اللي|من|في|علي|مع|و|كامله|كامل|كله|كلها|الان|دلوقتي|بسرعه)/g;
     let rest=nb.replace(known," ").replace(/[0-9]+/g," ");
     if(out.surah){ const sn=normAr(getSurah(out.surah)[1]); rest=rest.split(" ").filter(w=>w&&w!==sn&&!sn.includes(w)&&!w.includes(sn)).join(" "); }
     const toks=rest.split(" ").filter(w=>w.length>=3);
@@ -2443,6 +2467,7 @@ async function vmExec(c, heard, viaModel){
   try{
     if(c.action==="play"){
       /* الرواية: بنشوف القارئ ده عنده الرواية دي في التطبيق ولا لأ — ومش بنخمّن */
+      if(c.riwaya==="حفص"){ /* حفص = أي نمط مش ورش/قالون/الدوري، فمش محتاج رفض */ c.riwaya=null; }
       if(c.riwaya){
         const fam=c.reciter?c.reciter.name:(c.reciterLive||"");
         const alt=RECITERS.find(r=>r.style===c.riwaya&&fam&&vmFold(r.name).includes(vmFold(fam.split(" ").slice(-1)[0])));
@@ -2550,20 +2575,29 @@ function vmCatalogPrompt(){
   return vmPromptCache;
 }
 /* تحويل رد الموديل (JSON) لأمر متحقَّق منه ضد الكتالوج — مفيش تنفيذ من غير التحقق ده */
+const VM_ACTIONS=["play","stop","next_ayah","prev_ayah","resume","tasmee3","tafsir","page","juz","hizb","theme","change_reciter","none"];
 function vmCommandFromJSON(j, heard){
   const c={ok:false,heard:heard||"",action:(j&&j.action)||"none",surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,signal:true,confidence:Number((j&&j.confidence)||0)};
+  if(!VM_ACTIONS.includes(c.action)) c.action="none";
   if(j&&j.surah!==null&&j.surah!==undefined&&j.surah!==""){
-    const num=parseInt(String(j.surah).replace(/[^\d]/g,""),10);
-    if(num>=1&&num<=114) c.surah=num;
-    else { const su=vmResolveSurah(String(j.surah)); if(su) c.surah=su.n; }
+    /* رقم صحيح بس — «آية 5 من سورة 2» مش 52 */
+    const rawS=String(j.surah).trim();
+    if(/^[0-9]{1,3}$/.test(rawS)){ const num=parseInt(rawS,10); if(num>=1&&num<=114) c.surah=num; }
+    else { const su=vmResolveSurah(rawS,false); if(su) c.surah=su.n; }
   }
-  if(j&&j.reciter_id){ c.reciter=vmReciterById(String(j.reciter_id))||vmResolveReciter(String(j.reciter_id)); if(c.reciter&&c.reciter.ambiguous) c.reciter=null; }
+  if(j&&j.reciter_id){
+    /* معرّف من الكتالوج بالظبط، مفيش مطابقة تقريبية لمعرّف جاي من الموديل */
+    const exact=RECITERS.find(r=>r.id===String(j.reciter_id));
+    if(exact) c.reciter=vmReciterById(exact.id);
+  }
   if(j&&j.ayah) c.ayah=Math.max(1,Math.min(286,parseInt(j.ayah,10)||0))||null;
   if(j&&j.page) c.page=Math.max(1,Math.min(604,parseInt(j.page,10)||0))||null;
   if(j&&j.juz) c.juz=Math.max(1,Math.min(30,parseInt(j.juz,10)||0))||null;
   if(j&&j.hizb) c.hizb=Math.max(1,Math.min(60,parseInt(j.hizb,10)||0))||null;
   if(j&&j.theme) c.theme=["dark","light","sepia"].includes(String(j.theme))?String(j.theme):null;
-  if(c.action==="play"&&c.surah) c.ok=true;
+  /* ثقة منخفضة = نسأل مش ننفّذ */
+  if(c.action==="play"&&c.surah&&c.confidence>=0.5) c.ok=true;
+  else if(c.action==="play"&&c.surah&&!c.confidence) c.ok=true;   /* الموديل مبلّغش ثقة */
   else if(c.action&&c.action!=="play"&&c.action!=="none") c.ok=true;
   return c;
 }
@@ -2631,6 +2665,17 @@ function vmNote(kind,ms,text,res){
 /* ---- نقطة الدخول: كل أمر (مكتوب أو مُحوّل من صوت) بيمرّ من هنا ---- */
 async function runVoiceCommand(text){
   const t0=vmNow();
+  /* الحاجات اللي البارسر القديم بيعملها صح: نطاق آيات، مؤقت نوم، آية مشهورة، جملة طويلة فيها آية */
+  const nb0=normAr(text);
+  const isRange=/من\s*(ايه|الايه|ايات|الايات)?\s*\d{1,3}\s*(الي|لحد|حتي|ل)\s*(ايه|الايه|ايات|الايات)?\s*\d{1,3}/.test(nb0);
+  const isTimer=/(مؤقت|نام بعد|اقفل بعد|وقف بعد)\s*\d{1,3}/.test(nb0);
+  const isFamous=(typeof FAMOUS_AYAHS!=="undefined")&&FAMOUS_AYAHS.some(fa=>(fa.keys||[]).some(k=>nb0.includes(normAr(k))));
+  const longPhrase=nb0.split(" ").filter(Boolean).length>=8 && !/(بصوت|الشيخ|القارئ|للشيخ)/.test(nb0);
+  if(isRange||isTimer||isFamous||longPhrase){
+    await runLocalSmartCommand(text);
+    vmNote("legacy",vmNow()-t0,text,{ok:true,action:isRange?"range":isTimer?"timer":isFamous?"famous":"phrase"});
+    return;
+  }
   const learned=vmLearnFind(text);
   if(learned){
     const okL=await vmExec(learned,text,"تعلّم");
@@ -2638,7 +2683,7 @@ async function runVoiceCommand(text){
     return;
   }
   const local=vmResolve(text);
-  if(local.ok){
+  if(local.ok && !local.askable){
     const okExec=await vmExec(local,text,false);
     /* كان قبله أمر فشل؟ ده تصحيح — نحفظه */
     if(vmPendingFail&&Date.now()-vmPendingFail.at<90000&&vmFlat(vmPendingFail.text)!==vmFlat(text)){
@@ -2657,6 +2702,7 @@ async function runVoiceCommand(text){
     vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return;
   }
   if(state.aiKey||state.aiProxy){
+    if(!local.signal){ await runAIAssistant(text); vmNote("assistant",vmNow()-t0,text,{ok:false,action:"assistant"}); return; }
     const tm=vmNow();
     const m=await vmModel(text);
     vmNote("model",vmNow()-tm,text,m);
@@ -2669,11 +2715,7 @@ async function runVoiceCommand(text){
       vmNote("model_total",vmNow()-t0,text,{ok:okExec,action:m.action,surah:m.surah});
       return;
     }
-    if(local.signal){ vmFail(text,local,"مش لاقي أمر مطابق"); vmNote("model_total",vmNow()-t0,text,local); return; }
-    /* مش أمر خالص (سؤال) — نسيبه للمساعد الحر زي الأول */
-    await runAIAssistant(text);
-    vmNote("model_total",vmNow()-t0,text,{ok:false,action:"assistant"});
-    return;
+    vmFail(text,local,"مش لاقي أمر مطابق"); vmNote("model_total",vmNow()-t0,text,local); return;
   }
   if(local.signal){ vmFail(text,local,"مفيش أمر مطابق في المسار المحلي"); vmNote("local",vmNow()-t0,text,local); return; }
   /* جملة عادية مش أمر، ومفيش مفتاح AI يرد بيها ككلام — نقولها بصراحة */
@@ -4102,6 +4144,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v27-d -->
+<!-- samee3 build v28-a -->
 </body>
 </html>
