@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-bhChZkoSNg6AHQgPm8WKBKweZIxIaFcgcJhOxNItDGA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-sVJv/BUm9K1De3B0TprQxjzDrNCs2kNKzyYlU19fDCw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -949,8 +949,12 @@ const RECITERS=[
   {id:"minshawy_mur",egypt:true,c:"مصر",shortName:"المنشاوي",name:"محمد صديق المنشاوي",style:"مرتل",q:"المنشاوي",ea:"Minshawy_Murattal_128kbps",keys:["منشاوي","المنشاوي"]},
   {id:"minshawy_muj",egypt:true,c:"مصر",shortName:"المنشاوي",name:"محمد صديق المنشاوي",style:"مجود",q:"المنشاوي",ea:"Minshawy_Mujawwad_192kbps",keys:["منشاوي","المنشاوي"]},
   {id:"minshawy_tea",egypt:true,c:"مصر",shortName:"المنشاوي",name:"محمد صديق المنشاوي",style:"المعلم",q:"المنشاوي",ea:"Minshawy_Teacher_128kbps",keys:["منشاوي","المنشاوي"]},
+  /* تسجيل ١٩٦٧ — مش إذاعي (مصحف ١٠٩٢٤ في المصدر المتصل). آية بآية غير متاح، فبنقولها صريحة */
+  {id:"minshawy_1967",egypt:true,c:"مصر",shortName:"المنشاوي",name:"محمد صديق المنشاوي",style:"١٩٦٧",mp3q:"muhammad-minshawi/r4",q:"المنشاوي",ea:null,keys:["منشاوي","المنشاوي"]},
   {id:"abdulbasit_mur",egypt:true,c:"مصر",shortName:"عبد الباسط",name:"عبد الباسط عبد الصمد",style:"مرتل",q:"عبدالباسط",ea:"Abdul_Basit_Murattal_192kbps",keys:["عبدالباسط","عبد الباسط","باسط"]},
   {id:"abdulbasit_muj",egypt:true,c:"مصر",shortName:"عبد الباسط",name:"عبد الباسط عبد الصمد",style:"مجود",q:"عبدالباسط",ea:"Abdul_Basit_Mujawwad_128kbps",keys:["عبدالباسط","عبد الباسط","باسط"]},
+  /* ورش عن نافع لعبد الباسط: متصل من المصدر المتصل (مصحف ٥٢) وآية بآية من مصدر الآية بآية (warsh/…) */
+  {id:"abdulbasit_warsh",egypt:true,c:"مصر",shortName:"عبد الباسط",name:"عبد الباسط عبد الصمد",style:"ورش",mp3q:"abdulbasit-abdulsamad/r2",q:"عبدالباسط",ea:"warsh/warsh_Abdul_Basit_128kbps",keys:["عبدالباسط","عبد الباسط","باسط"]},
   {id:"mustafa_muj",egypt:true,c:"مصر",shortName:"مصطفى إسماعيل",name:"مصطفى إسماعيل",style:"مجود",q:"مصطفى إسماعيل",ea:"Mustafa_Ismail_48kbps",keys:["مصطفي اسماعيل","مصطفى إسماعيل"]},
   {id:"mustafa_mur",egypt:true,c:"مصر",shortName:"مصطفى إسماعيل",name:"مصطفى إسماعيل",style:"مرتل",q:"مصطفى إسماعيل",ea:"",keys:["مصطفي اسماعيل","مصطفى إسماعيل"]},
   {id:"banna_mur",egypt:true,c:"مصر",shortName:"البنا",name:"محمود علي البنا",style:"مرتل",q:"البنا",ea:"",keys:["البنا","محمود علي البنا"]},
@@ -2731,7 +2735,6 @@ async function runVoiceCommand(text){
   const VM_VERSE_MARK=/(^|\s)(يا\s*(ايها|أيها)|قل\s*(اعوذ|أعوذ|هو)|اذا\s*(جاء|وقعت)|قالوا|ان\s*الله|إن\s*الله|واتقوا|واعتصموا|ربنا|سبحان)(\s|$)/;
   if(VM_VERSE_MARK.test(nb0)&&nb0.split(" ").filter(Boolean).length>=4&&!/(^|\s)(سوره|صوره)(\s|$)/.test(nb0)){
     const phrase=text.replace(/^(عايز اسمع|نفسي اسمع|عايز أسمع|شغل|شغلي|اسمع|سمع|اقرا|اقرالي|هات|هاتلي|وريني)\s+/,"").trim();
-    logAsst(text,`بدوّر على «${esc(phrase)}»…`);
     /* المسار القديم هو اللي بيعرف يوصل جملة آية لمكانها (بحث بالكلمات + الآيات المشهورة) */
     try{ await runLocalSmartCommand(text); }
     catch(e){ try{ await searchQuranPhrase(phrase,null); }catch(e2){} }
@@ -3352,7 +3355,7 @@ async function renderReciters(){
     if(!["all","egypt","world","ورش"].includes(state.recCat)&&r.style!==state.recCat) return false;
     return !q||normAr(r.name).includes(q)||normAr(r.shortName).includes(q)||normAr(r.c).includes(q)||normAr(r.style).includes(q);
   });
-  box.innerHTML=list.length?list.map(r=>`<button type="button" class="pick-item ${r.id===state.reciterId?"active":""}" data-pick-rec="${esc(r.id)}"><div><strong>${esc(r.name)} <span class="${r.egypt?"eg-badge":"ctry-badge"}">${esc(r.c)}</span></strong><span>${(r.style==="ورش"||r.style==="قالون")?`رواية ${esc(r.style)} عن نافع`:`حفص · ${esc(r.style)}`}</span></div><span class="pill ${r.id===state.reciterId?"active":""}">${r.id===state.reciterId?"✓":"اختيار"}</span></button>`).join(""):`<div class="loading-box" style="padding:14px"><button type="button" class="tiny-btn primary" data-rcat="live">ابحث في ٢٤٦+ قارئًا</button></div>`;
+  box.innerHTML=list.length?list.map(r=>`<button type="button" class="pick-item ${r.id===state.reciterId?"active":""}" data-pick-rec="${esc(r.id)}"><div><strong>${esc(r.name)} <span class="${r.egypt?"eg-badge":"ctry-badge"}">${esc(r.c)}</span></strong><span>${(r.style==="ورش"||r.style==="قالون")?`رواية ${esc(r.style)} عن نافع`:(r.style==="١٩٦٧"?`حفص · تسجيل ١٩٦٧ (مش إذاعي)`:`حفص · ${esc(r.style)}`)}${r.ea?"":" · آية بآية غير متاح"}</span></div><span class="pill ${r.id===state.reciterId?"active":""}">${r.id===state.reciterId?"✓":"اختيار"}</span></button>`).join(""):`<div class="loading-box" style="padding:14px"><button type="button" class="tiny-btn primary" data-rcat="live">ابحث في ٢٤٦+ قارئًا</button></div>`;
 }
 async function fetchTafsir(s,bId){
   const k=`${s}_${bId}`; if(state.tafsirCache[k]) return state.tafsirCache[k];
@@ -4278,6 +4281,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v38 -->
+<!-- samee3 build v39 -->
 </body>
 </html>
