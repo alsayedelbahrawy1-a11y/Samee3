@@ -2521,6 +2521,8 @@ function t3Paint(){
   T3.ord.forEach((el,key)=>{
     const m=T3.marks.get(key);
     if(!m||m==="t3-mask"||m==="t3-pending"){ el.classList.add("masked"); return; }
+    /* الإطار بس — الكلمة نفسها تفضل مطموسة لحد ما تتأكد */
+    if(m==="t3-cur"){ el.classList.add("masked"); el.classList.add("t3-cur"); return; }
     el.classList.remove("masked");
     el.classList.add(m);
   });
