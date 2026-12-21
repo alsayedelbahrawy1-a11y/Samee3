@@ -2542,9 +2542,36 @@ async function runVoiceCommand(text){
   toast("دي مش أمر — شوف الرد في المساعد");
   vmNote("local_legacy",vmNow()-t0,text,local);
 }
+/* كلمات الكتالوج كتلميح للمحرّك قبل التحويل (أسماء السور والقراء اللي بنتوقعها) */
+let vmSttPromptCache=null;
+function vmSttPrompt(){
+  if(vmSttPromptCache) return vmSttPromptCache;
+  const golden=["المنشاوي","الحصري","مصطفى إسماعيل","عبد الباسط","محمد رفعت","الطبلاوي","الشعراوي","ورش","قالون"];
+  const suras=["الرحمن","الكهف","يس","طه","البقرة","آل عمران","النساء","المائدة","الأنعام","الإسراء","مريم","ص","ق","الناس","الفلق","الإخلاص"];
+  vmSttPromptCache="أوامر تطبيق سميع: شغل، وقف، الآية اللي بعدها، روح لصفحة، ابدأ تسميع. قراء: "+golden.join("، ")+". سور: "+suras.join("، ")+".";
+  return vmSttPromptCache;
+}
+/* نفس المسار اللي بيمشي عليه التسجيل، لكن من ملف WAV جاهز — للقياس والاختبار */
+async function vmRunWav(arrayBuffer){
+  const t0=vmNow(), base=aiWorkerBase();
+  if(!base) return {ok:false,error:"no_worker"};
+  const wavT=vmTrimWav16(arrayBuffer);
+  const r=await fetch(base+"/stt",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({audio:blobToB64(wavT),format:"wav",lang:"ar",prompt:vmSttPrompt()})});
+  const j=await r.json().catch(()=>null);
+  const sttMs=Math.round(vmNow()-t0);
+  const text=(j&&j.text||"").trim();
+  vmNote("stt",sttMs,"(صوت "+Math.round(arrayBuffer.byteLength/32000)+"ث ← "+Math.round(wavT.byteLength/32000)+"ث)",{ok:r.ok});
+  if(!text) return {ok:false,error:"empty",sttMs};
+  const t1=vmNow();
+  if($("asstInput")) $("asstInput").value=text;
+  await runVoiceCommand(text);
+  return {ok:true,text,sttMs,totalMs:Math.round(vmNow()-t0),resolveMs:Math.round(vmNow()-t1),model:(j&&j.model)||null};
+}
 /* خطاف للاختبار والقياس */
 window.__samee3Voice={ run:(t)=>runVoiceCommand(t), resolve:(t)=>vmResolve(t), fold:(t)=>vmFold(t),
-  stats:()=>vmStats.slice(), clear:()=>{vmStats.length=0;}, model:(t)=>vmModel(t), exec:(c,t,m)=>vmExec(c,t,m) };
+  stats:()=>vmStats.slice(), clear:()=>{vmStats.length=0;}, model:(t)=>vmModel(t), exec:(c,t,m)=>vmExec(c,t,m),
+  runWav:(ab)=>vmRunWav(ab), rec:()=>({active:!!(voiceRec&&voiceRec.active), safety:!!(voiceRec&&voiceRec.safety)}) };
 
 async function runCommand(raw){
   const clean=(raw||"").trim(); if(!clean) return;
@@ -2571,6 +2598,29 @@ function blobToB64(buf){
   const bytes=new Uint8Array(buf); let bin=""; const CH=0x8000;
   for(let i=0;i<bytes.length;i+=CH) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
   return btoa(bin);
+}
+/* قصّ السكوت من أول وآخر المقطع — المقطع يفضل كامل، بس الرفع يبقى أسرع */
+function vmTrimWav16(ab){
+  try{
+    const dv=new DataView(ab), n=(dv.byteLength-44)/2;
+    if(n<1600) return ab;                       /* أقصر من 0.1 ثانية: سيبها */
+    const pcm=new Int16Array(ab,44,n);
+    const frame=320;                             /* 20ms @16k */
+    let first=-1,last=-1;
+    for(let i=0;i+frame<=n;i+=frame){
+      let sum=0; for(let j=0;j<frame;j++){ const v=pcm[i+j]/32768; sum+=v*v; }
+      if(Math.sqrt(sum/frame)>0.012){ if(first<0) first=i; last=i+frame; }
+    }
+    if(first<0) return ab;                       /* كله سكوت: نبعته زي ما هو */
+    const pad=Math.round(16000*0.25);
+    const s0=Math.max(0,first-pad), s1=Math.min(n,last+pad);
+    if(s1-s0<1600) return ab;
+    const out=new ArrayBuffer(44+(s1-s0)*2), ov=new DataView(out);
+    new Uint8Array(out).set(new Uint8Array(ab,0,44));
+    new Int16Array(out,44).set(pcm.subarray(s0,s1));
+    ov.setUint32(4,36+(s1-s0)*2,true); ov.setUint32(40,(s1-s0)*2,true);
+    return out;
+  }catch(e){ return ab; }
 }
 /* أي صيغة يسجّلها المتصفح (webm على أندرويد، mp4 على آيفون) تتحول إلى WAV 16kHz أحادي */
 async function blobToWav16k(blob){
@@ -2641,8 +2691,11 @@ async function startVoiceRecorder(btnEl,hintEl,base){
       if(!navigator.onLine) throw new Error("offline");
       const wav=await blobToWav16k(blob);
       const _tStt=vmNow();
-      const res=await fetch(base+"/stt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio:blobToB64(wav),format:"wav",lang:"ar"})});
-      vmNote("stt",vmNow()-_tStt,"(صوت)",{ok:res.ok});
+      /* lang لازم تفضل "ar" بالظبط: "ar-EG" بتخلي الـWorker يستخدم موديل أضعف ويرجّع كلام غلط */
+      const wavT=vmTrimWav16(wav);
+      const res=await fetch(base+"/stt",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({audio:blobToB64(wavT),format:"wav",lang:"ar",prompt:vmSttPrompt()})});
+      vmNote("stt",vmNow()-_tStt,"(صوت "+Math.round(wav.byteLength/32000)+"ث ← "+Math.round(wavT.byteLength/32000)+"ث)",{ok:res.ok});
       const j=await res.json().catch(()=>null);
       if(!res.ok||!j||!j.text) throw new Error((j&&(j.error||j.detail))||("HTTP_"+res.status));
       const text=String(j.text).trim(); setMicMsg("");
@@ -2660,20 +2713,16 @@ async function startVoiceRecorder(btnEl,hintEl,base){
   voiceBusyUi(true,btnEl,hintEl);
   /* يوقف لوحده بعد ~1.1 ثانية سكوت بعد الكلام، وبحد أقصى 15 ثانية */
   try{
+    /* المايك يدوي بالكامل: مفيش اكتشاف صمت ولا إيقاف تلقائي.
+       اللي بيوقف التسجيل: ضغطة تانية من المستخدم، أو سقف أمان ١٢٠ ثانية
+       (بيعالج اللي اتسجل مش بيرميه). */
     const AC=window.AudioContext||window.webkitAudioContext;
-    const ac=new AC(); rec.ac=ac; try{ ac.resume(); }catch(e){}
-    const src=ac.createMediaStreamSource(stream), an=ac.createAnalyser(); an.fftSize=1024; src.connect(an);
-    const buf=new Float32Array(an.fftSize);
+    if(AC){ const ac=new AC(); rec.ac=ac; try{ ac.resume(); }catch(e){} }
     rec.tick=setInterval(()=>{
       if(voiceRec!==rec||!rec.active) return;
-      an.getFloatTimeDomainData(buf);
-      let sum=0; for(let i=0;i<buf.length;i++) sum+=buf[i]*buf[i];
-      const rms=Math.sqrt(sum/buf.length), el=now()-rec.startedAt;
-      if(rms>0.015){ rec.speech=true; rec.silenceMs=0; }
-      else if(rec.speech){ rec.silenceMs+=120; }
-      if((rec.speech&&rec.silenceMs>=1100)||el>15000) stopVoiceRecorder();
-    },120);
-  }catch(e){ rec.hardStop=setTimeout(()=>{ if(voiceRec===rec) stopVoiceRecorder(); },12000); }
+      if(now()-rec.startedAt>120000){ rec.safety=true; stopVoiceRecorder(); }
+    },1000);
+  }catch(e){ rec.hardStop=setTimeout(()=>{ if(voiceRec===rec){ rec.safety=true; stopVoiceRecorder(); } },120000); }
 }
 /* الرجوع القديم: تحويل المتصفح نفسه (Chrome/Edge) — برسائل أخطاء صادقة */
 function startLegacyRecognition(btnEl,hintEl,retried,lang){
@@ -2681,7 +2730,7 @@ function startLegacyRecognition(btnEl,hintEl,retried,lang){
   if(!SR){ toast("تحويل الصوت في المتصفح غير مدعوم هنا — فعّل رابط الـWorker في ⚙ AI"); micRestorePlayback(); return; }
   const r=new SR(); r.lang=lang||"ar-EG"; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
   let fin="", failed=false;
-  if(btnEl) btnEl.classList.add("listening"); if(hintEl) hintEl.textContent="أسمعك الآن…"; setMicMsg("أسمعك…");
+  if(btnEl) btnEl.classList.add("listening"); if(hintEl) hintEl.textContent="أسمعك — دوس تاني لما تخلص"; setMicMsg("أسمعك…");
   r.onresult=e=>{ let tmp=""; for(let i=0;i<e.results.length;i++){ if(e.results[i].isFinal) fin+=" "+e.results[i][0].transcript; else tmp+=" "+e.results[i][0].transcript; } const sh=(fin+tmp).trim(); if(sh&&$("asstInput")) $("asstInput").value=sh; if(sh) setMicMsg(sh.slice(-30)); };
   r.onerror=ev=>{
     failed=true; const e2=(ev&&ev.error)||"";
