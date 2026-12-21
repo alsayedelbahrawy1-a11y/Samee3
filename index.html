@@ -1413,8 +1413,9 @@ function micStopPlayback(){
   try{
     const playing=!audioEl.paused&&!!audioEl.src;
     if(playing||state.audioMode!=="idle"){
-      micAudioPause={was:playing, vk:state.curVK, seq:state.playSeq, t:audioEl.currentTime||0};
+      micAudioPause={was:playing, vk:state.curVK, seq:0, t:audioEl.currentTime||0};
       stopAudio(false);
+      micAudioPause.seq=state.playSeq;   /* stopAudio بيزوّد الرقم، فبناخده بعده */
     } else micAudioPause=null;
   }catch(e){ micAudioPause=null; }
 }
@@ -2178,7 +2179,7 @@ async function startVoiceRecorder(btnEl,hintEl,base){
 /* الرجوع القديم: تحويل المتصفح نفسه (Chrome/Edge) — برسائل أخطاء صادقة */
 function startLegacyRecognition(btnEl,hintEl,retried,lang){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ toast("تحويل الصوت في المتصفح غير مدعوم هنا — فعّل رابط الـWorker في ⚙ AI"); return; }
+  if(!SR){ toast("تحويل الصوت في المتصفح غير مدعوم هنا — فعّل رابط الـWorker في ⚙ AI"); micRestorePlayback(); return; }
   const r=new SR(); r.lang=lang||"ar-EG"; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
   let fin="", failed=false;
   if(btnEl) btnEl.classList.add("listening"); if(hintEl) hintEl.textContent="أسمعك الآن…"; setMicMsg("أسمعك…");
@@ -2197,7 +2198,7 @@ function startLegacyRecognition(btnEl,hintEl,retried,lang){
     if(m) toast(m);
   };
   r.onend=()=>{ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; if(!failed&&fin.trim()) runCommand(fin.trim()); setTimeout(micRestorePlayback,400); };
-  try{ r.start(); }catch(e){ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); toast("تعذّر بدء الميكروفون"); }
+  try{ r.start(); }catch(e){ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); toast("تعذّر بدء الميكروفون"); micRestorePlayback(); }
 }
 async function listenVoiceCommand(btnEl,hintEl){
   if(voiceRec&&voiceRec.active){ stopVoiceRecorder(); return; }   /* ضغطة تانية = إيقاف */
@@ -2214,6 +2215,7 @@ async function listenVoiceCommand(btnEl,hintEl){
   catch(err){
     const name=(err&&err.name)||"";
     toast(micErrorText(err));
+    micRestorePlayback();   /* الميك مفتحش — نرجّع التلاوة زي ما كانت */
     if(name!=="NotAllowedError"&&name!=="SecurityError") startLegacyRecognition(btnEl,hintEl,false);
   }
 }
