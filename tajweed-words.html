@@ -110,8 +110,8 @@
       <button id="resetBtn" class="ghost">إعادة (اخفِ الكلمات)</button>
     </div>
     <div class="muted" style="margin-top:10px">حجم الـ chunk</div>
-    <select id="ctxSel" style="font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff">
-      <option value="">— بيتحدد بعد تحميل الموديل —</option>
+    <select id="ctxSel" disabled style="font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff">
+      <option value="">بيتحمّل مع فتح الصفحة…</option>
     </select>
     <div class="muted" style="margin-top:4px">أصغر chunk = الكلمة تظهر أسرع، بس شغل أكتر على الموبايل.</div>
     <div class="muted" id="stateLine" style="margin-top:8px">الحالة: مستني المفتاح</div>
@@ -201,9 +201,15 @@ function renderKeyUi(){
   $("keySaved").hidden = !has;
   $("keyForm").hidden = has;
   if(has) $("keyMasked").textContent = maskKey(KEY);
-  const ready = has && !!(window.QuranLab && window.QuranLab.TajweedClient);
+  const sdk = !!(window.QuranLab && window.QuranLab.TajweedClient);
+  const ready = has && sdk && modelReady;
   if(!running){ $("micBtn").disabled = !ready; $("clipBtn").disabled = !ready; }
-  if(!running) setState(has ? "جاهز" : "مستني المفتاح");
+  if(!running){
+    if(!has) setState("مستني المفتاح");
+    else if(!sdk) setState("المكتبة مش اتحمّلت");
+    else if(!modelReady) setState(warming ? "بنحمّل الموديل… استنى" : "بنستنى الموديل");
+    else setState("جاهز — حجم الـ chunk " + (CHOSEN_CTX ? chunkMs + " ms" : "افتراضي الموديل"));
+  }
 }
 
 /* ---------- صفحة المصحف ---------- */
@@ -262,9 +268,12 @@ async function ensureClient(){
   return client;
 }
 
+let modelPromise = null, warming = false, modelReady = false;
 async function ensureModel(){
+  if(model){ modelReady = true; return model; }
+  if(modelPromise) return modelPromise;
+  modelPromise = (async () => {
   const c = await ensureClient();
-  if(model) return model;
   setState("بننزّل الموديل (أول مرة ~57 ميجا)…");
   await c.prefetch({ onProgress: (p) => {
     const pct = p.bytesTotal ? Math.round(100 * p.bytesDone / p.bytesTotal) : 0;
@@ -281,14 +290,32 @@ async function ensureModel(){
   log("context: " + CONTEXT + " calibration: " + (CAL ? String(CAL.sha256).slice(0,12) : "none"));
   fillContexts();
   renderCalLine();
+  modelReady = true;
+  renderKeyUi();
   return model;
+  })();
+  try{ return await modelPromise; } finally { modelPromise = null; }
+}
+
+async function warmUp(){
+  if(!KEY || modelReady || warming) return;
+  warming = true;
+  setState("بنحمّل الموديل…");
+  try{ await ensureModel(); }
+  catch(e){ showError(e); setState("الموديل مش راضي يحمّل — شوف الخطأ فوق"); }
+  warming = false;
+  renderKeyUi();
 }
 
 function fillContexts(){
   const cal = calJson();
   const sel = $("ctxSel");
   sel.innerHTML = "";
-  if(!cal || !cal.contexts){ sel.innerHTML = '<option value="">—</option>'; return; }
+  if(!cal || !cal.contexts){
+    sel.disabled = true;
+    sel.innerHTML = '<option value="">الموديل مافيهوش قائمة contexts — هنستخدم الافتراضي</option>';
+    return;
+  }
   const opts = [];
   for(const name of Object.keys(cal.contexts)){
     let ms = null;
@@ -296,6 +323,7 @@ function fillContexts(){
     opts.push({name, ms});
   }
   opts.sort((a, b) => (a.ms || 999) - (b.ms || 999));
+  sel.disabled = false;
   for(const o of opts){
     const el = document.createElement("option");
     el.value = o.name;
@@ -707,6 +735,7 @@ $("keySaveBtn").onclick = () => {
   KEY = v; client = null; model = null; expected = [];
   log("key: saved on this device (" + maskKey(v) + ")");
   renderKeyUi();
+  warmUp();
 };
 $("keyClearBtn").onclick = async () => {
   if(running){ await stop(); }
@@ -736,6 +765,7 @@ if(typeof window.QuranLab === "undefined" || !window.QuranLab.TajweedClient){
   log("loader: ok");
 }
 renderKeyUi();
+warmUp();
 
 /* ---------- self test hook: runs the page's own judge on published engine vectors ---------- */
 window.__judgeSelfTest = function(fixture){
