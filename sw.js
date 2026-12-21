@@ -3,7 +3,7 @@
    القاعدة: HTML دائمًا من الشبكة الأول (لو فيه نت)، والكاش بديل.
    أي نشر جديد بياخد الأولوية على طول، والكاش القديم بيتشال في activate. */
 
-const BUILD = "v31";                       /* بيتغيّر مع كل نشر */
+const BUILD = "v32";                       /* بيتغيّر مع كل نشر */
 const SHELL_CACHE = "samee3-shell-" + BUILD;
 const RUNTIME_CACHE = "samee3-runtime-" + BUILD;
 const SHELL = [
