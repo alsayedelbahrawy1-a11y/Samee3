@@ -2697,6 +2697,10 @@ function t3RenderRes(){
 async function t3RunStrict(){
   const mod=T3.mod, sess=T3.session;
   if(!mod||!sess||!T3.refReady||!$("t3Strict")) return null;
+  if(!T3.start){
+    $("t3Strict").innerHTML=`<div class="t3-empty">لسه ما بدأتش التسميع — مفيش فحص حروف.</div>`;
+    return null;
+  }
   $("t3Strict").innerHTML=`<div class="t3-empty">بيفحص الحروف…</div>`;
   await new Promise(r=>setTimeout(r,20));
   const a0=T3.start?T3.start.idx:0, b0=T3.posIdx>=0?T3.posIdx:T3.words.length-1;
