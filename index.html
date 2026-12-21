@@ -356,11 +356,10 @@ html[data-theme="light"] .qline.line-surah{border-color:var(--primary);color:var
     <div class="b-right">
       <button type="button" class="ico-btn" id="btnPeek" title="تلميح"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.3h6c0-1 .3-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg></button>
       <button type="button" class="ico-btn" id="btnRevealAll" title="إظهار / إخفاء"><svg id="hIcoEye" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg><svg id="hIcoEyeOff" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.2 3.2"/><path d="M1 1l22 22"/></svg></button>
-      <button type="button" class="ico-btn" id="btnTasmee3" data-open="tasmee3" title="تسميع — فحص التلاوة"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2l2-5 3 12 2.5-8 2 4H21"/></svg></button>
     </div>
     <div class="b-center">
       <button type="button" class="ico-btn" id="btnHifzPlay" title="استماع للشيخ"><svg id="hIcoPlay" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="7 5 19 12 7 19 7 5"/></svg><svg id="hIcoPause" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
-      <button type="button" class="ico-btn circle" id="btnHifzMic" title="التسميع المباشر"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg></button>
+      <button type="button" class="ico-btn circle" id="btnTasmee3" data-open="tasmee3" title="تسميع" aria-label="تسميع"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg></button>
     </div>
     <div class="b-left">
       <button type="button" class="pct-chip" id="btnHifzPct">٠٪</button>
@@ -641,7 +640,7 @@ html[data-theme="light"] .qline.line-surah{border-color:var(--primary);color:var
         <div class="menu-row"><div><strong>القارئ</strong><small>تغيير الشيخ داخل الحافظ</small></div><button type="button" class="tiny-btn" data-open="reciters">اختيار</button></div>
         <div class="menu-row"><div><strong>المؤقت والتكرار</strong><small>تكرار ربع/حزب/سورة</small></div><button type="button" class="tiny-btn gold" data-open="timer">⏱ ضبط</button></div>
         <div class="menu-row"><div><strong>التحميل بدون نت</strong><small>المصحف كاملًا أو السور صوتيًا</small></div><button type="button" class="tiny-btn primary" data-open="offline">⤓ تحميل</button></div>
-        <div class="menu-row"><div><strong>تسميع بفحص الحروف</strong><small>محرّك قرآني على الجهاز · كلمة بكلمة</small></div><button type="button" class="tiny-btn primary" data-open="tasmee3">افتح</button></div>
+        <div class="menu-row"><div><strong>تسميع</strong><small>فحص التلاوة · محرّك قرآني على الجهاز، كلمة بكلمة</small></div><button type="button" class="tiny-btn primary" data-open="tasmee3">افتح</button></div>
         <div class="menu-row"><div><strong>تسجيل صوتي للمقارنة</strong><small>محليًا فقط</small></div><button type="button" class="tiny-btn" id="hifzRecBtn">تسجيل</button></div>
         <div id="hifzRecWrap" class="hidden"><audio id="hifzRecAudio" controls style="width:100%;height:38px"></audio></div>
         <div class="menu-row"><div><strong>إعادة إخفاء الصفحة</strong><small>بدء تسميع جديد</small></div><button type="button" class="tiny-btn" data-act="hifz-reset">إعادة ضبط</button></div>
@@ -950,7 +949,7 @@ const state={
   pageCache:{}, fontPromises:{}, tafsirCache:{}, surahAudioMeta:{}, offlineMeta:[],
   tmScopeSel:"time", tmMinSel:15, tmRepSel:1, activeTimer:null, timerInterval:null, fadeTimer:null,
   pagesCancel:false, fullRecCancel:false,
-  hifzWords:[], hifzIdx:0, hifzAllShown:false, hifzRecOn:false,
+  hifzWords:[], hifzIdx:0, hifzAllShown:false, 
   asstLog:[], recCat:"all", tafsirCtx:{vk:"1:1",text:""}
 };
 
@@ -1028,11 +1027,6 @@ function editDist1(a,b){
   if(a===b) return true; const la=a.length,lb=b.length; if(Math.abs(la-lb)>1||Math.min(la,lb)<4) return false;
   let i=0,j=0,d=0; while(i<la&&j<lb){ if(a[i]===b[j]){i++;j++;}else{if(++d>1)return false;if(la>lb)i++;else if(lb>la)j++;else{i++;j++;}} }
   return d+(la-i)+(lb-j)<=1;
-}
-function wordsMatchQuran(sp, tg){
-  const sn=normAr(sp), tn=tg.norm; if(!sn||!tn) return false;
-  if(sn===tn) return true; if(qSkel(sn)&&qSkel(sn)===tg.skel) return true; if(editDist1(sn,tn)) return true;
-  return sn.length>=3&&tn.length>=3&&(tn.includes(sn)||sn.includes(tn))&&Math.abs(sn.length-tn.length)<=2;
 }
 function parseArabicNum(str){
   const n=normAr(str), dm=n.match(/\b(\d{1,3})\b/); if(dm) return parseInt(dm[1],10);
@@ -1629,8 +1623,8 @@ async function execAITool(name, args){
     case "set_layout": state.spreadPref=args.spread; save(); lastSpread=isSpreadNow(); renderPages(0); return { ok:true, spread:args.spread };
     case "hifz_action": {
       if(state.mode!=="hifz") setMode("hifz");
-      if(args.action==="start_mic") toggleHifzMic();
-      else if(args.action==="stop_mic") stopHifzMic();
+      if(args.action==="start_mic"){ openSheet("tasmee3"); t3Start(); }
+      else if(args.action==="stop_mic"){ t3Stop(); }
       else if(args.action==="reveal_all"){ state.hifzAllShown=false; toggleRevealAll(); }
       else if(args.action==="hide_all"){ state.hifzAllShown=true; toggleRevealAll(); }
       else if(args.action==="hint") peekNextWord();
@@ -2076,7 +2070,7 @@ async function listenVoiceCommand(btnEl,hintEl){
   }
 }
 
-function startTopMic(){ if(state.mode==="hifz") toggleHifzMic(); else listenVoiceCommand($("topMicBtn"), null); }
+function startTopMic(){ if(state.mode==="hifz") openSheet("tasmee3"); else listenVoiceCommand($("topMicBtn"), null); }
 
 /* =============== OFFLINE DOWNLOADS =============== */
 async function downloadSurahOffline(surahNum, silentUI){
@@ -2202,14 +2196,13 @@ async function renderPages(curlDir){
   }
 }
 function stepPages(dir){ const step=isSpreadNow()?2:1, vis=visiblePages(); if((dir>0&&vis[vis.length-1]>=604)||(dir<0&&vis[0]<=1)) return; goToPage(dir>0?vis[vis.length-1]+1:vis[0]-step, dir); }
-function goToPage(p, curlDir, keepMic){ const oldP=state.page; p=Math.max(1,Math.min(604,parseInt(p,10)||1)); const dir=curlDir!==undefined?curlDir:(p>oldP?1:p<oldP?-1:0); state.page=p; state.hifzAllShown=false; save(); if(state.hifzRecOn&&!keepMic) stopHifzMic(); renderPages(dir); }
+function goToPage(p, curlDir, keepMic){ const oldP=state.page; p=Math.max(1,Math.min(604,parseInt(p,10)||1)); const dir=curlDir!==undefined?curlDir:(p>oldP?1:p<oldP?-1:0); state.page=p; state.hifzAllShown=false; save(); renderPages(dir); }
 function highlightVK(){
   document.querySelectorAll(".play-hl,.sel-hl").forEach(el=>el.classList.remove("play-hl","sel-hl"));
   if(audioAllowed()&&state.curVK) document.querySelectorAll(`[data-vk="${state.curVK}"]`).forEach(el=>el.classList.add("play-hl"));
   if(state.mode==="reader"&&state.selectedVK) document.querySelectorAll(`[data-vk="${state.selectedVK}"]`).forEach(el=>el.classList.add("sel-hl"));
 }
 function setMode(mode){
-  if(state.hifzRecOn&&mode!=="hifz") stopHifzMic();
   state.mode=mode;
   if(mode==="reader"){ if(!audioEl.paused) recordListenCheckpoint(true); stopAudio(true); cancelSleepTimer(true); }
   else if(mode==="listen"&&state.lastListen){ state.curVK=state.lastListen.vk; state.page=state.lastListen.page||getSurah(state.lastListen.surah)[4]; state.reciterId=state.lastListen.reciterId||state.reciterId; state.resumeDismissed=false; }
@@ -2228,46 +2221,6 @@ function updateHifzPct(){ const t=state.hifzWords.length||1, d=state.hifzWords.f
 function toggleAyahHifz(vk){ const it=state.hifzWords.map((w,i)=>({w,i})).filter(x=>x.w.vk===vk); if(!it.length) return; const o=it.every(x=>x.w.st!=="masked"); it.forEach(x=>setWordState(x.i,o?"masked":"peek")); const e=document.querySelector(`[data-end-vk="${vk}"]`); if(e) e.classList.toggle("ayah-revealed",!o); updateHifzPct(); updateHifzCursor(); }
 function peekNextWord(){ const i=state.hifzWords.findIndex((w,k)=>k>=state.hifzIdx&&w.st==="masked"); if(i<0){ toast("كل الكلمات ظاهرة"); return; } setWordState(i,"peek"); state.hifzIdx=i+1; updateHifzPct(); updateHifzCursor(); }
 function toggleRevealAll(){ state.hifzAllShown=!state.hifzAllShown; state.hifzWords.forEach((_,i)=>setWordState(i,state.hifzAllShown?"peek":"masked")); state.hifzIdx=0; document.querySelectorAll("[data-end-vk]").forEach(e=>e.classList.toggle("ayah-revealed",state.hifzAllShown)); updateHifzPct(); updateHifzCursor(); }
-let hifzSR=null, consumedMap={}, hifzAdvTimer=null;
-function tryMatchStreamWord(word, isFinal){
-  if(state.hifzIdx>=state.hifzWords.length) return false;
-  for(let k=0;k<(isFinal?4:3)&&(state.hifzIdx+k)<state.hifzWords.length;k++){
-    const target=state.hifzWords[state.hifzIdx+k];
-    if(wordsMatchQuran(word,target)){
-      for(let m=state.hifzIdx;m<state.hifzIdx+k;m++) if(state.hifzWords[m].st==="masked") setWordState(m,isFinal?"miss":"ok");
-      setWordState(state.hifzIdx+k,"ok");
-      if(state.hifzWords.filter(w=>w.vk===target.vk).every(w=>w.st!=="masked")){ const e=document.querySelector(`[data-end-vk="${target.vk}"]`); if(e) e.classList.add("ayah-revealed"); }
-      state.hifzIdx=state.hifzIdx+k+1; updateHifzPct(); updateHifzCursor();
-      if(state.hifzIdx>=state.hifzWords.length){ clearTimeout(hifzAdvTimer); const vis=visiblePages(), np=vis[vis.length-1]+1; if(np<=604){ toast("أحسنت! جارٍ الانتقال…"); hifzAdvTimer=setTimeout(()=>{ if(state.mode==="hifz") goToPage(np,1,true); },1050); } else toast("ما شاء الله!"); }
-      return true;
-    }
-  }
-  return false;
-}
-function startHifzRecognition(lang){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ toast("يحتاج Chrome أو Edge"); return; }
-  consumedMap={}; hifzSR=new SR(); hifzSR.lang=lang||"ar-EG"; hifzSR.continuous=true; hifzSR.interimResults=true; hifzSR.maxAlternatives=3;
-  hifzSR.onresult=e=>{
-    let prev="";
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const res=e.results[i], fin=res.isFinal, alts=Array.from(res).map(a=>a.transcript); prev=alts[0]||"";
-      const toks=normAr(prev).split(" ").filter(Boolean), alr=consumedMap[i]||0;
-      for(let ti=alr;ti<toks.length;ti++){
-        let hit=tryMatchStreamWord(toks[ti],fin);
-        if(!hit&&alts.length>1) for(let ai=1;ai<alts.length;ai++){ const at=normAr(alts[ai]).split(" ").filter(Boolean); if(at[ti]&&tryMatchStreamWord(at[ti],fin)){ hit=true; break; } }
-        if(!hit&&ti+1<toks.length&&tryMatchStreamWord(toks[ti]+toks[ti+1],fin)){ consumedMap[i]=ti+2; ti++; continue; }
-        if(hit||fin) consumedMap[i]=ti+1;
-      }
-      if(fin) consumedMap[i]=toks.length;
-    }
-    if(prev.trim()) setMicMsg(prev.trim().slice(-28));
-  };
-  hifzSR.onend=()=>{ if(state.hifzRecOn){ consumedMap={}; try{ hifzSR.start(); }catch(e){} } };
-  hifzSR.onerror=ev=>{ if(ev.error==="language-not-supported"&&lang!=="ar-SA"){ startHifzRecognition("ar-SA"); return; } if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){ toast("اسمح بالميكروفون"); stopHifzMic(); } };
-  try{ hifzSR.start(); }catch(e){ stopHifzMic(); }
-}
-function toggleHifzMic(){ if(state.hifzRecOn){ stopHifzMic(); return; } if(state.mode!=="hifz") setMode("hifz"); audioEl.pause(); state.hifzRecOn=true; $("btnHifzMic").classList.add("rec-on"); $("topMicBtn").classList.add("listening"); setMicMsg("أسمعك…"); updateHifzCursor(); startHifzRecognition("ar-EG"); }
-function stopHifzMic(){ state.hifzRecOn=false; clearTimeout(hifzAdvTimer); if(hifzSR) try{ hifzSR.stop(); }catch(e){} $("btnHifzMic").classList.remove("rec-on"); $("topMicBtn").classList.remove("listening"); setMicMsg(""); }
 let hifzMR=null, hifzChunks=[];
 async function toggleRecord(){
   const btn=$("hifzRecBtn"); if(hifzMR&&hifzMR.state==="recording"){ hifzMR.stop(); btn.textContent="تسجيل"; return; }
@@ -2430,7 +2383,6 @@ $("btnPrevAyah").addEventListener("click",()=>stepAyah(-1));
 $("btnNextAyah").addEventListener("click",()=>stepAyah(1));
 $("btnPeek").addEventListener("click",peekNextWord);
 $("btnRevealAll").addEventListener("click",toggleRevealAll);
-$("btnHifzMic").addEventListener("click",toggleHifzMic);
 $("hifzRecBtn").addEventListener("click",toggleRecord);
 $("btnHifzPct").addEventListener("click",()=>openSheet("hifzMenu"));
 $("readerBmBtn").addEventListener("click",()=>toggleBookmarkPage(visiblePages()[0]));
