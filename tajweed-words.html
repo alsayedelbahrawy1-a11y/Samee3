@@ -53,9 +53,10 @@
   .w{opacity:0;transition:opacity .1s linear}
   .w.on{opacity:1}
   .ay{display:inline-flex;align-items:center;justify-content:center;min-width:1.45em;height:1.45em;border:1px solid #cfc09b;border-radius:50%;font-size:.5em;margin:0 .16em;color:#7a6a44;font-family:system-ui,sans-serif;vertical-align:middle}
-  .prow{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;padding:3px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+  .prow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}
   .prow:last-child{border:0}
-  .prow .k{font-family:"Amiri Quran",serif;font-size:1rem}
+  .prow .k{flex:0 0 auto;font-family:"Amiri Quran",serif;font-size:1rem;white-space:nowrap}
+  .prow .v{flex:0 0 auto;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;direction:ltr}
 </style>
 <!-- The hosted loader puts QuranLab.* on the page; the model, the key and the files stay in Quran Lab's frame. -->
 <script src="https://web.quranlab.ai/4/loader.js" crossorigin="anonymous"></script>
@@ -312,6 +313,7 @@ function renderProof(){
     k.className = "k";
     k.textContent = r.text;
     const v = document.createElement("span");
+    v.className = "v";
     v.textContent = r.tk ? `${r.tk.name} · ${Math.round(r.tk.lastMs)}ms · ${r.delta >= 0 ? "+" : ""}${r.delta}ms` : "متخطّاة";
     row.appendChild(k); row.appendChild(v);
     host.appendChild(row);
