@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f3d2e">
-<title>خطوة 2 — ظهور الكلمات مع الصوت</title>
+<title>خطوة 3 — الكلمة الغلط بتتعلّم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
@@ -39,37 +39,38 @@
   .stat.ok b{color:var(--ok)}
   h2{font-size:.86rem;margin:12px 0 6px;color:var(--muted);font-weight:700}
   .muted{color:var(--muted);font-size:.8rem}
-  .log{font-size:.74rem;color:var(--muted);max-height:140px;overflow:auto;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+  .log{font-size:.74rem;color:var(--muted);max-height:150px;overflow:auto;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
   [hidden]{display:none !important}
   input[type=password],input[type=text]{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;direction:ltr;text-align:left}
   .keymask{direction:ltr;font-size:.9rem;flex:1 1 auto;padding:9px 10px}
   .errline{color:var(--bad);font-size:.8rem;margin-top:6px}
-
-  /* the mushaf page */
   .mushaf{background:#fffdf6;border:1px solid #e6e0cf;border-radius:14px;padding:16px 14px;position:relative}
   .blankhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#a9a596;font-size:.86rem;pointer-events:none}
-  .mtext{font-family:"Amiri Quran","Traditional Arabic","Scheherazade New",serif;font-size:clamp(1.4rem,5.7vw,1.95rem);line-height:2.2;text-align:justify;direction:rtl}
+  .mtext{font-family:"Amiri Quran","Traditional Arabic","Scheherazade New",serif;font-size:clamp(1.4rem,5.7vw,1.95rem);line-height:2.25;text-align:justify;direction:rtl}
   .ayline{display:block;margin:0 0 8px}
   .ayline:last-child{margin-bottom:0}
   .w{opacity:0;transition:opacity .1s linear}
   .w.on{opacity:1}
+  .w.bad{color:var(--bad);text-decoration:underline wavy var(--bad);text-underline-offset:.22em;text-decoration-thickness:2px}
   .ay{display:inline-flex;align-items:center;justify-content:center;min-width:1.45em;height:1.45em;border:1px solid #cfc09b;border-radius:50%;font-size:.5em;margin:0 .16em;color:#7a6a44;font-family:system-ui,sans-serif;vertical-align:middle}
   .prow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}
   .prow:last-child{border:0}
   .prow .k{flex:0 0 auto;font-family:"Amiri Quran",serif;font-size:1rem;white-space:nowrap}
   .prow .v{flex:0 0 auto;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;direction:ltr}
+  .switch{display:flex;align-items:center;gap:8px;font-size:.84rem}
+  .switch input{width:20px;height:20px}
 </style>
 <!-- The hosted loader puts QuranLab.* on the page; the model, the key and the files stay in Quran Lab's frame. -->
 <script src="https://web.quranlab.ai/4/loader.js" crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="wrap">
-  <h1>خطوة 2 — الكلمة تظهر مع صوتها</h1>
-  <div class="sub">صفحة تجربة مستقلة: صفحة من المصحف، تضغط ابدأ وتقرأ، وكل كلمة تظهر في اللحظة اللي تخلص نطقها فيها — من توقيت الأصوات نفسها، مش من مؤقّت. مش جزء من التطبيق.</div>
+  <h1>خطوة 3 — الكلمة الغلط بتتعلّم</h1>
+  <div class="sub">صفحة تجربة: صفحة من المصحف، الكلمات تظهر مع صوتك، ولما تسكت شوية بيتشغّل فحص الموديل المتظبَّط وبيعلّم الكلمة اللي فيها خطأ. مش جزء من التطبيق.</div>
 
   <div id="keyBanner" class="banner bad">
     <span id="keyTitle">المفتاح مش متسجّل</span>
-    <small id="keyNote">مفيش مفتاح محفوظ على الجهاز ده.</small>
+    <small id="keyNote">مفيش مفتاح محفوظ على المتصفح ده.</small>
   </div>
 
   <div class="card">
@@ -92,7 +93,7 @@
   <div id="sdkBanner" class="banner warn" hidden></div>
 
   <div class="card" style="padding:10px">
-    <div class="muted" style="margin:0 0 8px">الكلمات مخفية بالعمد. اضغط ابدأ واقرا: كل كلمة تظهر لما تخلص نطقها.</div>
+    <div class="muted" style="margin:0 0 8px">الكلمات مخفية بالعمد. اضغط ابدأ واقرا: كل كلمة تظهر لما تخلص نطقها، والفحص بيشتغل لما تسكت.</div>
     <div class="mushaf" id="mushaf"><div class="blankhint" id="blankhint">الصفحة مخفية — اضغط ابدأ واقرا</div></div>
     <div class="muted" style="margin-top:8px" id="refLine">—</div>
   </div>
@@ -108,25 +109,32 @@
     <div class="row" style="margin-top:8px">
       <button id="resetBtn" class="ghost">إعادة (اخفِ الكلمات)</button>
     </div>
+    <div class="muted" style="margin-top:10px">حجم الـ chunk</div>
+    <select id="ctxSel" style="font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff">
+      <option value="">— بيتحدد بعد تحميل الموديل —</option>
+    </select>
+    <div class="muted" style="margin-top:4px">أصغر chunk = الكلمة تظهر أسرع، بس شغل أكتر على الموبايل.</div>
     <div class="muted" id="stateLine" style="margin-top:8px">الحالة: مستني المفتاح</div>
   </div>
 
   <div class="stats">
     <div class="stat"><b id="sWords">0</b><span>كلمات ظهرت (من <span id="wTotal">0</span>)</span></div>
+    <div class="stat" id="statWrong"><b id="sWrong">0</b><span>كلمات معلّمة كخطأ</span></div>
+    <div class="stat"><b id="sDelay">—</b><span>تأخير ظهور الكلمة (ms): آخر / أقصى</span></div>
+    <div class="stat"><b id="sRate">—</b><span>chunk / ثانية</span></div>
     <div class="stat"><b id="sChunks">0</b><span>عدد الـ chunks</span></div>
-    <div class="stat"><b id="sMaxGap">—</b><span>أطول فرق بين chunk وchunk (ms)</span></div>
     <div class="stat" id="statDrops"><b id="sDrops">0</b><span>فجوات كبيرة (صوت ضايع)</span></div>
   </div>
 
   <div class="card" style="margin-top:10px">
-    <h2 style="margin-top:0">إثبات التوقيت</h2>
-    <div class="muted" id="proofLast">—</div>
-    <div class="stats" style="margin-top:8px">
-      <div class="stat"><b id="pMin">—</b><span>أقل تأخير (ms) — سالب يعني ظهرت بدري</span></div>
-      <div class="stat"><b id="pMax">—</b><span>أكبر تأخير (ms)</span></div>
-    </div>
-    <div id="proofRows" style="margin-top:8px"></div>
-    <div class="muted" style="margin-top:6px">التأخير = لحظة ظهور الكلمة ناقص لحظة ما آخر صوت فيها خلص، على خط زمن الصوت نفسه.</div>
+    <h2 style="margin-top:0">الفحص</h2>
+    <div class="muted" id="calLine">—</div>
+    <label class="switch" style="margin-top:8px">
+      <input type="checkbox" id="unverifiedSwitch" checked>
+      <span>أظهر نتائج الفحص اللي لسه <b>مش متحقَّق منها</b> (الموديل الحالي بيعتبر كل الفحوصات كده)</span>
+    </label>
+    <div class="muted" style="margin-top:8px">الفحص الآلي ممكن يغلط، ومش بديل عن شيخ.</div>
+    <div id="flagRows" style="margin-top:8px"></div>
   </div>
 
   <div class="card">
@@ -137,16 +145,15 @@
 
 <script>
 /* ============================================================================
-   المفتاح مش في الملف ده بالعمد (الصفحة على GitHub Pages عامة). بيتحفظ على
-   الجهاز في localStorage، ونفس الاسم المستخدم في صفحة الفحص، فالجهاز اللي
-   اتحفظ عليه المفتاح هناك هيلاقيه هنا على طول.
+   المفتاح مش في الملف ده بالعمد. بيتحفظ على الجهاز في localStorage، ونفس الاسم
+   المستخدم في صفحة الفحص.
    ============================================================================ */
 const KEY_STORES = ["samee3_quranlab_key", "quranlab_web_key", "qlk_v1_key"];
 const KEY_STORE = KEY_STORES[0];
 const KEY_RE = /^qlk_[A-Za-z0-9_\-]{6,}$/;
 let KEY = "";
 
-/* نص المصحف: من مجموعة Quran Lab نفسها (quran-tajweed-phonetics)، مش مكتوب من الذاكرة. */
+/* نص المصحف: من مجموعة Quran Lab نفسها (quran-tajweed-phonetics). */
 const AYAHS = [{"n":1,"text":"بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"},{"n":2,"text":"ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ"},{"n":3,"text":"ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"},{"n":4,"text":"مَٰلِكِ يَوْمِ ٱلدِّينِ"},{"n":5,"text":"إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ"},{"n":6,"text":"ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ"},{"n":7,"text":"صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ"}];
 
 const $ = (id) => document.getElementById(id);
@@ -190,9 +197,7 @@ function renderKeyUi(){
   const has = !!KEY;
   $("keyBanner").className = "banner " + (has ? "ok" : "bad");
   $("keyTitle").textContent = has ? "المفتاح متسجّل" : "المفتاح مش متسجّل";
-  $("keyNote").textContent = has
-    ? "تمام — اضغط ابدأ واسمح للميكروفون."
-    : noKeyNote();
+  $("keyNote").textContent = has ? "تمام — اضغط ابدأ واسمح للميكروفون." : noKeyNote();
   $("keySaved").hidden = !has;
   $("keyForm").hidden = has;
   if(has) $("keyMasked").textContent = maskKey(KEY);
@@ -202,8 +207,8 @@ function renderKeyUi(){
 }
 
 /* ---------- صفحة المصحف ---------- */
-let wordInfo = [];          // {idx, ayah, text, el, lastUnitIdx, revealed}
-const byAyahWord = {};      // "ayah:wordInAyah" -> global word idx
+let wordInfo = [];
+const byAyahWord = {};
 function renderMushaf(){
   const host = $("mushaf");
   host.innerHTML = "";
@@ -225,7 +230,7 @@ function renderMushaf(){
       sp.textContent = txt;
       line.appendChild(sp);
       byAyahWord[a.n + ":" + wi] = gi;
-      wordInfo.push({idx: gi, ayah: a.n, text: txt, el: sp, lastUnitIdx: -1, revealed: false});
+      wordInfo.push({idx: gi, ayah: a.n, text: txt, el: sp, lastUnitIdx: -1, revealed: false, bad: false});
       gi++;
       line.appendChild(document.createTextNode(" "));
     });
@@ -241,12 +246,12 @@ function renderMushaf(){
 
 /* ---------- الحالة ---------- */
 let client = null, model = null, session = null, chunkMs = 320;
-let expected = [];          // [{u: unitId, w: globalWordIdx, ayah}]
-let ptr = 0, processed = 0, revealedCount = 0;
-let running = false, chunkCount = 0, lastAt = 0, maxGap = 0, drops = 0, offsetMs = null;
-let lastTok = {};           // wordIdx -> {name, lastMs, at}
-let deltas = [];
-let proofRows = [];
+let expected = [];
+let ptr = 0, processed = 0, revealedCount = 0, wrongCount = 0;
+let running = false, chunkCount = 0, lastAt = 0, offsetMs = null;
+let takeStartPtr = 0, takeIndex = 0, judgeBusy = false;
+let CAL = null, CONTEXT = null, CHOSEN_CTX = "";
+let lastTok = {}, delays = [], drops = 0, maxGap = 0;
 
 async function ensureClient(){
   if(client) return client;
@@ -268,10 +273,63 @@ async function ensureModel(){
   model = await c.model();
   try{ chunkMs = model.chunkMs() || 320; }catch(e){}
   log(`model: ${model.version} build=${model.build} chunkMs=${chunkMs}`);
+  try{
+    const d = await c.diagnose();
+    CONTEXT = d && d.context ? d.context : (model.defaultContext || null);
+  }catch(e){ CONTEXT = model.defaultContext || null; }
+  CAL = model.calibration || null;
+  log("context: " + CONTEXT + " calibration: " + (CAL ? String(CAL.sha256).slice(0,12) : "none"));
+  fillContexts();
+  renderCalLine();
   return model;
 }
 
-/* ---------- جدول الوحدات المتوقّعة من الموديل نفسه ---------- */
+function fillContexts(){
+  const cal = calJson();
+  const sel = $("ctxSel");
+  sel.innerHTML = "";
+  if(!cal || !cal.contexts){ sel.innerHTML = '<option value="">—</option>'; return; }
+  const opts = [];
+  for(const name of Object.keys(cal.contexts)){
+    let ms = null;
+    try{ ms = model.chunkMs(name); }catch(e){}
+    opts.push({name, ms});
+  }
+  opts.sort((a, b) => (a.ms || 999) - (b.ms || 999));
+  for(const o of opts){
+    const el = document.createElement("option");
+    el.value = o.name;
+    el.textContent = `${o.ms ? o.ms + " ms" : "?"}  (${o.name})` + (o.name === CONTEXT ? " — الافتراضي" : "");
+    sel.appendChild(el);
+  }
+  const smallest = opts.length ? opts[0] : null;
+  const pick = smallest ? smallest.name : CONTEXT;
+  CHOSEN_CTX = pick;
+  sel.value = pick;
+  log("contexts: " + JSON.stringify(opts) + " → using " + pick);
+  if(pick !== CONTEXT) log("note: thresholds will be read from context " + pick);
+  sel.onchange = () => {
+    CHOSEN_CTX = sel.value || CONTEXT;
+    try{ chunkMs = model.chunkMs(CHOSEN_CTX) || chunkMs; }catch(e){}
+    log("chunk context → " + CHOSEN_CTX + " (" + chunkMs + "ms)");
+  };
+  try{ chunkMs = model.chunkMs(pick) || chunkMs; }catch(e){}
+}
+
+function calJson(){ try{ return CAL && CAL.json ? CAL.json : null; }catch(e){ return null; } }
+
+function renderCalLine(){
+  const cal = calJson();
+  if(!cal){ $("calLine").textContent = "مفيش calibration على الموديل ده: مش هيتم تعليم أي خطأ (زي ما الدوكس بتقول)."; return; }
+  const ctx = cal.contexts && cal.contexts[CONTEXT];
+  if(!ctx){ $("calLine").textContent = "الـ calibration مفيهوش الـ context بتاع الجهاز (" + CONTEXT + ")."; return; }
+  const sts = {};
+  for(const k of cal.classes){ const s = ctx.sites && ctx.sites[k] ? ctx.sites[k].status : "off"; sts[s] = (sts[s] || 0) + 1; }
+  const parts = Object.entries(sts).map(([k, n]) => `${k}: ${n}`).join(" · ");
+  $("calLine").textContent = `context ${CONTEXT} · presets: strict · حالات الفحص: ${parts}`;
+}
+
+/* ---------- جدول الوحدات المتوقّعة ---------- */
 async function buildReference(){
   if(expected.length) return;
   const m = await ensureModel();
@@ -293,83 +351,56 @@ async function buildReference(){
   expected.forEach((e, i) => { if(i > wordInfo[e.w].lastUnitIdx) wordInfo[e.w].lastUnitIdx = i; });
   log("ref: " + JSON.stringify(rows));
   log("expected units: " + expected.length + " / words: " + wordInfo.length);
-  const missing = wordInfo.filter(w => w.lastUnitIdx < 0);
-  if(missing.length) log("words with no units: " + missing.map(w => w.ayah + ":" + w.text).join(", "));
-  const mismatched = rows.filter(r => r.textWords !== r.wordCount);
-  if(mismatched.length) log("TEXT/WORD COUNT MISMATCH: " + JSON.stringify(mismatched));
-  $("refLine").textContent = `وحدات متوقّعة من الموديل: ${expected.length} — كلمات الصفحة: ${wordInfo.length}` + (mismatched.length ? " — في اختلاف في عدد كلمات آية" : "");
+  $("refLine").textContent = `وحدات متوقّعة من الموديل: ${expected.length} — كلمات الصفحة: ${wordInfo.length}`;
 }
 
-/* ---------- المطابقة والظهور ---------- */
+/* ---------- الظهور ---------- */
 function resetRun(){
-  ptr = 0; processed = 0; revealedCount = 0;
-  chunkCount = 0; lastAt = 0; maxGap = 0; drops = 0; offsetMs = null;
-  lastTok = {}; deltas = []; proofRows = [];
-  for(const w of wordInfo){ w.revealed = false; w.el.classList.remove("on"); }
-  $("sWords").textContent = "0"; $("sChunks").textContent = "0";
-  $("sMaxGap").textContent = "—"; $("sDrops").textContent = "0"; $("statDrops").className = "stat";
-  $("pMin").textContent = "—"; $("pMax").textContent = "—"; $("proofLast").textContent = "—";
-  $("proofRows").innerHTML = "";
+  ptr = 0; processed = 0; revealedCount = 0; wrongCount = 0;
+  chunkCount = 0; lastAt = 0; offsetMs = null; takeStartPtr = 0; takeIndex = 0;
+  lastTok = {}; delays = []; drops = 0; maxGap = 0;
+  $("sDelay").textContent = "—"; $("sRate").textContent = "—"; $("sDrops").textContent = "0";
+  $("statDrops").className = "stat";
+  for(const w of wordInfo){ w.revealed = false; w.bad = false; w.el.classList.remove("on"); w.el.classList.remove("bad"); }
+  $("sWords").textContent = "0"; $("sChunks").textContent = "0"; $("sWrong").textContent = "0"; $("sTakes").textContent = "0";
+  $("statWrong").className = "stat";
+  $("flagRows").innerHTML = "";
   const g = $("blankhint");
   if(g) g.hidden = false;
 }
 
-function revealUpTo(){
+function revealUpTo(audioNow){
   for(const w of wordInfo){
     if(w.revealed || w.lastUnitIdx < 0 || w.lastUnitIdx >= ptr) continue;
     w.revealed = true;
     w.el.classList.add("on");
     revealedCount++;
-    const tk = lastTok[w.idx] || null;
-    const delta = tk ? Math.round(tk.at - tk.lastMs) : null;
-    if(delta !== null) deltas.push(delta);
-    proofRows.unshift({text: w.text, tk, delta});
-    if(proofRows.length > 6) proofRows.pop();
-    $("proofLast").textContent = tk
-      ? `«${w.text}» ظهرت مع صوت ${tk.name} اللي خلص عند ${Math.round(tk.lastMs)} ms — التأخير ${delta >= 0 ? "+" : ""}${delta} ms`
-      : `«${w.text}» ظهرت بعد ما اتخطّيناها (مفيش صوت مطابق)`;
-    renderProof();
+    const tk = lastTok[w.idx];
+    if(tk && audioNow != null){
+      const d = Math.round(audioNow - tk.lastMs);
+      delays.push(d);
+      const mx = Math.max(...delays), last = delays[delays.length - 1];
+      $("sDelay").textContent = `${last} / ${mx}`;
+    }
   }
   $("sWords").textContent = String(revealedCount);
   const g = $("blankhint");
   if(g) g.hidden = revealedCount > 0;
 }
 
-function renderProof(){
-  const host = $("proofRows");
-  host.innerHTML = "";
-  for(const r of proofRows){
-    const row = document.createElement("div");
-    row.className = "prow";
-    const k = document.createElement("span");
-    k.className = "k";
-    k.textContent = r.text;
-    const v = document.createElement("span");
-    v.className = "v";
-    v.textContent = r.tk ? `${r.tk.name} · ${Math.round(r.tk.lastMs)}ms · ${r.delta >= 0 ? "+" : ""}${r.delta}ms` : "متخطّاة";
-    row.appendChild(k); row.appendChild(v);
-    host.appendChild(row);
-  }
-  if(deltas.length){
-    $("pMin").textContent = String(Math.min(...deltas));
-    $("pMax").textContent = String(Math.max(...deltas));
-  }
-}
-
 function onChunk(chunk){
   const now = performance.now();
   if(offsetMs === null && typeof chunk.endMs === "number") offsetMs = now - chunk.endMs;
   const audioNow = now - (offsetMs || 0);
-
   chunkCount++;
   const gap = lastAt ? (now - lastAt) : 0;
   lastAt = now;
   if(gap > 0){
     if(gap > maxGap) maxGap = gap;
     if(gap > chunkMs * 1.8) drops++;
+    $("sRate").textContent = (1000 / gap).toFixed(2);
   }
   $("sChunks").textContent = String(chunkCount);
-  $("sMaxGap").textContent = String(Math.round(maxGap));
   $("sDrops").textContent = String(drops);
   $("statDrops").className = "stat" + (drops ? " bad" : "");
 
@@ -385,19 +416,195 @@ function onChunk(chunk){
     else {
       const curW = expected[ptr] ? expected[ptr].w : -1;
       for(let k = ptr + 1; k < expected.length && k <= ptr + 14; k++){
-        if(expected[k].w > curW + 1) break;   // لا نتخطّى أكتر من كلمة واحدة
+        if(expected[k].w > curW + 1) break;
         if(expected[k].u === t.id){ j = k; break; }
       }
     }
     if(j >= 0){
       ptr = j + 1;
-      const wIdx = expected[j].w;
-      lastTok[wIdx] = {name: t.name, lastMs: t.lastMs, at: audioNow};
-    } else if(processed < 40){
-      log(`skip token id=${t.id} name=${t.name} (expected id=${expected[ptr] ? expected[ptr].u : "—"})`);
+      lastTok[expected[j].w] = {name: t.name, lastMs: t.lastMs};
     }
   }
-  revealUpTo();
+  revealUpTo(audioNow);
+}
+
+/* ============================================================================
+   الفحص المتظبَّط (docs/engine خطوات 1-9): نفس المحرك اللي اتأكد على
+   engine vectors بتاعة Quran Lab.
+   ============================================================================ */
+const BLANK = 0, BAR = 1;
+function logaddexp(a, b){
+  if(a === -Infinity) return b;
+  if(b === -Infinity) return a;
+  const m = a > b ? a : b;
+  return m + Math.log(Math.exp(a - m) + Math.exp(b - m));
+}
+function ctcForward(vals, frames, classes, seq){
+  const n = seq.length, S = 2 * n + 1;
+  let prev = new Float64Array(S).fill(-Infinity);
+  prev[0] = vals[BLANK];
+  if(n > 0) prev[1] = vals[seq[0]];
+  for(let f = 1; f < frames; f++){
+    const cur = new Float64Array(S).fill(-Infinity);
+    const base = f * classes;
+    for(let s = 0; s < S; s++){
+      let m = prev[s];
+      if(s >= 1) m = logaddexp(m, prev[s - 1]);
+      if(s >= 2 && (s & 1) === 1 && seq[(s - 1) >> 1] !== seq[((s - 1) >> 1) - 1]) m = logaddexp(m, prev[s - 2]);
+      if(m === -Infinity) continue;
+      const tok = (s & 1) ? seq[(s - 1) >> 1] : BLANK;
+      const v = vals[base + tok];
+      cur[s] = (v === -Infinity) ? -Infinity : m + v;
+    }
+    prev = cur;
+  }
+  return logaddexp(prev[S - 1], n > 0 ? prev[S - 2] : -Infinity);
+}
+function prepInter1(vals, frames, classes){
+  const out = new Float64Array(vals.length);
+  out.set(vals);
+  for(let f = 0; f < frames; f++){
+    const base = f * classes;
+    out[base + BLANK] = logaddexp(vals[base + BLANK], vals[base + BAR]);
+    out[base + BAR] = -Infinity;
+  }
+  return out;
+}
+const isCons = (id) => id >= 2 && id <= 30;
+const isVowel = (id) => id >= 31 && id <= 36;
+function classOf(fromId, toId, kind){
+  if(kind === "del") return isVowel(fromId) ? "vowel_del" : "cons_del";
+  if(kind === "ins") return "vowel_ins";
+  const pairs = {31:34, 34:31, 32:35, 35:32, 33:36, 36:33};
+  if(isVowel(fromId) && isVowel(toId)){
+    if(pairs[fromId] === toId) return fromId < 34 ? "short_to_long" : "long_to_short";
+    return "vowel_sub";
+  }
+  return "cons_sub";
+}
+
+function judgeTake({P, words, headA, headB, frames, classes, cal, context, preset, showStatuses}){
+  const ctx = cal.contexts[context];
+  if(!ctx) throw new Error("no context " + context);
+  const fusion = ctx.fusion;
+  const clipLo = fusion.clip ? fusion.clip[0] : -30;
+  const clipHi = fusion.clip ? fusion.clip[1] : 30;
+  const llA_P = ctcForward(headA, frames, classes, P);
+  const llB_P = ctcForward(headB, frames, classes, P);
+  const sites = [];
+  for(let i = 0; i < P.length; i++){
+    if(!(P[i] >= 2 && P[i] <= 29)) continue;
+    const win = (i + 1 < P.length && isVowel(P[i + 1])) ? [P[i], P[i + 1]] : [P[i]];
+    const winStart = i, winLen = win.length;
+    const cands = [];
+    for(let p = 0; p < winLen; p++){
+      const from = win[p];
+      const group = isVowel(from) ? [31,32,33,34,35,36] : Array.from({length:29}, (_, k) => 2 + k);
+      for(const to of group){
+        if(to === from) continue;
+        const w = win.slice(); w[p] = to;
+        cands.push({kind:"sub", alt:w, cls:classOf(from, to, "sub"), pos:p, to});
+      }
+      const w = win.slice(); w.splice(p, 1);
+      cands.push({kind:"del", alt:w, cls:classOf(from, null, "del"), pos:p});
+    }
+    if(winLen === 1 && isCons(win[0])){
+      for(const v of [31,32,33,34,35,36]) cands.push({kind:"ins", alt:[win[0], v], cls:"vowel_ins", pos:0, to:v});
+    }
+    const best = {};
+    for(const c of cands){
+      const seq = P.slice(0, winStart).concat(c.alt, P.slice(winStart + winLen));
+      const llA = ctcForward(headA, frames, classes, seq);
+      const llB = ctcForward(headB, frames, classes, seq);
+      let llrA = llA - llA_P, llrB = llB - llB_P;
+      if(!Number.isFinite(llrA)) llrA = -30;
+      if(!Number.isFinite(llrB)) llrB = -30;
+      const a = (fusion.a && fusion.a[c.cls] != null) ? fusion.a[c.cls] : fusion.a.default;
+      let fused = a * llrA + (1 - a) * llrB;
+      if(!Number.isFinite(fused)) fused = -30;
+      fused = Math.max(clipLo, Math.min(clipHi, fused));
+      const prev = best[c.cls];
+      if(!prev || fused > prev.fused) best[c.cls] = {fused, llrA, llrB, alt:c.alt, pos:c.pos, kind:c.kind, to:c.to};
+    }
+    const flagged = [];
+    for(const cls of cal.classes){
+      const b = best[cls];
+      if(!b) continue;
+      const st = ctx.sites[cls] ? ctx.sites[cls].status : "off";
+      if(st === "off") continue;
+      if(st !== "validated" && !(showStatuses && showStatuses.includes(st))) continue;
+      const thr = ctx.sites[cls].thresholds[preset];
+      if(thr == null) continue;
+      if(b.fused > thr) flagged.push({cls, fused:b.fused, best:b});
+    }
+    let siteClass = null, top = null;
+    if(flagged.length){
+      flagged.sort((x, y) => (y.fused - x.fused) || (cal.classes.indexOf(x.cls) - cal.classes.indexOf(y.cls)));
+      siteClass = flagged[0].cls; top = flagged[0];
+    }
+    sites.push({i, window:win, word:words[i], flagged:flagged.map(f => f.cls), siteClass, top});
+  }
+  return {sites};
+}
+
+/* ---------- الفحص بعد كل take ---------- */
+async function judgeTakeSpan(heads, from, to){
+  const cal = calJson();
+  const ctxName = CHOSEN_CTX || CONTEXT;
+  if(!cal){ log("judge: no calibration, nothing flagged"); return; }
+  if(!ctxName || !cal.contexts[ctxName]){ log("judge: no context, nothing flagged"); return; }
+  if(!heads || to <= from) return;
+  const A = heads.get ? heads.get("log_probs") : null;
+  const Braw = heads.get ? heads.get("inter1_log_probs") : null;
+  if(!A || !Braw){ log("judge: heads missing on finish()"); return; }
+  const frames = A.frames, classes = A.classes;
+  const headA = new Float64Array(A.values.length); headA.set(A.values);
+  const headB = prepInter1(Braw.values, Braw.frames, Braw.classes);
+
+  // snap the take's span to whole words
+  const wStart = expected[from].w, wEnd = expected[to - 1].w;
+  let s = from; while(s > 0 && expected[s - 1].w === wStart) s--;
+  let e = to;   while(e < expected.length && expected[e].w === wEnd) e++;
+  const P = expected.slice(s, e).map(x => x.u);
+  const W = expected.slice(s, e).map(x => x.w);
+
+  const preset = "strict";
+  const show = ["validated"];
+  if($("unverifiedSwitch").checked) show.push("experimental", "unverified");
+  const t0 = performance.now();
+  const res = judgeTake({P, words:W, headA, headB, frames, classes, cal, context:ctxName, preset, showStatuses:show});
+  const ms = Math.round(performance.now() - t0);
+  const boundaryWords = [W[0], W[W.length - 1]];
+  let marked = 0;
+  for(const site of res.sites){
+    if(!site.flagged.length) continue;
+    const gw = site.word;
+    if(boundaryWords.includes(gw)) continue;      // طرف المقطع: مش بنعلّم فيه
+    const info = wordInfo[gw];
+    if(!info || info.bad) continue;
+    info.bad = true; info.el.classList.add("bad");
+    marked++;
+    addFlagRow(info, site);
+  }
+  wrongCount += marked;
+  $("sWrong").textContent = String(wrongCount);
+  $("statWrong").className = "stat" + (wrongCount ? " bad" : "");
+  takeIndex++;
+  $("sTakes").textContent = String(takeIndex);
+  log(`judge: ctx ${ctxName} units ${s}..${e} frames ${frames} sites ${res.sites.length} marked ${marked} in ${ms}ms (preset ${preset})`);
+}
+
+function addFlagRow(word, site){
+  const row = document.createElement("div");
+  row.className = "prow";
+  const k = document.createElement("span");
+  k.className = "k";
+  k.textContent = word.text;
+  const v = document.createElement("span");
+  v.className = "v";
+  v.textContent = site.flagged.join("+") + " · " + (site.top ? site.top.fused.toFixed(2) : "");
+  row.appendChild(k); row.appendChild(v);
+  $("flagRows").appendChild(row);
 }
 
 /* ---------- تشغيل ---------- */
@@ -411,16 +618,18 @@ async function start(kind){
     await buildReference();
     setState(kind === "mic" ? "اتكلم عادي… الكلمات هتظهر مع صوتك" : "بنشغّل مقطع الموديل…");
     const opts = {
+      heads: ["log_probs", "inter1_log_probs"],
+      context: CHOSEN_CTX || CONTEXT,
       onChunk: (c) => onChunk(c),
       onEvent: (ev) => {
         log("event: " + JSON.stringify(ev));
         if(ev.type === "ended"){
           setState("خلص: " + ev.reason + (ev.error ? (" — " + ev.error.code) : ""));
           if(ev.error) showError(ev.error);
-          finishUi();
         }
       }
     };
+    if(kind === "mic") opts.endOnSilenceMs = 1500;
     if(kind === "clip"){
       const clip = (m.sampleClips && m.sampleClips[0]) || null;
       if(!clip) throw new Error("الموديل مفيهوش مقطع تجربة");
@@ -428,52 +637,68 @@ async function start(kind){
       opts.from = clip;
       opts.pace = "realTime";
     }
+    takeStartPtr = ptr;
     session = await m.listen(opts);
     log("session: open");
     for await (const chunk of session.chunks){ onChunk(chunk); }
     log("session: chunks closed");
+    let heads = null;
+    try{ heads = await session.finish(); }catch(e){ log("finish: " + (e && e.code ? e.code : e)); }
+    session = null;
+    const takeEnd = ptr;
+    if(heads && takeEnd > takeStartPtr){
+      setState("بيفحص…");
+      judgeBusy = true;
+      try{ await judgeTakeSpan(heads, takeStartPtr, takeEnd); }
+      catch(e){ log("judge error: " + (e && e.message ? e.message : e)); }
+      judgeBusy = false;
+    }
+    finishUi();
+    setState("خلص المقطع — اضغط ابدأ تاني");
   }catch(err){
     showError(err);
     finishUi();
   }
 }
 
+let stopRequested = false;
 function showError(err){
   const code = err && err.code ? err.code : (err && err.name) || "error";
   const fix = err && err.fix ? err.fix : "";
-  const docs = err && err.docs ? err.docs : "";
   const msg = (err && err.message) || String(err);
   const b = $("sdkBanner");
   b.hidden = false;
   b.className = "banner bad";
-  b.innerHTML = `حصل خطأ: <code>${code}</code><small>${msg}${fix ? ("<br>الإصلاح: " + fix) : ""}${docs ? ("<br>" + docs) : ""}</small>`;
+  b.innerHTML = `حصل خطأ: <code>${code}</code><small>${msg}${fix ? ("<br>الإصلاح: " + fix) : ""}</small>`;
   log(`ERROR ${code}: ${msg}`);
 }
-
 function finishUi(){
   running = false;
   $("stopBtn").disabled = true;
   if(KEY && window.QuranLab && window.QuranLab.TajweedClient){ $("micBtn").disabled = false; $("clipBtn").disabled = false; }
 }
-
 async function stop(){
+  stopRequested = true;
   if(!session){ finishUi(); return; }
   setState("بنقفل…");
-  try{ await session.finish(); }catch(e){ showError(e); }
+  let heads = null;
+  try{ heads = await session.finish(); }catch(e){ log("finish: " + (e && e.code ? e.code : e)); }
   session = null;
+  if(heads && ptr > takeStartPtr){
+    setState("بيفحص…");
+    try{ await judgeTakeSpan(heads, takeStartPtr, ptr); }catch(e){ log("judge error: " + (e && e.message ? e.message : e)); }
+  }
   finishUi();
   setState("وقف");
 }
 
-/* ---------- تشغيل ---------- */
 $("keySaveBtn").onclick = () => {
   const v = ($("keyInput").value || "").trim();
   const err = $("keyErr");
   if(!v){ err.hidden = false; err.textContent = "الخانة فاضية."; return; }
-  if(!KEY_RE.test(v)){ err.hidden = false; err.textContent = "الشكل مش صح: المفروض يبدأ بـ qlk_ وبعده حروف وأرقام. اتأكد إنك نسخت المفتاح كله."; return; }
-  if(!writeKey(v)){ err.hidden = false; err.textContent = "المتصفح مش سامح بالحفظ على الجهاز ده (تصفح خاص؟). افتح الصفحة في نافذة عادية."; return; }
-  err.hidden = true;
-  $("keyInput").value = "";
+  if(!KEY_RE.test(v)){ err.hidden = false; err.textContent = "الشكل مش صح: المفروض يبدأ بـ qlk_ وبعده حروف وأرقام."; return; }
+  if(!writeKey(v)){ err.hidden = false; err.textContent = "المتصفح مش سامح بالحفظ على الجهاز ده."; return; }
+  err.hidden = true; $("keyInput").value = "";
   KEY = v; client = null; model = null; expected = [];
   log("key: saved on this device (" + maskKey(v) + ")");
   renderKeyUi();
@@ -485,9 +710,8 @@ $("keyClearBtn").onclick = async () => {
   log("key: cleared from this device");
   renderKeyUi();
 };
-
-$("micBtn").onclick = () => start("mic");
-$("clipBtn").onclick = () => start("clip");
+$("micBtn").onclick = () => { stopRequested = false; start("mic"); };
+$("clipBtn").onclick = () => { stopRequested = false; start("clip"); };
 $("stopBtn").onclick = () => stop();
 $("resetBtn").onclick = () => { if(running){ stop(); } resetRun(); setState("جاهز"); };
 
@@ -507,6 +731,39 @@ if(typeof window.QuranLab === "undefined" || !window.QuranLab.TajweedClient){
   log("loader: ok");
 }
 renderKeyUi();
+
+/* ---------- self test hook: runs the page's own judge on published engine vectors ---------- */
+window.__judgeSelfTest = function(fixture){
+  const cal = JSON.parse(fixture.calibration);
+  const out = [];
+  for(const c of fixture.cases){
+    const b64 = (s) => {
+      const bin = atob(s);
+      const u8 = new Uint8Array(bin.length);
+      for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const f32 = new Float32Array(u8.buffer, 0, u8.length / 4);
+      return new Float64Array(f32);
+    };
+    const A = b64(c.headA), Braw = b64(c.headB);
+    const headB = prepInter1(Braw, c.frames, 38);
+    const res = judgeTake({P: c.P, words: c.W, headA: A, headB, frames: c.frames, classes: 38,
+      cal, context: c.context, preset: "strict", showStatuses: ["validated", "experimental", "unverified"]});
+    const flags = res.sites.filter(s => s.flagged.length).map(s => [s.i, s.flagged.slice().sort()]);
+    let maxErr = 0;
+    for(const exp of c.sites){
+      const g = res.sites.find(s => s.i === exp.i);
+      if(!g) continue;
+      for(const [cls, ev] of Object.entries(exp.classes)){
+        const mine = g.best[cls];
+        if(!mine) continue;
+        const clip = v => Math.max(-30, Math.min(30, v));
+        maxErr = Math.max(maxErr, Math.abs(clip(mine.llrA) - ev.llr_log_probs), Math.abs(clip(mine.llrB) - ev.llr_inter1), Math.abs(mine.fused - ev.fused));
+      }
+    }
+    out.push({clip: c.clip, kind: c.kind, flags, expectedFlags: c.expectedFlags, maxErr});
+  }
+  return out;
+};
 </script>
 </body>
 </html>
