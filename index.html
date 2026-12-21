@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-cnuucAZr2zQ2eGulr77y57RLTpmi+i5XoUqY811UKOE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-J+/uKNfiLJwol46TSxeEUeACiU6KiSY2+uu6aDJmGjg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1047,7 +1047,7 @@ const state={
   // caches & runtime
   pageCache:{}, fontPromises:{}, tafsirCache:{}, surahAudioMeta:{}, offlineMeta:[],
   tmScopeSel:"time", tmMinSel:15, tmRepSel:1, activeTimer:null, timerInterval:null, fadeTimer:null,
-  pagesCancel:false, fullRecCancel:false, fullConfirmTimer:null,
+  pagesCancel:false, fullRecCancel:false, fullConfirmTimer:null, fullMeasureCancel:false, fullMeasureTok:0,
   hifzWords:[], hifzIdx:0, hifzAllShown:false, tasmee3:false, 
   asstLog:[], recCat:"all", tafsirCtx:{vk:"1:1",text:""}
 };
@@ -3079,11 +3079,13 @@ function clearFullConfirm(){
 async function measureFullQuranSize(rec){
   const code=await resolveMp3qCode(rec); if(!code) return null;
   const status=$("fullRecStatus"), btn=$("btnDlFullRec"); if(btn) btn.disabled=true;
+  const myTok=state.fullMeasureTok=(state.fullMeasureTok||0)+1;
   const have=new Set(state.offlineMeta.filter(x=>x.recId===rec.id).map(x=>x.surah));
   const queue=[]; for(let s=1;s<=114;s++) if(!have.has(s)) queue.push(s);
   let total=0, unknown=0, done=0, qi=0;
   await Promise.all(Array.from({length:10},async()=>{
     while(qi<queue.length){
+      if(state.fullMeasureTok!==myTok) return;
       const s=queue[qi++];
       try{
         const lite=$("offQuality")&&$("offQuality").value==="lite";
@@ -3108,6 +3110,7 @@ async function measureFullQuranSize(rec){
       done++; if(done%3===0||done===queue.length) status.textContent=`قياس الحجم… ${toAr(done)} / ${toAr(queue.length)}`;
     }
   }));
+  if(state.fullMeasureTok!==myTok) return null;
   if(btn) btn.disabled=false;
   return {bytes:total, unknown, missing:queue.length};
 }
@@ -3118,6 +3121,7 @@ async function startFullQuranFlow(){
   toast("بقياس حجم الـ١١٤ سورة…");
   clearFullConfirm();
   const est=await measureFullQuranSize(rec);
+  if(est===null&&state.fullMeasureCancel){ state.fullMeasureCancel=false; $("fullRecStatus").textContent=""; if(btn) btn.textContent="\u2913 \u062a\u062d\u0645\u064a\u0644 \u0661\u0661\u0664 \u0633\u0648\u0631\u0629"; return; }
   if(!est){ $("fullRecStatus").textContent="مش قادر أقيس الحجم — جرّب تاني"; if(btn) btn.textContent="⤓ تحميل ١١٤ سورة"; return; }
   const known=est.bytes, perSurah=known>0?known/Math.max(1,est.missing):0;
   const approx=Math.round(known+(est.unknown*perSurah));
@@ -3459,7 +3463,7 @@ document.addEventListener("click", async e=>{
     case "dl-cur-surah": downloadSurahOffline(parseVK(state.curVK)[0],false); break;
     case "dl-pick-surah": downloadSurahOffline(+$("offSurahPick").value,false); break;
     case "dl-full-quran": startFullQuranFlow(); break;
-    case "cancel-full": state.fullRecCancel=true; clearFullConfirm(); break;
+    case "cancel-full": state.fullRecCancel=true; state.fullMeasureCancel=true; state.fullMeasureTok=(state.fullMeasureTok||0)+1; clearFullConfirm(); break;
     case "cycle-speed": { const sp=[0.75,1,1.25,1.5,2]; state.speed=sp[(sp.indexOf(state.speed)+1)%sp.length]; audioEl.playbackRate=state.speed; save(); updateAudioButtons(); break; }
     case "toggle-repeat": state.repeatOne=!state.repeatOne; updateAudioButtons(); toast(state.repeatOne?"تكرار الآية":"إلغاء التكرار"); break;
     case "toggle-auto": state.autoPage=!state.autoPage; updateAudioButtons(); toast(state.autoPage?"تقليب تلقائي":"تقليب يدوي"); break;
@@ -4212,6 +4216,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v30 -->
+<!-- samee3 build v31 -->
 </body>
 </html>
