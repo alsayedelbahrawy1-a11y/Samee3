@@ -1067,6 +1067,7 @@ const AR_NOT="[^"+AR_RANGE+"A-Za-z0-9_]";
 const AR_NEXT="(?!"+"["+AR_RANGE+"A-Za-z0-9_]"+")";
 function arRe(pat){ return new RegExp("(^|"+AR_NOT+")(?:"+pat+")"+AR_NEXT,"g"); }
 function arTest(str,pat){ return new RegExp("(^|"+AR_NOT+")(?:"+pat+")"+AR_NEXT).test(str); }
+function arFind(str,pat){ return str.match(new RegExp("(^|"+AR_NOT+")(?:"+pat+")"+AR_NEXT)); }
 function fixQuranSttSpelling(s){
   return normAr(s)
     .replace(arRe("يايها"),"$1يا ايها")
@@ -1886,7 +1887,7 @@ async function runLocalSmartCommand(clean){
   const sortedSurahs = [...SURAHS].sort((a,b)=>b[1].length-a[1].length);
 
   if(hasWordSurah){
-    const afterSurah = core.match(arRe("(?:سوره|سورة)\\s+([^\\d]+)"));
+    const afterSurah = arFind(core,"(?:سوره|سورة)\\s+([^\\d]+)");
     const seg = afterSurah ? afterSurah[2] : core;
     for(const s of sortedSurahs){
       const sn=normAr(s[1]);
