@@ -2544,23 +2544,25 @@ function t3OnEvent(ev){
     t3RenderMistakes();
   }
 }
-function t3RunStrict(){
+async function t3RunStrict(){
   const mod=T3.mod, sess=T3.session;
-  if(!mod||!sess||!T3.refReady){ return; }
+  if(!mod||!sess||!T3.refReady){ return null; }
   $("t3Strict").innerHTML=`<div style="font-size:.88rem;color:var(--muted)">بيفحص الحروف…</div>`;
-  setTimeout(()=>{
+  await new Promise(r=>setTimeout(r,30));
+  {
     let res=null;
     try{ res=mod.strictCheck(sess.evidence?sess.evidence():[],T3.words,T3.thr); }
-    catch(e){ $("t3Strict").innerHTML=`<div style="font-size:.88rem;color:var(--muted)">الفحص مش متاح: ${t3Err(e)}</div>`; return; }
+    catch(e){ $("t3Strict").innerHTML=`<div style="font-size:.88rem;color:var(--muted)">الفحص مش متاح: ${t3Err(e)}</div>`; return null; }
     T3.lastStrict=res;
-    if(!T3.words.length){ $("t3Strict").innerHTML=`<div style="font-size:.88rem;color:var(--muted)">مفيش نص للمقارنة.</div>`; return; }
-    if(!res.flagged.length){ $("t3Strict").innerHTML=`<div class="t3-ok" style="font-size:.9rem">مطابق: مفيش فرق في الحروف</div>`; return; }
+    if(!T3.words.length){ $("t3Strict").innerHTML=`<div style="font-size:.88rem;color:var(--muted)">مفيش نص للمقارنة.</div>`; return res; }
+    if(!res.flagged.length){ $("t3Strict").innerHTML=`<div class="t3-ok" style="font-size:.9rem">مطابق: مفيش فرق في الحروف</div>`; return res; }
     $("t3Strict").innerHTML=res.flagged.map(f=>`<div class="t3-row"><span class="t3-bad">«${f.word.text}»</span><span class="t3-loc">${toAr(f.word.a)}:${toAr(f.word.w)} · ${toAr(f.edits)} حروف مختلفة</span></div>`).join("");
     res.flagged.forEach(f=>{
       const i=T3.map.get(`${f.word.s}:${f.word.a}:${f.word.w}`);
       if(i!==undefined){ const el=t3WordEl(i); if(el){ el.style.outline="2px solid var(--danger)"; el.style.borderRadius="6px"; } }
     });
-  },40);
+    return res;
+  }
 }
 function t3UiRunning(on){
   T3.running=on;
@@ -2600,6 +2602,7 @@ async function t3Start(){
   T3.busy=true; $("t3Start").disabled=true;
   try{
     await t3EnsureRef();
+    t3RenderPassage();
     t3ResetResults();
     t3Status("بنجهّز الموديل… أول مرة بينزل، وبعدها بيتخزن على جهازك.",0);
     const info=await T3.mod.init(T3.tier,p=>{
@@ -2643,9 +2646,10 @@ function t3Kill(){
 }
 async function t3RunAudio(o){
   await t3Load(); t3FillSurahs();
-  $("t3Surah").value=String(o.surah||1); $("t3From").value=String(o.from||1); $("t3To").value=String(o.to||1);
   openSheet("tasmee3");
+  $("t3Surah").value=String(o.surah||1); $("t3From").value=String(o.from||1); $("t3To").value=String(o.to||1);
   await t3EnsureRef();
+  t3RenderPassage();
   t3ResetResults();
   t3Status("بنجهّز الموديل…",0);
   const info=await T3.mod.init(o.tier||T3.tier,p=>{ const stage=p.stage==="model"?"الموديل":p.stage==="warmup"?"التجهيز":"النص"; t3Status(`بننزّل ${stage}… ${toAr(Math.round(p.fraction*100))}٪`,p.stage==="warmup"?1:p.fraction); });
@@ -2664,7 +2668,7 @@ async function t3RunAudio(o){
   if(o.pcm) await T3.mod.feed(sess,o.pcm);
   await sess.end();
   t3RenderMistakes();
-  t3RunStrict();
+  await t3RunStrict();
   t3Status("خلصنا",null);
   return { seconds:+total.toFixed(2), model:`${info.tier} / ${info.backend}`, state:t3State() };
 }
