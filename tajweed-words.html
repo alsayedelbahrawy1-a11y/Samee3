@@ -46,7 +46,8 @@
   .errline{color:var(--bad);font-size:.8rem;margin-top:6px}
 
   /* the mushaf page */
-  .mushaf{background:#fffdf6;border:1px solid #e6e0cf;border-radius:14px;padding:16px 14px}
+  .mushaf{background:#fffdf6;border:1px solid #e6e0cf;border-radius:14px;padding:16px 14px;position:relative}
+  .ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#a9a596;font-size:.86rem;pointer-events:none}
   .mtext{font-family:"Amiri Quran","Traditional Arabic","Scheherazade New",serif;font-size:clamp(1.4rem,5.7vw,1.95rem);line-height:2.2;text-align:justify;direction:rtl}
   .ayline{display:block;margin:0 0 8px}
   .ayline:last-child{margin-bottom:0}
@@ -92,7 +93,7 @@
 
   <div class="card" style="padding:10px">
     <div class="muted" style="margin:0 0 8px">الكلمات مخفية بالعمد. اضغط ابدأ واقرا: كل كلمة تظهر لما تخلص نطقها.</div>
-    <div class="mushaf" id="mushaf"></div>
+    <div class="mushaf" id="mushaf"><div class="ghost" id="ghost">الصفحة مخفية — اضغط ابدأ واقرا</div></div>
     <div class="muted" style="margin-top:8px" id="refLine">—</div>
   </div>
 
@@ -184,6 +185,11 @@ const byAyahWord = {};      // "ayah:wordInAyah" -> global word idx
 function renderMushaf(){
   const host = $("mushaf");
   host.innerHTML = "";
+  const ghost = document.createElement("div");
+  ghost.className = "ghost";
+  ghost.id = "ghost";
+  ghost.textContent = "الصفحة مخفية — اضغط ابدأ واقرا";
+  host.appendChild(ghost);
   const wrap = document.createElement("div");
   wrap.className = "mtext";
   let gi = 0;
@@ -282,6 +288,8 @@ function resetRun(){
   $("sMaxGap").textContent = "—"; $("sDrops").textContent = "0"; $("statDrops").className = "stat";
   $("pMin").textContent = "—"; $("pMax").textContent = "—"; $("proofLast").textContent = "—";
   $("proofRows").innerHTML = "";
+  const g = $("ghost");
+  if(g) g.hidden = false;
 }
 
 function revealUpTo(){
@@ -301,6 +309,8 @@ function revealUpTo(){
     renderProof();
   }
   $("sWords").textContent = String(revealedCount);
+  const g = $("ghost");
+  if(g) g.hidden = revealedCount > 0;
 }
 
 function renderProof(){
