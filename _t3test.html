@@ -2587,7 +2587,11 @@ function t3OnPosition(ev){
   if(now-T3.followT>900){ T3.followT=now; t3Follow(T3.lastVK); }
   if(idx>=T3.words.length-1 && !T3.atEnd){
     T3.atEnd=true; toast("وصلت آخر الصفحة — اقفل المايك لما تخلص");
-    T3.endFrame=Math.max(1,Math.round((ev.timeMs||0)/40));
+    try{
+      let mx=0; const evs=(T3.session&&T3.session.evidence)?(T3.session.evidence()||[]):[];
+      for(const e of evs) for(const ph of (e.phonemes||[])) if(ph.end>mx) mx=ph.end;
+      T3.endFrame=mx||0;
+    }catch(e){ T3.endFrame=0; }
   }
 }
 function t3OnChecker(ev){
