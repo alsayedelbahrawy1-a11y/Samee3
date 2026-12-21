@@ -124,6 +124,7 @@
     <div class="stat"><b id="sRate">—</b><span>chunk / ثانية</span></div>
     <div class="stat"><b id="sChunks">0</b><span>عدد الـ chunks</span></div>
     <div class="stat" id="statDrops"><b id="sDrops">0</b><span>فجوات كبيرة (صوت ضايع)</span></div>
+    <div class="stat"><b id="sTakes">0</b><span>مرات الفحص</span></div>
   </div>
 
   <div class="card" style="margin-top:10px">
@@ -163,7 +164,9 @@ function log(m){
   logEl.textContent += `[${t}] ${m}\n`;
   logEl.scrollTop = logEl.scrollHeight;
 }
-function setState(s){ $("stateLine").textContent = "الحالة: " + s; }
+function setState(s){ const e = $("stateLine"); if(e) e.textContent = "الحالة: " + s; }
+function setTxt(id, v){ const e = $(id); if(e) e.textContent = v; }
+function setCls(id, v){ const e = $(id); if(e) e.className = v; }
 const AR = "٠١٢٣٤٥٦٧٨٩";
 const arNum = (n) => String(n).replace(/[0-9]/g, d => AR[+d]);
 
@@ -387,12 +390,12 @@ function resetRun(){
   ptr = 0; processed = 0; revealedCount = 0; wrongCount = 0;
   chunkCount = 0; lastAt = 0; offsetMs = null; takeStartPtr = 0; takeIndex = 0;
   lastTok = {}; delays = []; drops = 0; maxGap = 0;
-  $("sDelay").textContent = "—"; $("sRate").textContent = "—"; $("sDrops").textContent = "0";
-  $("statDrops").className = "stat";
+  setTxt("sDelay", "—"); setTxt("sRate", "—"); setTxt("sDrops", "0");
+  setCls("statDrops", "stat");
   for(const w of wordInfo){ w.revealed = false; w.bad = false; w.el.classList.remove("on"); w.el.classList.remove("bad"); }
-  $("sWords").textContent = "0"; $("sChunks").textContent = "0"; $("sWrong").textContent = "0"; $("sTakes").textContent = "0";
-  $("statWrong").className = "stat";
-  $("flagRows").innerHTML = "";
+  setTxt("sWords", "0"); setTxt("sChunks", "0"); setTxt("sWrong", "0"); setTxt("sTakes", "0");
+  setCls("statWrong", "stat");
+  const fr = $("flagRows"); if(fr) fr.innerHTML = "";
   const g = $("blankhint");
   if(g) g.hidden = false;
 }
@@ -615,10 +618,10 @@ async function judgeTakeSpan(heads, from, to){
     addFlagRow(info, site);
   }
   wrongCount += marked;
-  $("sWrong").textContent = String(wrongCount);
-  $("statWrong").className = "stat" + (wrongCount ? " bad" : "");
+  setTxt("sWrong", String(wrongCount));
+  setCls("statWrong", "stat" + (wrongCount ? " bad" : ""));
   takeIndex++;
-  $("sTakes").textContent = String(takeIndex);
+  setTxt("sTakes", String(takeIndex));
   log(`judge: ctx ${ctxName} units ${s}..${e} frames ${frames} sites ${res.sites.length} marked ${marked} in ${ms}ms (preset ${preset})`);
 }
 
@@ -639,9 +642,9 @@ function addFlagRow(word, site){
 async function start(kind, cont){
   if(running) return;
   running = true;
-  if(!cont) resetRun();
-  $("micBtn").disabled = true; $("clipBtn").disabled = true; $("stopBtn").disabled = false;
   try{
+    if(!cont) resetRun();
+    $("micBtn").disabled = true; $("clipBtn").disabled = true; $("stopBtn").disabled = false;
     const m = await ensureModel();
     await buildReference();
     setState(kind === "mic" ? "اتكلم عادي… الكلمات هتظهر مع صوتك" : "بنشغّل مقطع الموديل…");
