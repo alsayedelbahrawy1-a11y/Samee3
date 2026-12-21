@@ -52,6 +52,10 @@
   .muted{color:var(--muted);font-size:.8rem}
   .pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-inline-start:6px}
   .pill.off{background:#eee;color:var(--muted)}
+  [hidden]{display:none !important}
+  input[type=password],input[type=text]{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;direction:ltr;text-align:left}
+  .keymask{direction:ltr;font-size:.9rem;flex:1 1 auto;padding:9px 10px}
+  .errline{color:var(--bad);font-size:.8rem;margin-top:6px}
 </style>
 <!-- The hosted loader puts QuranLab.* on the page; the model, the key and the files stay in Quran Lab's frame. -->
 <script src="https://web.quranlab.ai/4/loader.js" crossorigin="anonymous"></script>
@@ -64,9 +68,32 @@
   <div id="keyBanner" class="banner bad">
     <span id="keyTitle">المفتاح مش متسجّل</span>
     <small id="keyNote">
-      افتح الملف وحطّ مفتاح الويب (<code>qlk_v1_...</code>) في الثابت <code>QURANLAB_KEY</code> في أول السكربت.
-      المفتاح بيطلع من sdk.quranlab.ai بعد ما تسجّل بحساب Hugging Face. من غير مفتاح مفيش أي حاجة هتشتغل.
+      مفيش مفتاح محفوظ على الجهاز ده. حطّه في الخانة اللي تحت واحفظه، وبعدها الأزرار هتشتغل.
     </small>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">مفتاح Quran Lab</h2>
+
+    <div id="keySaved" hidden>
+      <div class="row" style="align-items:center">
+        <code id="keyMasked" class="keymask">—</code>
+        <button id="keyClearBtn" class="ghost" style="flex:0 0 auto">امسح المفتاح</button>
+      </div>
+      <div class="muted" style="margin-top:6px">محفوظ على الجهاز ده بس، والصفحة بتفتكره بعد أي تحديث.</div>
+    </div>
+
+    <div id="keyForm">
+      <input id="keyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="qlk_v1_...">
+      <div class="row" style="margin-top:8px">
+        <button id="keySaveBtn">حفظ المفتاح</button>
+      </div>
+      <div id="keyErr" class="errline" hidden></div>
+      <div class="muted" style="margin-top:6px">
+        المفتاح بيتحفظ في المتصفح على الجهاز ده بس — مش في الصفحة ومش في الريبو، ومش بيتبعت لحد.
+        المفتاح بيطلع من sdk.quranlab.ai بعد ما تسجّل بحساب Hugging Face.
+      </div>
+    </div>
   </div>
 
   <div id="sdkBanner" class="banner warn" hidden></div>
@@ -106,11 +133,13 @@
 
 <script>
 /* ============================================================================
-   المفتاح هنا — حطّه بين العلامتين وبس. لا تعدّل أي حاجة تانية.
-   Paste your Quran Lab web key (starts with qlk_v1_) between the quotes below.
+   المفتاح مش في الملف ده بالعمد: الصفحة على GitHub Pages عامة، فأي مفتاح مكتوب
+   هنا يبقى مقروء لأي حد ويظهر في الريبو. المفتاح بيتحفظ على الجهاز بس عن طريق
+   الخانة اللي فوق (localStorage)، ويتشال بزرار "امسح المفتاح".
    ============================================================================ */
-const QURANLAB_KEY = "";   /* <<<<<< حط المفتاح هنا */
-/* ============================================================================ */
+const KEY_STORE = "samee3_quranlab_key";
+const KEY_RE = /^qlk_[A-Za-z0-9_\-]{6,}$/;
+let KEY = "";
 
 const $ = (id) => document.getElementById(id);
 const logEl = $("log");
@@ -121,14 +150,27 @@ function log(msg){
 }
 function setState(s){ $("stateLine").textContent = "الحالة: " + s; }
 
-const KEY_OK = typeof QURANLAB_KEY === "string" && /^qlk_[A-Za-z0-9_\-]{6,}/.test(QURANLAB_KEY.trim());
-if(KEY_OK){
-  $("keyBanner").className = "banner ok";
-  $("keyTitle").textContent = "المفتاح متسجّل";
-  $("keyNote").textContent = "تمام — اضغط ابدأ المايك واسمح للميكروفون.";
-  setState("جاهز");
-}else{
-  setState("مستني المفتاح");
+function readKey(){
+  try{ const v = localStorage.getItem(KEY_STORE); return (v && KEY_RE.test(v.trim())) ? v.trim() : ""; }
+  catch(e){ log("localStorage: read blocked (" + (e && e.name) + ")"); return ""; }
+}
+function writeKey(v){ try{ localStorage.setItem(KEY_STORE, v); return true; }catch(e){ log("localStorage: write blocked (" + (e && e.name) + ")"); return false; } }
+function dropKey(){ try{ localStorage.removeItem(KEY_STORE); }catch(e){} }
+function maskKey(k){ return "•".repeat(Math.max(6, k.length - 4)) + k.slice(-4); }
+
+function renderKeyUi(){
+  const has = !!KEY;
+  $("keyBanner").className = "banner " + (has ? "ok" : "bad");
+  $("keyTitle").textContent = has ? "المفتاح متسجّل" : "المفتاح مش متسجّل";
+  $("keyNote").textContent = has
+    ? "تمام — اضغط ابدأ المايك واسمح للميكروفون. المفتاح محفوظ على الجهاز ده."
+    : "مفيش مفتاح محفوظ على الجهاز ده. حطّه في الخانة اللي تحت واحفظه، وبعدها الأزرار هتشتغل.";
+  $("keySaved").hidden = !has;
+  $("keyForm").hidden = has;
+  if(has) $("keyMasked").textContent = maskKey(KEY);
+  const ready = has && !!(window.QuranLab && window.QuranLab.TajweedClient);
+  if(!running){ $("micBtn").disabled = !ready; $("clipBtn").disabled = !ready; }
+  if(!running) setState(has ? "جاهز" : "مستني المفتاح");
 }
 
 if(typeof window.QuranLab === "undefined" || !window.QuranLab.TajweedClient){
@@ -142,10 +184,9 @@ if(typeof window.QuranLab === "undefined" || !window.QuranLab.TajweedClient){
   log("loader: ok");
 }
 
-if(KEY_OK && window.QuranLab && window.QuranLab.TajweedClient){
-  $("micBtn").disabled = false;
-  $("clipBtn").disabled = false;
-}
+/* تشغيل المفتاح المحفوظ (لو موجود) */
+KEY = readKey();
+if(KEY) log("key: loaded from this device (" + maskKey(KEY) + ")");
 
 /* ---------- الحالة ---------- */
 let client = null, model = null, session = null;
@@ -164,7 +205,8 @@ function resetMetrics(){
 async function ensureClient(){
   if(client) return client;
   setState("بنسجّل المفتاح…");
-  client = await window.QuranLab.TajweedClient.create({ key: QURANLAB_KEY.trim(), appVersion: "0.1.0" });
+  if(!KEY) throw Object.assign(new Error("مفيش مفتاح محفوظ."), { code: "no_key", fix: "حط المفتاح في الخانة اللي فوق واضغط حفظ." });
+  client = await window.QuranLab.TajweedClient.create({ key: KEY, appVersion: "0.1.0" });
   log("client: created");
   return client;
 }
@@ -278,7 +320,7 @@ function showError(err){
 function finishUi(){
   running = false;
   $("stopBtn").disabled = true;
-  if(KEY_OK && window.QuranLab && window.QuranLab.TajweedClient){ $("micBtn").disabled = false; $("clipBtn").disabled = false; }
+  if(KEY && window.QuranLab && window.QuranLab.TajweedClient){ $("micBtn").disabled = false; $("clipBtn").disabled = false; }
 }
 
 async function stop(){
@@ -289,6 +331,29 @@ async function stop(){
   finishUi();
   setState("وقف");
 }
+
+$("keySaveBtn").onclick = () => {
+  const v = ($("keyInput").value || "").trim();
+  const err = $("keyErr");
+  if(!v){ err.hidden = false; err.textContent = "الخانة فاضية."; return; }
+  if(!KEY_RE.test(v)){ err.hidden = false; err.textContent = "الشكل مش صح: المفروض يبدأ بـ qlk_ وبعده حروف وأرقام. اتأكد إنك نسخت المفتاح كله."; return; }
+  if(!writeKey(v)){ err.hidden = false; err.textContent = "المتصفح مش سامح بالحفظ على الجهاز ده (تصفح خاص؟). افتح الصفحة في نافذة عادية وجرّب تاني."; return; }
+  err.hidden = true;
+  $("keyInput").value = "";
+  KEY = v; client = null; model = null;
+  log("key: saved on this device (" + maskKey(v) + ")");
+  renderKeyUi();
+};
+
+$("keyClearBtn").onclick = async () => {
+  if(running){ await stop(); }
+  dropKey(); KEY = ""; client = null; model = null;
+  $("sdkBanner").hidden = true;
+  log("key: cleared from this device");
+  renderKeyUi();
+};
+
+renderKeyUi();
 
 $("micBtn").onclick = () => start("mic");
 $("clipBtn").onclick = () => start("clip");
