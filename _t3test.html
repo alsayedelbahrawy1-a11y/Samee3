@@ -240,6 +240,9 @@ body.mode-tasmee3 .float-status{display:none}
 .t3bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 11px;box-shadow:var(--shadow-lg)}
 body.mode-tasmee3 .t3bar{display:flex}
 .t3-stop{width:34px;height:34px;border-radius:50%;background:#d94a3d;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.t3-stop.is-start{background:var(--primary);color:#fff}
+.t3-exit{width:28px;height:28px;border-radius:50%;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2)}
+.t3-exit:hover{color:var(--danger)}
 .t3-timer{font-size:.9rem;font-weight:700;color:var(--muted);min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
 .t3-chip{font-size:.85rem;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:5px 11px}
 .t3-chip.bad{color:var(--danger);background:var(--danger-soft)}
@@ -752,6 +755,9 @@ body.mode-tasmee3 .t3bar{display:flex}
   </button>
   <span class="t3-timer" id="t3Timer">٠:٠٠</span>
   <button type="button" class="t3-chip" id="t3Chip" title="النتيجة"><span id="t3ChipN">٠</span> ملاحظة</button>
+  <button type="button" class="t3-exit" id="t3Exit" title="إغلاق التسميع" aria-label="إغلاق التسميع">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+  </button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2561,9 +2567,13 @@ function t3UpdateChip(){
   chip.classList.toggle("bad",n>0);
   chip.title=n?"افتح النتيجة":"مفيش ملاحظات";
 }
+const T3_ICO_STOP='<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
+const T3_ICO_MIC='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>';
 function t3UiRunning(on){
   T3.running=on;
   clearInterval(T3.tick);
+  const b=$("t3Stop");
+  if(b){ b.innerHTML=on?T3_ICO_STOP:T3_ICO_MIC; b.classList.toggle("is-start",!on); b.title=on?"وقّف التسميع":"ابدأ التسميع"; b.setAttribute("aria-label",b.title); }
   if(on){
     T3.t0=Date.now();
     $("t3Timer").textContent="٠:٠٠";
@@ -2579,6 +2589,12 @@ function t3EnterPage(){
   closeSheet("sheet-tasmee3");
 }
 function t3ExitPage(){
+  clearInterval(T3.tick);
+  if(T3.mic){ try{ T3.mic.stop(); }catch(e){} T3.mic=null; }
+  if(T3.session){ try{ T3.session.dispose(); }catch(e){} T3.session=null; }
+  T3.running=false;
+  $("t3Timer").textContent="٠:٠٠";
+  $("t3ChipN").textContent="٠"; $("t3Chip").classList.remove("bad");
   state.tasmee3=false;
   document.body.classList.remove("mode-tasmee3");
   document.querySelectorAll("#spreadWrap .qw").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra","t3w"));
@@ -2735,7 +2751,8 @@ async function t3RunAudio(o){
 
 /* ---------- الأزرار ---------- */
 $("t3Start").addEventListener("click",()=>t3Begin());
-$("t3Stop").addEventListener("click",()=>t3Stop());
+$("t3Stop").addEventListener("click",()=>{ if(T3.running) t3Stop(); else t3Begin(); });
+$("t3Exit").addEventListener("click",()=>t3ExitPage());
 $("t3Chip").addEventListener("click",()=>t3OpenRes());
 $("t3Surah").addEventListener("change",()=>t3SyncRange(true));
 ["t3From","t3To"].forEach(id=>$(id).addEventListener("change",()=>t3SyncRange(false)));
@@ -2752,7 +2769,7 @@ document.addEventListener("click",e=>{
   if(!e.target.closest("#sheet-tasmee3")) return;
   if(e.target.classList.contains("sheet-bg")||e.target.closest("[data-close]")){ if(T3.running) t3Stop(); }
 },true);
-window.__samee3Tasmee3={ open:()=>openSheet("tasmee3"), runAudio:t3RunAudio, state:t3State, stop:t3Stop,
+window.__samee3Tasmee3={ open:()=>openSheet("tasmee3"), runAudio:t3RunAudio, state:t3State, stop:t3Stop, begin:t3Begin,
   exit:t3ExitPage, module:()=>({loaded:!!T3.mod,ref:T3.refReady,ready:T3.ready,tier:T3.tier,thr:T3.thr}) };
 
 /* INIT */
