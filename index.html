@@ -235,7 +235,7 @@ html[data-theme="light"] .qline.line-surah{border-color:var(--primary);color:var
 .qw.t3-cur{background:var(--ayah-play);box-shadow:0 0 0 1.6px var(--primary) inset;border-radius:5px}
 .qw.t3-wrong{color:var(--danger);background:var(--danger-soft);text-decoration:underline wavy var(--danger);border-radius:5px}
 .qw.t3-extra{color:var(--danger);background:var(--danger-soft);text-decoration:underline dotted var(--danger);border-radius:5px}
-.qw.t3-hint{color:var(--gold);background:var(--gold-soft);border-radius:5px}
+.qw.t3-hinted{color:var(--gold);background:var(--gold-soft);border-radius:5px}
 body.mode-tasmee3 .qw.t3w.masked{color:transparent !important;background-image:linear-gradient(to bottom,transparent 22%,var(--mask) 22%,var(--mask) 78%,transparent 78%);background-size:calc(100% - 2px) 100%;background-position:center;background-repeat:no-repeat;border-radius:6px}
 body.mode-tasmee3 .bottom-bar{display:none}
 body.mode-tasmee3 .mushaf-stage{padding-bottom:56px}
@@ -2572,7 +2572,7 @@ function t3OnEvent(ev){
 }
 /* ---------- توقيت الإظهار والتلميح ---------- */
 /* قاعدة صارمة: الكلمة ما تظهرش غير بعد ما تنتهي وتتأكد. مفيش إظهار متقدّم ومفيش كلمة اتشافت تختفي. */
-const T3_REVEAL_MS=700;
+const T3_REVEAL_MS=250;
 function t3Later(fn){ const id=setTimeout(fn,T3_REVEAL_MS); T3.timers.push(id); return id; }
 function t3Box(){
   const i=(T3.shownTo===null||T3.shownTo===undefined)?-1:T3.shownTo+1;
@@ -2582,12 +2582,23 @@ function t3Land(i){
   const k=t3KeyOf(T3.words[i]);
   if(T3.wdSet.has(k)) return;                     /* المحرّك رجع في الكلمة قبل ما تظهر */
   const m=T3.marks.get(k);
-  if(m!=="t3-wrong"&&m!=="t3-extra"&&m!=="t3-heard"&&m!=="t3-hint"){
+  if(m!=="t3-wrong"&&m!=="t3-extra"&&m!=="t3-heard"&&m!=="t3-hinted"){
     if(m!=="t3-pending"&&m!=="t3-cur") return;
     T3.marks.set(k,"t3-heard");
   }
   T3.shownTo=Math.max(T3.shownTo===null?-1:T3.shownTo,i);
   t3Box(); t3Paint();
+}
+/* الإظهار الفوري: الكلمة تظهر أول ما المحرّك يثبتها، مش بعد اللي بعدها */
+function t3RevealNow(a,b){
+  const last=Math.min(T3.words.length-1,b);
+  for(let i=Math.max(0,a);i<=last;i++){
+    const k=t3KeyOf(T3.words[i]);
+    if(T3.wdSet.has(k)) continue;
+    const m0=T3.marks.get(k);
+    if(m0==="t3-mask"||m0==="t3-cur"||m0==="t3-pending") T3.marks.set(k,"t3-heard");
+  }
+  T3.shownTo=Math.max(T3.shownTo===null?-1:T3.shownTo,last);
 }
 function t3RevealLater(a,b){
   for(let i=Math.max(0,a);i<=Math.min(T3.words.length-1,b);i++){
@@ -2610,7 +2621,7 @@ function t3Hint(){
   const i=(T3.shownTo===null||T3.shownTo===undefined)?0:T3.shownTo+1;
   if(i<0||i>=T3.words.length) return;
   const k=t3KeyOf(T3.words[i]);
-  T3.marks.set(k,"t3-hint");
+  T3.marks.set(k,"t3-hinted");
   T3.hinted.push(i);
   T3.shownTo=i;
   t3Box(); t3Paint();
@@ -2663,9 +2674,9 @@ function t3OnPosition(ev){
     return;
   }
   T3.lastJumpKey=null;
-  /* بنكشف لحد الكلمة اللي قبل اللي المحرّك بيقولها: اللي بيقولها لسه بتتقال */
-  const lim=Math.min(idx-1,T3.words.length-1);
-  if(lim>=0) t3RevealLater((T3.shownTo===null?-1:T3.shownTo)+1,lim);
+  /* بنكشف لحد الكلمة اللي المحرّك بيقولها دلوقتي — تظهر أول ما تتأكد */
+  const lim=Math.min(idx,T3.words.length-1);
+  if(lim>=0) t3RevealNow((T3.shownTo===null?-1:T3.shownTo)+1,lim);
   if(T3.wdSet.has(key)) T3.wdSet.delete(key);
   T3.posIdx=Math.max(T3.posIdx,idx);
   T3.cursor=Math.max(T3.cursor,idx+1);
@@ -2933,11 +2944,27 @@ async function t3Stop(){
   else { T3.aborted=true; try{ await Promise.race([sess.end(),to(4000)]); }catch(e){} }
   await t3Finish();
 }
+function t3ApplyStrict(){
+  const res=T3.lastStrict;
+  if(!res||!res.flagged||!res.flagged.length) return 0;
+  let n=0;
+  res.flagged.forEach(f=>{
+    const w=f.word, key=w.s+":"+w.a+":"+w.w, i=t3Idx(key);
+    if(i<0) return;
+    const id="strict:"+key;
+    T3.mistakes.set(id,{id,errorClass:"letter_diff",location:{surah:w.s,ayah:w.a,word:w.w},edits:f.edits});
+    const m=T3.marks.get(key);
+    if(m!=="t3-wrong"&&m!=="t3-extra"){ T3.marks.set(key,"t3-wrong"); n++; }
+  });
+  if(n) t3Paint();
+  return n;
+}
 async function t3Finish(){
   t3Flush();
   t3UiRunning(false);
   t3UpdateChip();
   await t3RunStrict();
+  t3ApplyStrict();
   t3RenderRes();
   t3UpdateChip();
   t3OpenRes();
