@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-laRVbnfLrQiWey+B5bs8MCp86OYeshtUP4i5iyNc2Mk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-9in2IKGtco03SmKQg3LLpV2CaeXYvceG2iTnd/Qj+ls='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -3971,20 +3971,6 @@ function t3OnChecker(ev){
     return;
   }
   if(st!=="confirmed"&&!ev.due) return;
-  /* البسملة بين السور: لو المحرّك شاف كلام زيادة أو مقطع متخطّى عند أول كلمة في سورة،
-     دي بسملة بداية سورة — تتسجّل مرة واحدة، ومش غلطة، والترتيب بيكمّل من أول السورة.
-     أي غلطة حقيقية بعدها بتظهر عادي لأن الكلمات اللي بعدها بتتقارن بالنص الصح. */
-  if(ev.location&&(ev.errorClass==="added_word"||ev.errorClass==="skipped_passage")&&t3AtSurahStart(ev.location.surah,ev.location.ayah)){
-    const key="basmalah:"+ev.location.surah;
-    if(!T3.basSeen) T3.basSeen=new Set();
-    if(!T3.basSeen.has(key)){
-      T3.basSeen.add(key);
-      t3PushLog({t:"boundary",cls:"basmalah_optional",loc:ev.location.surah+":1",ms:Date.now()});
-    }
-    const w=T3.words.findIndex(x=>x.s===ev.location.surah&&x.a===ev.location.ayah);
-    if(w>=0) T3.cursor=w;
-    return;
-  }
   if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage") return;  /* مفيش توقّف على التخطّي */
   if(!ev.location||!t3InRange(ev.location.surah,ev.location.ayah)) return;
   /* الغلطة على كلام قُرأ قبل كده بمسافة؟ ده تكرار، مش غلط */
@@ -4403,6 +4389,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v45 -->
+<!-- samee3 build v46 -->
 </body>
 </html>
