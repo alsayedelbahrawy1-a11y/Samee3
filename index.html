@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-iMEZhmre1JIeoNsnLqrvaa7QqpSoQ0vugrQ2MBF+SEM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-pRG1YCq3jVlkcJlZflgeEa7jMFsiqisZwrb482F/KD4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -2719,6 +2719,16 @@ async function runVoiceCommand(text){
   const isTimer=/(مؤقت|نام بعد|اقفل بعد|وقف بعد)\s*\d{1,3}/.test(nb0);
   const isFamous=(typeof FAMOUS_AYAHS!=="undefined")&&FAMOUS_AYAHS.some(fa=>(fa.keys||[]).some(k=>nb0.includes(normAr(k))));
   const longPhrase=nb0.split(" ").filter(Boolean).length>=8 && !/(بصوت|الشيخ|القارئ|للشيخ)/.test(nb0);
+  /* جملة بتبدأ ببداية آية معروفة = بحث بالكلمات على طول، مش سورة ومش قارئ.
+     «عايز أسمع يا أيها الناس اتقوا ربكم» كانت بتروح لسورة الناس. */
+  const VM_VERSE_MARK=/(^|\s)(يا\s*(ايها|أيها)|قل\s*(اعوذ|أعوذ|هو)|اذا\s*(جاء|وقعت)|قالوا|ان\s*الله|إن\s*الله|واتقوا|واعتصموا|ربنا|سبحان)(\s|$)/;
+  if(VM_VERSE_MARK.test(nb0)&&nb0.split(" ").filter(Boolean).length>=4&&!/(^|\s)(سوره|صوره)(\s|$)/.test(nb0)){
+    const phrase=text.replace(/^(عايز اسمع|نفسي اسمع|عايز أسمع|شغل|شغلي|اسمع|سمع|اقرا|اقرالي|هات|هاتلي|وريني)\s+/,"").trim();
+    logAsst(text,`بدوّر على «${esc(phrase)}»…`);
+    try{ await searchQuranPhrase(phrase,null); }catch(e){}
+    vmNote("phrase",vmNow()-t0,text,{ok:true,action:"phrase"});
+    return;
+  }
   if(isRange||isTimer||isFamous||longPhrase){
     await runLocalSmartCommand(text);
     vmNote("legacy",vmNow()-t0,text,{ok:true,action:isRange?"range":isTimer?"timer":isFamous?"famous":"phrase"});
@@ -4262,6 +4272,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v34 -->
+<!-- samee3 build v35 -->
 </body>
 </html>
