@@ -608,10 +608,10 @@ function addFlagRow(word, site){
 }
 
 /* ---------- تشغيل ---------- */
-async function start(kind){
+async function start(kind, cont){
   if(running) return;
   running = true;
-  resetRun();
+  if(!cont) resetRun();
   $("micBtn").disabled = true; $("clipBtn").disabled = true; $("stopBtn").disabled = false;
   try{
     const m = await ensureModel();
@@ -654,7 +654,12 @@ async function start(kind){
       judgeBusy = false;
     }
     finishUi();
-    setState("خلص المقطع — اضغط ابدأ تاني");
+    if(kind === "mic" && !stopRequested){
+      setState("كمّل… بنسمع تاني");
+      setTimeout(() => { if(!stopRequested && !running) start("mic", true); }, 500);
+    }else{
+      setState("خلص المقطع — اضغط ابدأ تاني");
+    }
   }catch(err){
     showError(err);
     finishUi();
