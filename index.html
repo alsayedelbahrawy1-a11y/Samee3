@@ -2505,7 +2505,7 @@ function t3MaskAll(){
   window.__t3Range=T3.range?{s:T3.range.s,a1:T3.range.a1,a2:T3.range.a2}:null;
   T3.marks=new Map();
   T3.words.forEach(w=>T3.marks.set(t3KeyOf(w),"t3-mask"));
-  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null;
+  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null; T3.cursor=null; T3.jumps=0;
   T3.lastState="";
 }
 function t3Paint(){
@@ -2530,13 +2530,13 @@ function t3Reveal(a,b){
 }
 function t3SetCur(key){
   if(T3.curKey===key) return;
-  if(T3.curKey){ const old=T3.marks.get(T3.curKey); if(old==="t3-cur") T3.marks.set(T3.curKey,"t3-heard"); }
+  if(T3.curKey){ const old=T3.marks.get(T3.curKey); if(old==="t3-cur") T3.marks.set(T3.curKey,"t3-mask"); }
   T3.curKey=key;
   if(key&&T3.marks.get(key)!=="t3-wrong"&&T3.marks.get(key)!=="t3-extra") T3.marks.set(key,"t3-cur");
 }
 function t3WordsRead(){
   let n=0;
-  T3.words.forEach(w=>{ const m=T3.marks.get(t3KeyOf(w)); if(m==="t3-heard"||m==="t3-cur"||m==="t3-wrong"||m==="t3-extra") n++; });
+  T3.words.forEach(w=>{ const m=T3.marks.get(t3KeyOf(w)); if(m==="t3-heard"||m==="t3-wrong"||m==="t3-extra") n++; });
   return n;
 }
 
@@ -2578,9 +2578,13 @@ function t3OnPosition(ev){
     T3.startMs=ev.timeMs||0;
     toast(`بدأنا من آية ${toAr(c.span.start.ayah)} — اتأكدنا بعد ${toAr(Math.max(1,idx-sIdx+1))} كلمة`);
   }
-  t3Reveal(sIdx,idx);
-  T3.posIdx=idx;
-  t3SetCur(key);
+  /* قراءة بالترتيب: المكان بيتحرك كلمة ورا كلمة بس. أي قفزة لموضع تاني في الصفحة بتتجاهل. */
+  if(T3.cursor===null) T3.cursor=Math.max(sIdx,idx-1);
+  if(idx>T3.cursor+2){ T3.jumps=(T3.jumps||0)+1; return; }
+  t3Reveal(Math.min(sIdx,idx),idx);
+  T3.posIdx=Math.max(T3.posIdx,idx);
+  T3.cursor=Math.max(T3.cursor,idx+1);
+  t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):key);
   t3Paint();
   T3.lastVK=`${c.word.surah}:${c.word.ayah}`;
   const now=Date.now();
@@ -2607,13 +2611,20 @@ function t3OnChecker(ev){
   }
   if(st!=="confirmed"&&!ev.due) return;
   if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage") return;  /* مفيش توقّف على التخطّي */
-  if(idx<0||!t3InRange(ev.location.surah,ev.location.ayah)) return;
-  T3.mistakes.set(ev.id,ev);
-  if(key){
-    T3.marks.set(key,ev.errorClass==="added_word"?"t3-extra":"t3-wrong");
-    t3Reveal(idx,idx);
-    T3.marks.set(key,ev.errorClass==="added_word"?"t3-extra":"t3-wrong");
-  }
+  if(!ev.location||!t3InRange(ev.location.surah,ev.location.ayah)) return;
+  /* الغلط بيتحسب على المكان اللي إحنا واقفين فيه، مش على مكان تاني المحرّك دَوّر عليه */
+  let tgt=idx;
+  if(T3.cursor!==null && (tgt<0 || tgt>T3.cursor+2 || tgt<T3.cursor-1)) tgt=T3.cursor;
+  if(tgt<0||tgt>=T3.words.length) return;
+  const tw=T3.words[tgt];
+  const k2=t3KeyOf(tw);
+  const cls=ev.errorClass==="added_word"?"t3-extra":"t3-wrong";
+  T3.mistakes.set(ev.id,Object.assign({},ev,{location:{surah:tw.s,ayah:tw.a,word:tw.w}}));
+  t3Reveal(tgt,tgt);
+  T3.marks.set(k2,cls);
+  T3.posIdx=Math.max(T3.posIdx,tgt);
+  if(T3.cursor===null||tgt>=T3.cursor) T3.cursor=tgt+1;
+  t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):k2);
   t3Paint(); t3UpdateChip(); t3RenderRes();
 }
 async function t3Follow(vk){
@@ -2759,7 +2770,7 @@ async function t3Begin(opts){
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
-    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0;
+    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0;
     t3MaskAll();
     t3EnterPage();
     renderPages(0);
@@ -2843,7 +2854,7 @@ function t3State(){
     summary:$("t3ResCounts")?$("t3ResCounts").textContent.replace(/\s+/g," ").trim():"",
     strictText:$("t3Strict")?$("t3Strict").textContent.trim():"",
     resOpen:$("sheet-t3res")?$("sheet-t3res").classList.contains("open"):false,
-    endFrame:T3.endFrame||0, startMs:T3.startMs||0, log:T3.log.slice(-60)
+    endFrame:T3.endFrame||0, startMs:T3.startMs||0, cursor:T3.cursor, jumps:T3.jumps||0, log:T3.log.slice(-60)
   };
 }
 async function t3RunAudio(o){
