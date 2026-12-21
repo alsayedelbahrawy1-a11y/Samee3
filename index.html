@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-n0nce-Sam33-22' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#fffdf7">
@@ -758,7 +759,7 @@ body.mode-tasmee3 .t3bar{display:flex}
 <div class="toast" id="toast"></div>
 <audio id="audioEl" preload="auto" playsinline webkit-playsinline></audio>
 
-<script>
+<script nonce="n0nce-Sam33-22">
 (function(){
 "use strict";
 
@@ -1061,7 +1062,9 @@ function updateAIBadge(){
   b.textContent = state.aiProxy ? "Cloudflare AI مفعّل ✓" : (state.aiKey ? "Gemini مفعّل ✓" : "بحث قرآني ذكي");
   b.classList.toggle("live", active);
   $("topAsstBtn").classList.toggle("ai-active", active);
-  $("aiKeyIn").value = state.aiKey;
+  /* المفتاح ما بيتكتبش في الصفحة أبدًا — بنقول بس إن فيه مفتاح محفوظ */
+  $("aiKeyIn").value = "";
+  $("aiKeyIn").placeholder = state.aiKey ? "•••••• محفوظ — اكتب مفتاح جديد لو عايز تغيّره" : "AIza...";
   $("aiProxyIn").value = state.aiProxy;
   const sel=$("aiModelSel");
   if(!Array.from(sel.options).some(o=>o.value===state.aiModel)){ state.aiModel = state.aiProxy ? AI_DEFAULT_MODEL : "gemini-3.8-flash"; save(); }
@@ -1672,7 +1675,7 @@ function renderAsstLog(){
     const mp=(m.matches&&m.matches.length>1)
       ?`<div class="match-pills">${m.matches.slice(0,6).map(mt=>`<button type="button" class="pill" data-play-vk="${mt.surah.number}:${mt.numberInSurah}">${getSurah(mt.surah.number)[1]}: ${toAr(mt.numberInSurah)}</button>`).join("")}</div>`:"";
     const tag=m.isAI?`<span class="ai-tag">AI</span>`:"";
-    return `<div class="asst-msg user">${m.u}</div><div class="asst-msg bot">${tag}${m.b}${mp}</div>`;
+    return `<div class="asst-msg user">${esc(m.u)}</div><div class="asst-msg bot">${tag}${esc(m.b)}${mp}</div>`;
   }).join("");
 }
 
@@ -2323,7 +2326,7 @@ function renderOfflineSheet(){
   $("offTotalSize").textContent=fmtMB(state.offlineMeta.reduce((a,x)=>a+(x.size||0),0));
   const grp={}; state.offlineMeta.forEach(x=>{ if(!grp[x.recId]) grp[x.recId]={recId:x.recId,recName:x.recName,recStyle:x.recStyle,items:[],size:0}; grp[x.recId].items.push(x); grp[x.recId].size+=x.size||0; });
   const ga=Object.values(grp);
-  $("offlineSavedList").innerHTML=ga.length?ga.map(g=>`<div class="menu-row" style="background:var(--gold-soft);border-color:var(--gold)"><div><strong>${g.recName} · ${g.recStyle}</strong><small>${toAr(g.items.length)} سورة · ${fmtMB(g.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn primary" data-play-off="${g.recId}:${g.items[0].surah}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-rec-off="${g.recId}">حذف الكل</button></div></div>`+g.items.slice(0,12).sort((a,b)=>a.surah-b.surah).map(it=>`<div class="menu-row"><div><strong>سورة ${getSurah(it.surah)[1]}</strong><small>${fmtMB(it.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn" data-play-off="${it.recId}:${it.surah}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-off="${it.key}">حذف</button></div></div>`).join("")).join(""):`<div class="loading-box" style="padding:18px">لا توجد تسجيلات محمّلة</div>`;
+  $("offlineSavedList").innerHTML=ga.length?ga.map(g=>`<div class="menu-row" style="background:var(--gold-soft);border-color:var(--gold)"><div><strong>${esc(g.recName)} · ${esc(g.recStyle)}</strong><small>${toAr(g.items.length)} سورة · ${fmtMB(g.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn primary" data-play-off="${g.recId}:${g.items[0].surah}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-rec-off="${g.recId}">حذف الكل</button></div></div>`+g.items.slice(0,12).sort((a,b)=>a.surah-b.surah).map(it=>`<div class="menu-row"><div><strong>سورة ${getSurah(it.surah)[1]}</strong><small>${fmtMB(it.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn" data-play-off="${it.recId}:${it.surah}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-off="${it.key}">حذف</button></div></div>`).join("")).join(""):`<div class="loading-box" style="padding:18px">لا توجد تسجيلات محمّلة</div>`;
 }
 
 /* =============== PAGE RENDERING & MODES =============== */
@@ -2462,7 +2465,7 @@ async function renderReciters(){
     if(!["all","egypt","world","ورش"].includes(state.recCat)&&r.style!==state.recCat) return false;
     return !q||normAr(r.name).includes(q)||normAr(r.shortName).includes(q)||normAr(r.c).includes(q)||normAr(r.style).includes(q);
   });
-  box.innerHTML=list.length?list.map(r=>`<button type="button" class="pick-item ${r.id===state.reciterId?"active":""}" data-pick-rec="${r.id}"><div><strong>${r.name} <span class="${r.egypt?"eg-badge":"ctry-badge"}">${r.c}</span></strong><span>${(r.style==="ورش"||r.style==="قالون")?`رواية ${r.style} عن نافع`:`حفص · ${r.style}`}</span></div><span class="pill ${r.id===state.reciterId?"active":""}">${r.id===state.reciterId?"✓":"اختيار"}</span></button>`).join(""):`<div class="loading-box" style="padding:14px"><button type="button" class="tiny-btn primary" data-rcat="live">ابحث في ٢٤٦+ قارئًا</button></div>`;
+  box.innerHTML=list.length?list.map(r=>`<button type="button" class="pick-item ${r.id===state.reciterId?"active":""}" data-pick-rec="${esc(r.id)}"><div><strong>${esc(r.name)} <span class="${r.egypt?"eg-badge":"ctry-badge"}">${esc(r.c)}</span></strong><span>${(r.style==="ورش"||r.style==="قالون")?`رواية ${esc(r.style)} عن نافع`:`حفص · ${esc(r.style)}`}</span></div><span class="pill ${r.id===state.reciterId?"active":""}">${r.id===state.reciterId?"✓":"اختيار"}</span></button>`).join(""):`<div class="loading-box" style="padding:14px"><button type="button" class="tiny-btn primary" data-rcat="live">ابحث في ٢٤٦+ قارئًا</button></div>`;
 }
 async function fetchTafsir(s,bId){
   const k=`${s}_${bId}`; if(state.tafsirCache[k]) return state.tafsirCache[k];
@@ -2485,7 +2488,7 @@ function switchOffTab(t){ document.querySelectorAll("[data-otab]").forEach(p=>p.
 function renderSurahs(){ const q=normAr($("surahSearch").value), c=surahByPage(state.page)[0]; $("surahList").innerHTML=SURAHS.filter(s=>!q||normAr(s[1]).includes(q)||String(s[0])===q).map(s=>`<button type="button" class="pick-item ${c===s[0]?"active":""}" data-go-p="${s[4]}"><div><strong>${toAr(s[0])}. ${s[1]}</strong><span>${s[3]==="M"?"مكية":"مدنية"} · ${toAr(s[2])}</span></div><span>${toAr(s[4])}</span></button>`).join(""); }
 function renderJuzs(){ const c=juzByPage(state.page); $("juzList").innerHTML=JUZ_PAGES.map((p,i)=>`<button type="button" class="pick-item ${c===i+1?"active":""}" data-go-p="${p}"><div><strong>الجزء ${toAr(i+1)}</strong><span>${surahByPage(p)[1]}</span></div><span>${toAr(p)}</span></button>`).join(""); }
 function renderHizbs(){ const c=hizbByPage(state.page); $("hizbList").innerHTML=HIZB_PAGES.map((p,i)=>`<button type="button" class="pick-item ${c===i+1?"active":""}" data-go-p="${p}"><div><strong>الحزب ${toAr(i+1)}</strong><span>الجزء ${toAr(Math.floor(i/2)+1)} · ${surahByPage(p)[1]}</span></div><span>${toAr(p)}</span></button>`).join(""); }
-function renderBms(){ $("bmSheetList").innerHTML=state.bookmarks.length?`<div class="menu-list">${state.bookmarks.map((b,i)=>`<div class="menu-row"><button type="button" style="text-align:right;flex:1" data-go-p="${b.page}"><strong>${b.label}</strong><small>ص ${toAr(b.page)}</small></button><button type="button" class="tiny-btn danger" data-del-bm="${i}">حذف</button></div>`).join("")}</div>`:`<div class="loading-box" style="padding:18px">لا توجد علامات</div>`; }
+function renderBms(){ $("bmSheetList").innerHTML=state.bookmarks.length?`<div class="menu-list">${state.bookmarks.map((b,i)=>`<div class="menu-row"><button type="button" style="text-align:right;flex:1" data-go-p="${Number(b.page)}"><strong>${esc(b.label)}</strong><small>ص ${toAr(b.page)}</small></button><button type="button" class="tiny-btn danger" data-del-bm="${i}">حذف</button></div>`).join("")}</div>`:`<div class="loading-box" style="padding:18px">لا توجد علامات</div>`; }
 async function openTafsir(vk){ const [s,a]=parseVK(vk); state.tafsirCtx={vk,text:getAyahTextFromCache(vk)}; $("tafsirTitle").textContent=`تفسير ${getSurah(s)[1]}: ${toAr(a)}`; $("tafsirBookSel").value=state.tafsirBook; openSheet("tafsir"); await loadTafsirBody(); }
 async function loadTafsirBody(){ const [s,a]=parseVK(state.tafsirCtx.vk); $("tafsirAyahText").textContent=state.tafsirCtx.text||`${getSurah(s)[1]}: ${toAr(a)}`; $("tafsirBody").textContent="جارٍ التحميل…"; try{ const m=await fetchTafsir(s,state.tafsirBook); $("tafsirBody").textContent=m[a]||"غير متوفر."; }catch(e){ $("tafsirBody").textContent="تعذّر التحميل — جرّب الميسر."; } }
 function khSanitize(list){
@@ -2497,7 +2500,9 @@ function khSanitize(list){
     items:k.items.filter(it=>it&&typeof it==="object").map(it=>({day:Number(it.day)||0,date:String(it.date||""),fromP:Number(it.fromP)||1,toP:Number(it.toP)||1,done:!!it.done}))
   }));
 }
-function khEsc(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+/* escaping at the HTML boundary: any external or model-derived text goes through this */
+function esc(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function khEsc(v){ return esc(v); }
 function khTodayISO(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function khFind(id){ return (state.khatmahs||[]).find(k=>k.id===id)||null; }
 function khActive(){ return khFind(state.khatmahId)||(state.khatmahs||[])[0]||null; }
@@ -2534,7 +2539,7 @@ function renderKhatmah(){
   box.querySelectorAll("[data-kh-scroll]").forEach(el=>{ const v=scrolls[el.dataset.khScroll]; if(v) el.scrollTop=v; });
 }
 
-function renderMemPlan(){ const box=$("mpOut"); if(!state.memPlan){ box.innerHTML=""; return; } const m=state.memPlan, pct=Math.round((m.items.filter(x=>x.done).length/m.items.length)*100); box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><strong>${m.title} (${toAr(pct)}٪)</strong><button type="button" class="tiny-btn danger" data-act="del-mp">حذف</button></div><div class="progress-bar"><div style="width:${pct}%"></div></div><div style="max-height:220px;overflow-y:auto">${m.items.map((it,i)=>`<div class="check-item ${it.done?"done":""}"><label><input type="checkbox" data-mp-i="${i}" ${it.done?"checked":""}> يوم ${toAr(it.day)} — ص ${toAr(it.fromP)}–${toAr(it.toP)}</label><button type="button" class="tiny-btn" data-go-p="${it.fromP}">حفظ</button></div>`).join("")}</div>`; }
+function renderMemPlan(){ const box=$("mpOut"); if(!state.memPlan){ box.innerHTML=""; return; } const m=state.memPlan, pct=Math.round((m.items.filter(x=>x.done).length/m.items.length)*100); box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(m.title)} (${toAr(pct)}٪)</strong><button type="button" class="tiny-btn danger" data-act="del-mp">حذف</button></div><div class="progress-bar"><div style="width:${pct}%"></div></div><div style="max-height:220px;overflow-y:auto">${m.items.map((it,i)=>`<div class="check-item ${it.done?"done":""}"><label><input type="checkbox" data-mp-i="${i}" ${it.done?"checked":""}> يوم ${toAr(it.day)} — ص ${toAr(it.fromP)}–${toAr(it.toP)}</label><button type="button" class="tiny-btn" data-go-p="${it.fromP}">حفظ</button></div>`).join("")}</div>`; }
 function applyTheme(t){ state.theme=t; save(); document.documentElement.setAttribute("data-theme",t); document.querySelectorAll("[data-theme-pick]").forEach(p=>p.classList.toggle("active",p.dataset.themePick===t)); const mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute("content",t==="dark"?"#050504":t==="sepia"?"#f4ebd4":"#fffdf7"); }
 function toggleBookmarkPage(p){
   const i=state.bookmarks.findIndex(b=>b.page===p&&b.label.startsWith("صفحة "));
@@ -2590,7 +2595,12 @@ document.addEventListener("click", async e=>{
     case "toggle-ai-cfg": $("aiCfgBox").classList.toggle("hidden"); break;
     case "open-ai-settings": openSheet("assistant"); $("aiCfgBox").classList.remove("hidden"); break;
     case "save-ai-cfg":
-      state.aiKey=$("aiKeyIn").value.trim(); state.aiProxy=$("aiProxyIn").value.trim().replace(/\/+$/,""); state.aiModel=$("aiModelSel").value;
+      { const typed=$("aiKeyIn").value.trim();
+        state.aiProxy=$("aiProxyIn").value.trim().replace(/\/+$/,"");
+        /* مع الـWorker المفتاح مش محتاج يفضل على الجهاز خالص */
+        state.aiKey = state.aiProxy ? "" : (typed || state.aiKey || "");
+        $("aiKeyIn").value=""; }
+      state.aiModel=$("aiModelSel").value;
       if(state.aiProxy&&!/^@cf\//.test(state.aiModel)) state.aiModel=AI_DEFAULT_MODEL;
       if(!state.aiProxy&&state.aiKey&&/^@cf\//.test(state.aiModel)) state.aiModel="gemini-3.8-flash";
       save(); updateAIBadge(); $("aiCfgBox").classList.add("hidden");
@@ -3082,7 +3092,7 @@ function t3RenderRes(){
     const l=m.location||{};
     const k=m.location?t3KeyRef(m.location):null, i=k?t3Idx(k):-1;
     const wt=(i>=0&&T3.words[i]&&T3.words[i].text)?T3.words[i].text:(m.expected||"");
-    return `<div class="t3-row"><span class="t3-bad">«${wt}»</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)} · كلمة ${toAr(l.word)}</span></div>`;
+    return `<div class="t3-row"><span class="t3-bad">«${esc(wt)}»</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)} · كلمة ${toAr(l.word)}</span></div>`;
   }).join(""):`<div class="t3-empty">مفيش أخطاء كلمات.</div>`;
   const cnt=$("t3ResCounts");
   if(cnt){
@@ -3133,7 +3143,7 @@ async function t3RunStrict(){
   T3.lastStrict=res;
   if($("t3StrictThr")) $("t3StrictThr").textContent="الحد: "+toAr(T3.thr)+" حرف";
   if(!res.flagged.length){ $("t3Strict").innerHTML=`<div class="t3-ok">مطابق: مفيش فرق في الحروف</div>`; return res; }
-  $("t3Strict").innerHTML=res.flagged.map(f=>`<div class="t3-row"><span class="t3-bad">«${f.word.text}»</span><span class="t3-loc">${toAr(f.word.a)}:${toAr(f.word.w)} · ${toAr(f.edits)} حروف مختلفة</span></div>`).join("");
+  $("t3Strict").innerHTML=res.flagged.map(f=>`<div class="t3-row"><span class="t3-bad">«${esc(f.word.text)}»</span><span class="t3-loc">${toAr(f.word.a)}:${toAr(f.word.w)} · ${toAr(f.edits)} حروف مختلفة</span></div>`).join("");
   return res;
 }
 function t3OpenRes(){
@@ -3310,7 +3320,7 @@ $("curatedCountLbl").textContent=toAr(RECITERS.length);
 const sOpts=SURAHS.map(s=>`<option value="${s[0]}">${toAr(s[0])}. ${s[1]}</option>`).join("");
 ["mpSurah","offSurahPick","tmFromS","tmToS"].forEach(id=>{ $(id).innerHTML=sOpts; });
 $("offSurahPick").value=18;
-$("tafsirBookSel").innerHTML=TAFSIR_BOOKS.map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
+$("tafsirBookSel").innerHTML=TAFSIR_BOOKS.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
 $("khStart").value=new Date().toISOString().slice(0,10);
 initMediaSessionHandlers();
 refreshOfflineMeta().then(updateAudioButtons);
