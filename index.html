@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-/bbwVERklgWBnRhzPRhAM/X829hsxZnO/4N9oEQfiqw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-laRVbnfLrQiWey+B5bs8MCp86OYeshtUP4i5iyNc2Mk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1062,7 +1062,7 @@ const state={
 };
 
 function save(){
-  store.set(LS_KEY, JSON.stringify({
+  const _saved=store.set(LS_KEY, JSON.stringify({
     mode:state.mode, page:state.page, theme:state.theme, spreadPref:state.spreadPref,
     flipAnim:state.flipAnim, flipSound:state.flipSound, speed:state.speed,
     reciterId:state.reciterId, customReciters:state.customReciters.slice(-20),
@@ -1071,6 +1071,8 @@ function save(){
     pagesAutoOptIn:state.pagesAutoOptIn===true, pagesOfflineDismissed:state.pagesOfflineDismissed===true,
     aiKey:state.aiKey, aiProxy:state.aiProxy, aiModel:state.aiModel
   }));
+  /* store.set بيرجّع false لما التخزين يرفض (مساحة ممتلئة أو وضع خاص) */
+  if(_saved===false&&!state._saveWarned){ state._saveWarned=true; try{ toast("مش قادر أحفظ الإعدادات — مساحة التخزين ممتلئة"); }catch(e){} }
 }
 
 function updateAIBadge(){
@@ -1347,7 +1349,13 @@ async function downloadAll604Pages(){
     await Promise.all(Array.from({length:6},async()=>{ while(fi<fList.length&&!state.pagesCancel){ const fn=fList[fi++], file=fn==="QCF4_QBSML"?`${fn}.woff2`:`${fn}_W.woff2`; try{ const r=await fetch(`${QCF_FONTS_CDN}/${file}`); if(r.ok){ const buf=await r.arrayBuffer(); await idbPut(ST_FONTS,{name:fn,buf,size:buf.byteLength}); fd++; bar(`الخطوط: ${toAr(fd)} / ${toAr(needF.size)}`,70+Math.round((fd/Math.max(1,needF.size))*30)); } }catch(e){} } }));
   }
   $("btnCancelPages").classList.add("hidden"); $("btnDlAllPages").disabled=false; await updatePagesOfflineStats();
-  toast(state.pagesCancel?"تم الإيقاف المؤقت":"✓ تم تحميل المصحف كاملًا بدون نت!");
+  try{
+    const [pc2,fc2]=await Promise.all([idbCount(ST_PAGES),idbCount(ST_FONTS)]);
+    const done=pc2>=604&&fc2>=48;
+    if(state.pagesCancel) toast("تم الإيقاف المؤقت");
+    else if(done) toast("✓ تم تحميل المصحف كاملًا بدون نت!");
+    else toast(`اتحمّل ${toAr(pc2)} صفحة و${toAr(fc2)} خط — ناقص، جرّب تاني`);
+  }catch(e){ toast(state.pagesCancel?"تم الإيقاف المؤقت":"خلص التحميل"); }
 }
 
 /* =============== AUDIO ENGINE =============== */
@@ -3086,7 +3094,7 @@ async function startVoiceRecorder(btnEl,hintEl,base){
   /* يوقف لوحده بعد ~1.1 ثانية سكوت بعد الكلام، وبحد أقصى 15 ثانية */
   try{
     /* المايك يدوي بالكامل: مفيش اكتشاف صمت ولا إيقاف تلقائي.
-       اللي بيوقف التسجيل: ضغطة تانية من المستخدم، أو سقف أمان ١٢٠ ثانية
+       اللي بيوقف التسجيل: ضغطة تانية من المستخدم، أو سقف أمان ٢٥ ثانية (VM_REC_MAX_MS)
        (بيعالج اللي اتسجل مش بيرميه). */
     /* مفيش AudioContext هنا عن قصد: الرسم الصوتي الزيادة ده كان بيزعّج توجيه الصوت على iOS */
 
@@ -3294,9 +3302,9 @@ function buildLinesHTML(data){
       if(w.type==="bismillah") return `<span class="qb" style="font-family:'${f}',var(--font-quran)">${esc(w.char)}</span>`;
       if(w.type==="end") return `<span class="qe" data-vk="${esc(w.verse_key)}" data-end-vk="${esc(w.verse_key)}" style="font-family:'${f}',var(--font-quran)">${esc(w.char)}</span>`;
       if(w.type==="word"){
-        const escW=String(w.text||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;");
-        if(isHifz||state.tasmee3){ const wi=state.hifzWords.length, wt=w.text||""; state.hifzWords.push({vk:w.verse_key,norm:normAr(wt),skel:qSkel(wt),st:state.tasmee3?"vis":(state.hifzAllShown?"peek":"masked")}); const _vk=String(w.verse_key||""), _sa=_vk.split(":"), _s=+_sa[0], _a=+_sa[1], _R=window.__t3Range; const _m=(state.tasmee3&&_R&&_s===_R.s&&_a>=_R.a1&&_a<=_R.a2)?" masked":""; return `<span class="${state.tasmee3?"qw t3w"+_m:(state.hifzAllShown?"qw peek":"qw masked")}" data-vk="${w.verse_key}" data-wi="${wi}" data-w="${escW}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`; }
-        return `<span class="qw" data-vk="${w.verse_key}" data-w="${escW}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
+        const escW=esc(String(w.text||""));
+        if(isHifz||state.tasmee3){ const wi=state.hifzWords.length, wt=w.text||""; state.hifzWords.push({vk:w.verse_key,norm:normAr(wt),skel:qSkel(wt),st:state.tasmee3?"vis":(state.hifzAllShown?"peek":"masked")}); const _vk=String(w.verse_key||""), _sa=_vk.split(":"), _s=+_sa[0], _a=+_sa[1], _R=window.__t3Range; const _m=(state.tasmee3&&_R&&_s===_R.s&&_a>=_R.a1&&_a<=_R.a2)?" masked":""; return `<span class="${state.tasmee3?"qw t3w"+_m:(state.hifzAllShown?"qw peek":"qw masked")}" data-vk="${esc(String(w.verse_key||""))}" data-wi="${wi}" data-w="${escW}" style="font-family:'${f}',var(--font-quran)">${esc(String(w.char||""))}</span>`; }
+        return `<span class="qw" data-vk="${esc(String(w.verse_key||""))}" data-w="${escW}" style="font-family:'${f}',var(--font-quran)">${esc(String(w.char||""))}</span>`;
       }
       return `<span class="qq" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
     }).join("")}</div>`;
@@ -3694,6 +3702,12 @@ function t3KeyRef(r){ return `${r.surah}:${r.ayah}:${r.word}`; }
 function t3Idx(key){ const i=T3.widx.get(key); return i===undefined?-1:i; }
 /* النطاق بقى كل مقاطع الشاشة: صفحة ٦٠٤ فيها تلات سور، وكلهم لازم يتحسبوا.
    لو المستخدم اختار نطاق، المقاطع نفسها بتبقى مقصوصة عليه في t3PagePassage. */
+/* أول كلمة في سورة ظاهرة على الشاشة؟ */
+function t3AtSurahStart(su,ay){
+  if(!T3.segments) return false;
+  for(const sg of T3.segments){ if(sg.surah===su&&ay===sg.fromAyah) return true; }
+  return false;
+}
 function t3InRange(s,a){
   if(T3.segments&&T3.segments.length){
     for(const sg of T3.segments){ if(sg.surah===s&&a>=sg.fromAyah&&a<=sg.toAyah) return true; }
@@ -3957,6 +3971,20 @@ function t3OnChecker(ev){
     return;
   }
   if(st!=="confirmed"&&!ev.due) return;
+  /* البسملة بين السور: لو المحرّك شاف كلام زيادة أو مقطع متخطّى عند أول كلمة في سورة،
+     دي بسملة بداية سورة — تتسجّل مرة واحدة، ومش غلطة، والترتيب بيكمّل من أول السورة.
+     أي غلطة حقيقية بعدها بتظهر عادي لأن الكلمات اللي بعدها بتتقارن بالنص الصح. */
+  if(ev.location&&(ev.errorClass==="added_word"||ev.errorClass==="skipped_passage")&&t3AtSurahStart(ev.location.surah,ev.location.ayah)){
+    const key="basmalah:"+ev.location.surah;
+    if(!T3.basSeen) T3.basSeen=new Set();
+    if(!T3.basSeen.has(key)){
+      T3.basSeen.add(key);
+      t3PushLog({t:"boundary",cls:"basmalah_optional",loc:ev.location.surah+":1",ms:Date.now()});
+    }
+    const w=T3.words.findIndex(x=>x.s===ev.location.surah&&x.a===ev.location.ayah);
+    if(w>=0) T3.cursor=w;
+    return;
+  }
   if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage") return;  /* مفيش توقّف على التخطّي */
   if(!ev.location||!t3InRange(ev.location.surah,ev.location.ayah)) return;
   /* الغلطة على كلام قُرأ قبل كده بمسافة؟ ده تكرار، مش غلط */
@@ -4159,6 +4187,21 @@ async function t3Begin(opts){
       catch(e){ t3PushLog({t:"passage",cls:"segment_failed",loc:`${sg.surah}:${sg.fromAyah}-${sg.toAyah}`,ms:Date.now()}); }
     });
     if(!T3.words.length) T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
+    /* صفحة بتقطع آية في نصّها: expectedWords بيرجّع الآية كاملة، فبنسيب بس الكلمات
+       المطبوعة على الصفحة دي. من غير كده كلمات الصفحة اللي جنبها بتتحسب وتزحزح العدّاد. */
+    try{
+      const shown=new Map();
+      t3VisibleWords().forEach(w=>{ const k=w.s+":"+w.a; shown.set(k,(shown.get(k)||0)+1); });
+      const used=new Map();
+      T3.words=T3.words.filter(w=>{
+        const k=w.s+":"+w.a, cap=shown.get(k)||0;
+        if(!cap) return false;
+        const u=used.get(k)||0;
+        if(u>=cap) return false;
+        used.set(k,u+1);
+        return true;
+      });
+    }catch(e){}
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
     T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set();
     t3MaskAll();
@@ -4360,6 +4403,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v44 -->
+<!-- samee3 build v45 -->
 </body>
 </html>
