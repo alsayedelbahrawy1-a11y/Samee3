@@ -235,6 +235,7 @@ html[data-theme="light"] .qline.line-surah{border-color:var(--primary);color:var
 .qw.t3-cur{background:var(--ayah-play);box-shadow:0 0 0 1.6px var(--primary) inset;border-radius:5px}
 .qw.t3-wrong{color:var(--danger);background:var(--danger-soft);text-decoration:underline wavy var(--danger);border-radius:5px}
 .qw.t3-extra{color:var(--danger);background:var(--danger-soft);text-decoration:underline dotted var(--danger);border-radius:5px}
+.qw.t3-hint{color:var(--gold);background:var(--gold-soft);border-radius:5px}
 body.mode-tasmee3 .qw.t3w.masked{color:transparent !important;background-image:linear-gradient(to bottom,transparent 22%,var(--mask) 22%,var(--mask) 78%,transparent 78%);background-size:calc(100% - 2px) 100%;background-position:center;background-repeat:no-repeat;border-radius:6px}
 body.mode-tasmee3 .bottom-bar{display:none}
 body.mode-tasmee3 .mushaf-stage{padding-bottom:56px}
@@ -246,6 +247,8 @@ body.mode-tasmee3 .t3bar{display:flex}
 .t3-exit{width:28px;height:28px;border-radius:50%;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2)}
 .t3-exit:hover{color:var(--danger)}
 .t3-timer{font-size:.9rem;font-weight:700;color:var(--muted);min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+.t3-hint{width:30px;height:30px;border-radius:50%;color:var(--primary);background:var(--primary-soft);display:inline-flex;align-items:center;justify-content:center}
+.t3-hint:active{transform:scale(.94)}
 .t3-chip{font-size:.85rem;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:5px 11px}
 .t3-chip.bad{color:var(--danger);background:var(--danger-soft)}
 .t3-note{position:fixed;left:10px;right:10px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:61;display:none;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:.82rem;font-weight:700;color:var(--muted);text-align:center;box-shadow:var(--shadow-lg)}
@@ -743,6 +746,9 @@ body.mode-tasmee3 .t3bar{display:flex}
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>
   </button>
   <span class="t3-timer" id="t3Timer">٠:٠٠</span>
+  <button type="button" class="t3-hint" id="t3Hint" title="تلميح — اظهر الكلمة اللي جاية" aria-label="تلميح">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+  </button>
   <button type="button" class="t3-chip" id="t3Chip" title="الملخّص"><span id="t3ChipN">٠</span> ملاحظة</button>
   <button type="button" class="t3-exit" id="t3Exit" title="إغلاق التسميع" aria-label="إغلاق التسميع">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -2505,7 +2511,7 @@ function t3MaskAll(){
   window.__t3Range=T3.range?{s:T3.range.s,a1:T3.range.a1,a2:T3.range.a2}:null;
   T3.marks=new Map();
   T3.words.forEach(w=>T3.marks.set(t3KeyOf(w),"t3-mask"));
-  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null; T3.cursor=null; T3.jumps=0;
+  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[];
   T3.lastState="";
 }
 function t3Paint(){
@@ -2514,7 +2520,7 @@ function t3Paint(){
   document.querySelectorAll("#spreadWrap .qw.t3w").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra"));
   T3.ord.forEach((el,key)=>{
     const m=T3.marks.get(key);
-    if(!m||m==="t3-mask"){ el.classList.add("masked"); return; }
+    if(!m||m==="t3-mask"||m==="t3-pending"){ el.classList.add("masked"); return; }
     el.classList.remove("masked");
     el.classList.add(m);
   });
@@ -2562,6 +2568,33 @@ function t3OnEvent(ev){
   if(ev.type==="position") return t3OnPosition(ev);
   if(ev.type==="checker") return t3OnChecker(ev);
 }
+/* ---------- توقيت الإظهار والتلميح ---------- */
+const T3_REVEAL_MS=700;      /* بنستنى شويّة بعد ما الكلمة تخلص قبل ما تظهر */
+function t3Later(fn){ const id=setTimeout(fn,T3_REVEAL_MS); T3.timers.push(id); return id; }
+function t3Flush(){
+  (T3.timers||[]).forEach(clearTimeout); T3.timers=[];
+  T3.marks.forEach((m,k)=>{ if(m==="t3-pending") T3.marks.set(k,"t3-heard"); });
+  t3Paint();
+}
+function t3RevealLater(a,b){
+  for(let i=Math.max(0,a);i<=Math.min(T3.words.length-1,b);i++){
+    const k=t3KeyOf(T3.words[i]);
+    if(T3.marks.get(k)!=="t3-mask") continue;
+    T3.marks.set(k,"t3-pending");
+    t3Later(()=>{ if(T3.marks.get(k)==="t3-pending"){ T3.marks.set(k,"t3-heard"); t3Paint(); } });
+  }
+}
+function t3Hint(){
+  if(!T3.session||T3.cursor===null||T3.cursor===undefined) return;
+  const i=T3.cursor; if(i<0||i>=T3.words.length) return;
+  const k=t3KeyOf(T3.words[i]);
+  T3.marks.set(k,"t3-hint");
+  T3.hinted.push(i);
+  T3.cursor=i+1;
+  t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):k);
+  t3Paint();
+  toast("دي الكلمة — كمّل اللي بعدها");
+}
 function t3OnPosition(ev){
   const st=ev.state; T3.lastState=st;
   if(ev.withdrawn&&ev.withdrawn.length){
@@ -2576,12 +2609,14 @@ function t3OnPosition(ev){
     T3.startInfo={idx:sIdx,words:Math.max(1,idx-sIdx+1),ms:Date.now()-T3.t0,
       ayah:c.span.start.ayah,text:(T3.words[sIdx]||{}).text||"",word:key};
     T3.startMs=ev.timeMs||0;
+    T3.cursor=idx+1;
+    t3Reveal(sIdx,idx);
     toast(`بدأنا من آية ${toAr(c.span.start.ayah)} — اتأكدنا بعد ${toAr(Math.max(1,idx-sIdx+1))} كلمة`);
   }
   /* قراءة بالترتيب: المكان بيتحرك كلمة ورا كلمة بس. أي قفزة لموضع تاني في الصفحة بتتجاهل. */
   if(T3.cursor===null) T3.cursor=Math.max(sIdx,idx-1);
   if(idx>T3.cursor+2){ T3.jumps=(T3.jumps||0)+1; return; }
-  t3Reveal(Math.min(sIdx,idx),idx);
+  t3RevealLater(Math.max(T3.cursor,sIdx),idx);
   T3.posIdx=Math.max(T3.posIdx,idx);
   T3.cursor=Math.max(T3.cursor,idx+1);
   t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):key);
@@ -2612,6 +2647,8 @@ function t3OnChecker(ev){
   if(st!=="confirmed"&&!ev.due) return;
   if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage") return;  /* مفيش توقّف على التخطّي */
   if(!ev.location||!t3InRange(ev.location.surah,ev.location.ayah)) return;
+  /* بيعيد اللي قُرأ خلاص؟ مش غلط */
+  if(T3.cursor!==null && idx>=0 && idx<T3.cursor-1) return;
   /* الغلط بيتحسب على المكان اللي إحنا واقفين فيه، مش على مكان تاني المحرّك دَوّر عليه */
   let tgt=idx;
   if(T3.cursor!==null && (tgt<0 || tgt>T3.cursor+2 || tgt<T3.cursor-1)) tgt=T3.cursor;
@@ -2620,8 +2657,7 @@ function t3OnChecker(ev){
   const k2=t3KeyOf(tw);
   const cls=ev.errorClass==="added_word"?"t3-extra":"t3-wrong";
   T3.mistakes.set(ev.id,Object.assign({},ev,{location:{surah:tw.s,ayah:tw.a,word:tw.w}}));
-  t3Reveal(tgt,tgt);
-  T3.marks.set(k2,cls);
+  t3Later(()=>{ T3.marks.set(k2,cls); t3Paint(); });
   T3.posIdx=Math.max(T3.posIdx,tgt);
   if(T3.cursor===null||tgt>=T3.cursor) T3.cursor=tgt+1;
   t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):k2);
@@ -2666,6 +2702,7 @@ function t3EnterPage(){
   document.body.classList.add("mode-tasmee3");
 }
 function t3ExitPage(){
+  t3Flush();
   clearInterval(T3.tick);
   if(T3.mic){ try{ T3.mic.stop(); }catch(e){} T3.mic=null; }
   if(T3.session){ try{ T3.session.dispose(); }catch(e){} T3.session=null; }
@@ -2770,7 +2807,7 @@ async function t3Begin(opts){
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
-    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0;
+    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[];
     t3MaskAll();
     t3EnterPage();
     renderPages(0);
@@ -2833,6 +2870,7 @@ async function t3Stop(){
   await t3Finish();
 }
 async function t3Finish(){
+  t3Flush();
   t3UiRunning(false);
   t3UpdateChip();
   await t3RunStrict();
@@ -2870,6 +2908,7 @@ document.addEventListener("click",e=>{
 if($("t3Stop")) $("t3Stop").addEventListener("click",()=>{ if(T3.running) t3Stop(); else t3StartMic(); });
 if($("t3Exit")) $("t3Exit").addEventListener("click",()=>t3ExitPage());
 if($("t3Chip")) $("t3Chip").addEventListener("click",()=>t3OpenRes());
+if($("t3Hint")) $("t3Hint").addEventListener("click",()=>t3Hint());
 if($("t3Thr")) $("t3Thr").addEventListener("change",e=>{ T3.thr=Math.max(1,Math.min(5,Number(e.target.value)||2)); t3CfgSave(); });
 document.querySelectorAll("[data-t3tier]").forEach(b=>b.addEventListener("click",()=>{
   if(T3.ready){ toast("الموديل اتحمّل خلاص — التغيير هيبان بعد إعادة تحميل الصفحة"); return; }
@@ -2877,7 +2916,7 @@ document.querySelectorAll("[data-t3tier]").forEach(b=>b.addEventListener("click"
   document.querySelectorAll("[data-t3tier]").forEach(x=>x.classList.toggle("active",x.dataset.t3tier===T3.tier));
 }));
 window.__samee3Tasmee3={ open:()=>t3StartSession(), runAudio:t3RunAudio, state:t3State, stop:t3Stop, begin:t3Begin,
-  startMic:t3StartMic, exit:t3ExitPage, module:()=>({loaded:!!T3.mod,ref:T3.refReady,ready:T3.ready,tier:T3.tier,thr:T3.thr}) };
+  hint:t3Hint, startMic:t3StartMic, exit:t3ExitPage, module:()=>({loaded:!!T3.mod,ref:T3.refReady,ready:T3.ready,tier:T3.tier,thr:T3.thr}) };
 
 /* INIT */
 applyTheme(state.theme);
