@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<title>فحص محرّك التلاوة — TajweedFormer V4</title>
+<style>
+  :root{
+    --bg:#f6f4ee; --surface:#fff; --ink:#1d2320; --muted:#6b7570; --line:#e2ded2;
+    --ok:#1f7a53; --ok-soft:#e3f2ea; --warn:#9a6a00; --warn-soft:#fdf1d6; --bad:#b3372c; --bad-soft:#fbe6e3;
+    --accent:#0f3d2e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"SF Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+    line-height:1.6; -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+  h1{font-size:1.05rem;margin:0 0 2px}
+  .sub{font-size:.8rem;color:var(--muted);margin-bottom:12px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .banner{border-radius:14px;padding:12px;margin-bottom:10px;font-weight:700;font-size:.92rem;border:1px solid}
+  .banner.bad{background:var(--bad-soft);border-color:#e8b7b0;color:var(--bad)}
+  .banner.warn{background:var(--warn-soft);border-color:#e8d49a;color:var(--warn)}
+  .banner.ok{background:var(--ok-soft);border-color:#b9dcc9;color:var(--ok)}
+  .banner small{display:block;font-weight:400;font-size:.78rem;margin-top:4px;line-height:1.5}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82em;background:#f0eee7;padding:1px 5px;border-radius:5px;direction:ltr;display:inline-block}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button{
+    font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 16px;flex:1 1 auto;
+    background:var(--accent);color:#fff;cursor:pointer;min-height:48px;
+  }
+  button.ghost{background:#fff;color:var(--accent);border:1px solid var(--line)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+  .stat b{display:block;font-size:1.25rem;line-height:1.25;font-variant-numeric:tabular-nums}
+  .stat span{font-size:.72rem;color:var(--muted)}
+  .stat.bad b{color:var(--bad)}
+  .stat.warn b{color:var(--warn)}
+  .stat.ok b{color:var(--ok)}
+  h2{font-size:.86rem;margin:14px 0 6px;color:var(--muted);font-weight:700}
+  .tok{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .tok:last-child{border:0}
+  .tok .n{font-weight:700;font-size:1rem;min-width:2.2em}
+  .tok .t{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.76rem}
+  .log{font-size:.76rem;color:var(--muted);max-height:150px;overflow:auto;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+  .heard{font-size:1.15rem;line-height:1.9;min-height:2.4em;word-break:break-word}
+  .muted{color:var(--muted);font-size:.8rem}
+  .pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-inline-start:6px}
+  .pill.off{background:#eee;color:var(--muted)}
+</style>
+<!-- The hosted loader puts QuranLab.* on the page; the model, the key and the files stay in Quran Lab's frame. -->
+<script src="https://web.quranlab.ai/4/loader.js" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>فحص محرّك التلاوة — TajweedFormer V4</h1>
+  <div class="sub">صفحة قياس مستقلة: بتشغّل الموديل وبتطبع كل chunk بيوصل، بالصوت وتوقيته وثقته. مش جزء من التطبيق.</div>
+
+  <div id="keyBanner" class="banner bad">
+    <span id="keyTitle">المفتاح مش متسجّل</span>
+    <small id="keyNote">
+      افتح الملف وحطّ مفتاح الويب (<code>qlk_v1_...</code>) في الثابت <code>QURANLAB_KEY</code> في أول السكربت.
+      المفتاح بيطلع من sdk.quranlab.ai بعد ما تسجّل بحساب Hugging Face. من غير مفتاح مفيش أي حاجة هتشتغل.
+    </small>
+  </div>
+
+  <div id="sdkBanner" class="banner warn" hidden></div>
+
+  <div class="card">
+    <div class="row">
+      <button id="micBtn" disabled>🎙️ ابدأ المايك</button>
+      <button id="stopBtn" class="ghost" disabled>إيقاف</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="clipBtn" class="ghost" disabled>جرّب مقطع من الموديل (من غير مايك)</button>
+    </div>
+    <div class="muted" id="stateLine" style="margin-top:8px">الحالة: مستني المفتاح</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sChunks">—</b><span>عدد الـ chunks</span></div>
+    <div class="stat"><b id="sRate">—</b><span>chunk / ثانية</span></div>
+    <div class="stat"><b id="sGap">—</b><span>آخر فرق بين chunk وchunk (ms)</span></div>
+    <div class="stat"><b id="sMaxGap">—</b><span>أطول فرق (ms)</span></div>
+    <div class="stat" id="statDrops"><b id="sDrops">—</b><span>فجوات كبيرة (صوت ضايع)</span></div>
+    <div class="stat"><b id="sElapsed">—</b><span>مدة التسجيل (ث)</span></div>
+  </div>
+
+  <div class="card" style="margin-top:10px">
+    <h2 style="margin-top:0">آخر chunk</h2>
+    <div class="muted" id="chunkLine">—</div>
+    <div class="heard" id="heardText" style="margin-top:6px"></div>
+    <div id="tokList"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">سجل</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   المفتاح هنا — حطّه بين العلامتين وبس. لا تعدّل أي حاجة تانية.
+   Paste your Quran Lab web key (starts with qlk_v1_) between the quotes below.
+   ============================================================================ */
+const QURANLAB_KEY = "";   /* <<<<<< حط المفتاح هنا */
+/* ============================================================================ */
+
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+function log(msg){
+  const t = new Date().toLocaleTimeString("en-GB", {hour12:false});
+  logEl.textContent += `[${t}] ${msg}\n`;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function setState(s){ $("stateLine").textContent = "الحالة: " + s; }
+
+const KEY_OK = typeof QURANLAB_KEY === "string" && /^qlk_[A-Za-z0-9_\-]{6,}/.test(QURANLAB_KEY.trim());
+if(KEY_OK){
+  $("keyBanner").className = "banner ok";
+  $("keyTitle").textContent = "المفتاح متسجّل";
+  $("keyNote").textContent = "تمام — اضغط ابدأ المايك واسمح للميكروفون.";
+  setState("جاهز");
+}else{
+  setState("مستني المفتاح");
+}
+
+if(typeof window.QuranLab === "undefined" || !window.QuranLab.TajweedClient){
+  const b = $("sdkBanner");
+  b.hidden = false;
+  b.className = "banner bad";
+  b.innerHTML = "مكتبة Quran Lab مش اتحمّلت. يا إما الشبكة قافلة <code>web.quranlab.ai</code> يا إما الصفحة مش على https. "
+    + "<small>لو المفتاح مش موجود ده متوقع كمان. لو المفتاح موجود والمشكلة دي ظاهرة، ابعتلي الصورة دي.</small>";
+  log("loader: window.QuranLab missing");
+}else{
+  log("loader: ok");
+}
+
+if(KEY_OK && window.QuranLab && window.QuranLab.TajweedClient){
+  $("micBtn").disabled = false;
+  $("clipBtn").disabled = false;
+}
+
+/* ---------- الحالة ---------- */
+let client = null, model = null, session = null;
+let chunkCount = 0, firstAt = 0, lastAt = 0, maxGap = 0, drops = 0, chunkMs = 320;
+const gaps = [];
+let running = false;
+
+function resetMetrics(){
+  chunkCount = 0; firstAt = 0; lastAt = 0; maxGap = 0; drops = 0; gaps.length = 0;
+  $("sChunks").textContent = "0"; $("sRate").textContent = "—"; $("sGap").textContent = "—";
+  $("sMaxGap").textContent = "—"; $("sDrops").textContent = "0"; $("sElapsed").textContent = "0.0";
+  $("statDrops").className = "stat";
+  $("tokList").innerHTML = ""; $("heardText").textContent = ""; $("chunkLine").textContent = "—";
+}
+
+async function ensureClient(){
+  if(client) return client;
+  setState("بنسجّل المفتاح…");
+  client = await window.QuranLab.TajweedClient.create({ key: QURANLAB_KEY.trim(), appVersion: "0.1.0" });
+  log("client: created");
+  return client;
+}
+
+async function ensureModel(){
+  const c = await ensureClient();
+  if(model) return model;
+  setState("بننزّل الموديل (أول مرة ~57 ميجا)…");
+  await c.prefetch({ onProgress: (p) => {
+    const pct = p.bytesTotal ? Math.round(100 * p.bytesDone / p.bytesTotal) : 0;
+    setState(`بننزّل الموديل… ${pct}% (${(p.bytesDone/1048576).toFixed(1)} / ${(p.bytesTotal/1048576).toFixed(1)} ميجا)`);
+  }});
+  model = await c.model();
+  try{ chunkMs = model.chunkMs() || 320; }catch(e){}
+  log(`model: ${model.version} build=${model.build} chunkMs=${chunkMs} backend=${JSON.stringify(model.backend)}`);
+  return model;
+}
+
+function fmtMs(v){ return (v===null||v===undefined) ? "—" : Math.round(v) + "ms"; }
+
+function onChunk(chunk){
+  const now = performance.now();
+  chunkCount++;
+  if(!firstAt) firstAt = now;
+  const gap = lastAt ? (now - lastAt) : 0;
+  lastAt = now;
+  if(gap > 0){
+    gaps.push(gap);
+    if(gap > maxGap) maxGap = gap;
+    if(gap > chunkMs * 1.8){ drops++; }
+  }
+  const elapsed = (now - firstAt) / 1000;
+  const recent = gaps.slice(-20);
+  const avgRecent = recent.length ? recent.reduce((a,b)=>a+b,0)/recent.length : 0;
+
+  $("sChunks").textContent = String(chunkCount);
+  $("sElapsed").textContent = elapsed.toFixed(1);
+  $("sGap").textContent = gap ? String(Math.round(gap)) : "—";
+  $("sMaxGap").textContent = String(Math.round(maxGap));
+  $("sRate").textContent = avgRecent ? (1000/avgRecent).toFixed(2) : "—";
+  $("sDrops").textContent = String(drops);
+  $("statDrops").className = "stat" + (drops>0 ? " bad" : " ok");
+
+  const d = chunk.decoded || {};
+  const toks = d.tokens || [];
+  $("chunkLine").textContent =
+    `#${chunk.index} · ${fmtMs(chunk.startMs)}–${fmtMs(chunk.endMs)} · speech=${chunk.speech} · settled=${d.settled ?? "—"} · final=${d.isFinal} · فرق=${gap?Math.round(gap):"—"}ms`;
+  $("heardText").textContent = d.text || "";
+
+  const tail = toks.slice(-14);
+  $("tokList").innerHTML = tail.map((t, i) =>
+    `<div class="tok"><span><span class="n">${t.name}</span></span>`
+    + `<span class="t">${fmtMs(t.firstMs)} → ${fmtMs(t.peakMs)} → ${fmtMs(t.lastMs)} · ${t.confidence===null||t.confidence===undefined?"—":t.confidence.toFixed(3)}</span></div>`
+  ).join("");
+
+  if(chunk.index % 10 === 0 || d.isFinal){
+    log(`chunk #${chunk.index} tokens=${toks.length} settled=${d.settled} gap=${gap?Math.round(gap):0}ms`);
+  }
+}
+
+async function start(kind){
+  if(running) return;
+  running = true;
+  resetMetrics();
+  $("micBtn").disabled = true; $("clipBtn").disabled = true; $("stopBtn").disabled = false;
+  try{
+    const m = await ensureModel();
+    setState(kind === "mic" ? "بنسجّل من المايك… اتكلم عادي" : "بنشغّل مقطع من الموديل…");
+    const opts = {
+      onChunk,
+      onEvent: (ev) => {
+        log("event: " + JSON.stringify(ev));
+        if(ev.type === "ended"){
+          setState("خلص: " + ev.reason + (ev.error ? (" — " + ev.error.code) : ""));
+          if(ev.error) showError(ev.error);
+          finishUi();
+        }
+      }
+    };
+    if(kind === "clip"){
+      const clip = (m.sampleClips && m.sampleClips[0]) || null;
+      if(!clip) throw new Error("الموديل مفيهوش مقطع تجربة");
+      log(`clip: ${clip.name} (${clip.durationMs}ms)`);
+      opts.from = clip;
+      opts.pace = "realTime";
+    }
+    session = await m.listen(opts);
+    log("session: open");
+    for await (const chunk of session.chunks){ onChunk(chunk); }
+    log("session: chunks closed");
+  }catch(err){
+    showError(err);
+    finishUi();
+  }
+}
+
+function showError(err){
+  const code = err && err.code ? err.code : (err && err.name) || "error";
+  const fix = err && err.fix ? err.fix : "";
+  const docs = err && err.docs ? err.docs : "";
+  const cause = err && err.errorCause ? JSON.stringify(err.errorCause) : "";
+  const msg = (err && err.message) || String(err);
+  const b = $("sdkBanner");
+  b.hidden = false;
+  b.className = "banner bad";
+  b.innerHTML = `حصل خطأ: <code>${code}</code>`
+    + `<small>${msg}${fix ? ("<br>الإصلاح: " + fix) : ""}${docs ? ("<br>" + docs) : ""}${cause ? ("<br>cause: " + cause) : ""}</small>`;
+  log(`ERROR ${code}: ${msg}${cause ? (" cause=" + cause) : ""}`);
+}
+
+function finishUi(){
+  running = false;
+  $("stopBtn").disabled = true;
+  if(KEY_OK && window.QuranLab && window.QuranLab.TajweedClient){ $("micBtn").disabled = false; $("clipBtn").disabled = false; }
+}
+
+async function stop(){
+  if(!session) { finishUi(); return; }
+  setState("بنقفل…");
+  try{ await session.finish(); }catch(e){ showError(e); }
+  session = null;
+  finishUi();
+  setState("وقف");
+}
+
+$("micBtn").onclick = () => start("mic");
+$("clipBtn").onclick = () => start("clip");
+$("stopBtn").onclick = () => stop();
+
+window.addEventListener("error", (e) => log("window error: " + (e.message || e.type)));
+window.addEventListener("unhandledrejection", (e) => log("unhandled: " + (e.reason && e.reason.message ? e.reason.message : String(e.reason))));
+</script>
+</body>
+</html>
