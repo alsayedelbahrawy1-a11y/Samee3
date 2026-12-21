@@ -2447,8 +2447,10 @@ function vmResolve(text){
   }
   /* اسم سورة لوحده = شغّلها، زي «الرحمن المنشاوي» — بس مش كلمة واحدة على العموم */
   if(!out.action && out.surah && (toks.length>=2||hasSurahWord||playVerb||reciterCue)) out.action="play";
-  /* قارئ لوحده من غير سورة: نغيّر القارئ ونكمل اللي شغال */
-  if(!out.action && out.reciter && !out.surah) out.action="change_reciter";
+  /* قارئ لوحده من غير سورة: نغيّر القارئ ونكمل اللي شغال —
+     بس لما الاسم يبقى مطابقة قوية، مش كلمة عادية قريبة من اسم قارئ */
+  out.reciterStrong=!!(out.reciter && (reciterCue || vmFlat(raw)===vmFlat(out.reciter.name) || vmFlat(raw).includes(vmFlat(out.reciter.shortName))));
+  if(!out.action && out.reciter && !out.surah && out.reciterStrong) out.action="change_reciter";
   /* تسميع مالوش سورة */
   if(out.action==="tasmee3"){ out.surah=null; out.ayah=null; }
   /* في «شغل X سورة Y» الكلمة الزايدة X غالبًا اسم قارئ مش في القائمة */
@@ -4155,6 +4157,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v28-b -->
+<!-- samee3 build v28-c -->
 </body>
 </html>
