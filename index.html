@@ -2113,11 +2113,364 @@ async function runLocalSmartCommand(clean){
   logAsst(clean,"لم أجد تطابقًا — يمكنك ربط مفتاح Gemini AI المجاني من زر ⚙ AI أعلى النافذة لفهم أي صيغة ومعنى!");
 }
 
+
+/* ================= طبقة مطابقة الأوامر الصوتية (v24) =================
+   المشكلة: التعرّف الصوتي بيرجّع «الرحمان» أو «س» مكان «ص»، والبارسر القديم
+   كان بيقارن نصوص حرفيًا فيفشل بصمت. الحل: تطبيع واحد للمطابقة فقط + طيّ
+   الحروف اللي التعرّف بيخلطها + استخراج خانات (أمر/سورة/قارئ/آية/صفحة/جزء)
+   بترتيب حر، ثم تنفيذ عبر نفس أدوات التطبيق، ومسار موديل لما المحلي يفشل. */
+
+function vmNow(){ return (performance&&performance.now)?performance.now():Date.now(); }
+/* تطبيع للمطابقة فقط: نورماليز normAr (تشكيل/تطويل/همزات/ة/ى) + طيّ الحروف */
+function vmFold(str){
+  return normAr(str||"")
+    .replace(/[صث]/g,"س")      /* س/ص/ث */
+    .replace(/[ذظض]/g,"ز")     /* ذ/ز/ظ/ض */
+    .replace(/ط/g,"ت")         /* ط/ت */
+    .replace(/ق/g,"ك");        /* ق/ك */
+}
+function vmLev(a,b){
+  a=String(a||""); b=String(b||"");
+  if(a===b) return 0;
+  const m=a.length, n=b.length;
+  if(!m||!n) return Math.max(m,n);
+  let prev=new Array(n+1); for(let j=0;j<=n;j++) prev[j]=j;
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return prev[n];
+}
+function vmClose(tok,alias){
+  if(!tok||!alias) return false;
+  if(tok===alias) return true;
+  const d=alias.length<=3?0:(alias.length<=5?1:2);
+  return vmLev(tok,alias)<=d;
+}
+
+/* ---- كتالوج السور: من SURAHS الحقيقية + صيغ الناس ---- */
+const VM_SURA_EXTRA={
+  "الرحمن":["الرحمان","رحمان","الرحمن الرحيم"],
+  "يس":["ياسين","ياس","يس"],
+  "طه":["طاها","طاه","طا ه"],
+  "ص":["صاد"],
+  "ق":["قاف"],
+  "ن":["نون","والقلم"],
+  "الاخلاص":["التوحيد","قل هو الله احد"],
+  "الفلق":["فلق"],
+  "الناس":["ناس"],
+  "الكهف":["كهف","اصحاب الكهف"],
+  "الاسراء":["اسراء","بني اسرائيل"],
+  "الانفال":["انفال"],
+  "الفاتحه":["فاتحه","ام الكتاب"],
+  "البقره":["بقره"],
+  "ال عمران":["عمران"],
+  "الملك":["ملك","تبارك"],
+  "الرحمن ":[],
+  "الشرح":["الانشراح","الم نشرح"],
+  "التين":["تين"],
+  "العلق":["علق","اقرا باسم"],
+  "القدر":["قدر","ليله القدر"],
+  "البينه":["بينه","لم يكن"],
+  "الزلزله":["زلزله"],
+  "العاديات":["عاديات"],
+  "القارعه":["قارعه"],
+  "التكاثر":["تكاثر"],
+  "العصر":["عصر"],
+  "الهمزه":["همزه"],
+  "الفيل":["فيل"],
+  "قريش":["قريش"],
+  "الماعون":["ماعون"],
+  "الكوثر":["كوثر"],
+  "الكافرون":["كافرون","الكافرين"],
+  "النصر":["نصر","اذا جاء نصر الله"],
+  "المسد":["مسد","تبت"],
+  "الضحى":["ضحى"],
+  "الليل":["ليل"],
+  "الشمس":["شمس"],
+  "البلد":["بلد"],
+  "الفجر":["فجر"]
+};
+const VM_SURAHS=(function(){
+  const out=[];
+  for(const row of SURAHS){
+    const n=row[0], name=row[1], last=row[2], page=row[4];
+    const base=vmFold(name);
+    const set=new Set([base, base.replace(/^ال/,"")]);
+    const ex=VM_SURA_EXTRA[base]||VM_SURA_EXTRA[name]||[];
+    ex.forEach(x=>set.add(vmFold(x)));
+    out.push({n,name,last,page,aliases:[...set].filter(Boolean)});
+  }
+  return out;
+})();
+/* ---- كتالوج القرّاء: من RECITERS الحقيقية + صيغ شائعة ---- */
+const VM_REC_EXTRA=[
+  ["منشاوي",["المنشوى","منشوى","الصديق","محمد صديق"]],
+  ["عبد الباسط",["عبدالباسط","عبدالصمد","عبد الباسط عبد الصمد"]],
+  ["حصري",["محمود خليل","محمود خليل الحصري"]],
+  ["مصطفي اسماعيل",["مصطفي","اسماعيل"]],
+  ["رفعت",["محمد رفعت","رفعت"]],
+  ["شاطري",["الشاطري","شاطر","ابو بكر الشاطري"]],
+  ["حذيفي",["الحذيفي","حذيفه"]],
+  ["سديس",["السديس","عبد الرحمن السديس"]],
+  ["غامدي",["الغامدي","سعد الغامدي"]],
+  ["عجمي",["العجمي","احمد العجمي"]],
+  ["معيقلي",["المعيقلي","ماهر المعيقلي"]],
+  ["شريم",["الشريم","سعود الشريم"]],
+  ["سوديس",["السديس"]],
+  ["عبد الله بصفر",["بصفر"]],
+  ["محمد ايوب",["ايوب"]]
+];
+const VM_RECS=(function(){
+  const out=[];
+  for(const r of RECITERS){
+    const set=new Set([vmFold(r.name),vmFold(r.shortName)].concat((r.keys||[]).map(vmFold)));
+    const flat=[...set].join(" ");
+    for(const [k,al] of VM_REC_EXTRA){ if(flat.includes(vmFold(k))) al.forEach(x=>set.add(vmFold(x))); }
+    out.push({id:r.id,name:r.name,shortName:r.shortName,style:r.style,aliases:[...set].filter(Boolean)});
+  }
+  return out;
+})();
+function vmReciterById(id){ const r=RECITERS.find(x=>x.id===id); return r?{id:r.id,name:r.name,shortName:r.shortName,style:r.style}:null; }
+
+/* ---- استخراج الخانات ---- */
+const VM_ACTION_LABEL={play:"تشغيل",stop:"إيقاف",next_ayah:"الآية اللي بعدها",prev_ayah:"الآية اللي قبلها",
+  resume:"استكمال",tasmee3:"تسميع/استماع",tafsir:"تفسير",page:"صفحة",juz:"جزء",hizb:"حزب",theme:"الشكل",none:"مفيش أمر"};
+
+function vmResolveSurah(text){
+  const nf=vmFold(text);
+  const toks=nf.split(" ").filter(Boolean);
+  let best=null, bestScore=0;
+  for(const s of VM_SURAHS){
+    for(const a of s.aliases){
+      if(!a) continue;
+      const at=a.split(" ").filter(Boolean);
+      if(at.length===1){
+        for(const t of toks){
+          const hit=(t===at[0])||(at[0].length>=4&&vmClose(t,at[0]));
+          if(hit){ const sc=at[0].length+(t===at[0]?3:0); if(sc>bestScore){ bestScore=sc; best=s; } }
+        }
+      } else {
+        if(nf.includes(a)){ const sc=a.length+4; if(sc>bestScore){ bestScore=sc; best=s; } }
+      }
+    }
+  }
+  return best;
+}
+function vmResolveReciter(text){
+  const nf=vmFold(text);
+  const toks=nf.split(" ").filter(Boolean);
+  let best=null, bestScore=0;
+  for(const r of VM_RECS){
+    for(const a of r.aliases){
+      if(!a) continue;
+      const at=a.split(" ").filter(Boolean);
+      let sc=0;
+      if(at.length===1){
+        for(const t of toks){ if(t===at[0]||(at[0].length>=4&&vmClose(t,at[0]))){ sc=Math.max(sc, at[0].length+(t===at[0]?3:0)); } }
+      } else if(nf.includes(a)) sc=a.length+4;
+      if(sc>bestScore){ bestScore=sc; best=r; }
+    }
+  }
+  return best;
+}
+function vmNumAfter(nb,words){
+  for(const w of words){
+    const m=nb.match(new RegExp(w+"\\s*([0-9]{1,3})"));
+    if(m) return parseInt(m[1],10);
+  }
+  return null;
+}
+function vmResolve(text){
+  const raw=String(text||"").trim();
+  const nb=normAr(raw);
+  const out={ok:false,heard:raw,action:null,surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,signal:false,confidence:0};
+  if(!nb) return out;
+
+  /* الأمر — على النص المطبَّع بدون طيّ (الطيّ بيغيّر شكل «وقف» إلى «وكف») */
+  if(/(^|\s)(وقف|اسكت|بطل|ايقاف|اقفل|كفايه|خلاص)(\s|$)/.test(nb)) out.action="stop";
+  else if(/(اللي بعدها|الايه اللي بعدها|بعدها|التاليه|التالي|اللي بعده)/.test(nb)) out.action="next_ayah";
+  else if(/(اللي قبلها|الايه اللي قبلها|قبلها|السابقه|السابق)/.test(nb)) out.action="prev_ayah";
+  else if(/(كمل|استكمل|واصل|من اخر مكان|اخر مكان|اللي كنت واقف)/.test(nb)) out.action="resume";
+  else if(/(تسميع|استماع|سماع|اختبرني|اقرا وانا)/.test(nb)) out.action="tasmee3";
+  else if(/تفسير/.test(nb)) out.action="tafsir";
+  else if(/(ليلي|مظلم|غامق)/.test(nb)) { out.action="theme"; out.theme="dark"; }
+  else if(/(نهاري|فاتح|ابيض)/.test(nb)) { out.action="theme"; out.theme="light"; }
+  else if(/(ورقي|سيبيا|دافي)/.test(nb)) { out.action="theme"; out.theme="sepia"; }
+  else {
+    const pg=vmNumAfter(nb,["صفحه","صفحه رقم","ص"]);
+    const jz=vmNumAfter(nb,["الجزء","جزء"]);
+    const hz=vmNumAfter(nb,["الحزب","حزب"]);
+    if(pg!==null){ out.action="page"; out.page=pg; }
+    else if(jz!==null){ out.action="juz"; out.juz=jz; }
+    else if(hz!==null){ out.action="hizb"; out.hizb=hz; }
+    else if(/(شغل|ابدا|سمع|اقرا|تلاوه|هات|وريني|افتح)/.test(nb)) out.action="play";
+  }
+  /* الخانات — على النص المطويّ */
+  const su=vmResolveSurah(raw); if(su){ out.surah=su.n; out.signal=true; }
+  const rc=vmResolveReciter(raw); if(rc){ out.reciter=rc; out.signal=true; }
+  if(out.action) out.signal=true;
+  const am=nb.match(/(?:ايه|الايه|ايه رقم|رقم)\s*([0-9]{1,3})/);
+  if(am) out.ayah=parseInt(am[1],10);
+  else if(out.surah && !out.ayah){
+    const tail=nb.match(/([0-9]{1,3})\s*$/);
+    if(tail && !/صفحه|جزء|حزب/.test(nb)) out.ayah=parseInt(tail[1],10);
+  }
+  if(out.action==="play" && out.surah) out.ok=true;
+  if(out.action && out.action!=="play" && out.action!=="none") out.ok=true;
+  if(out.action==="play" && !out.surah && !out.ayah) out.ok=false;
+  if(out.ok) out.confidence=1;
+  return out;
+}
+
+/* ---- تنفيذ الأمر عبر نفس أدوات التطبيق ---- */
+async function vmExec(c, heard, viaModel){
+  const tag=viaModel?" · (موديل)":"";
+  try{
+    if(c.action==="play"){
+      if(c.reciter){
+        let r=RECITERS.find(x=>x.id===c.reciter.id)||null;
+        if(r){ state.reciterId=r.id; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); }
+      }
+      closeSheet("sheet-assistant");
+      if(c.ayah) await execAITool("play_ayah",{surah:c.surah,ayah:c.ayah});
+      else await execAITool("play_surah",{surah:c.surah});
+      const rec=getReciter();
+      const where=c.surah?`${getSurah(c.surah)[1]}${c.ayah?": "+toAr(c.ayah):""}`:"";
+      logAsst(heard,`▶ ${where}${c.ayah?"":" — سورة كاملة"} · ${rec.shortName} (${rec.style})${tag}`);
+      toast(`▶ ${where}`);
+      return true;
+    }
+    if(c.action==="stop"){ stopAudio(false); logAsst(heard,`تم إيقاف التلاوة${tag}.`); toast("تم الإيقاف"); return true; }
+    if(c.action==="next_ayah"){ stepAyah(1); logAsst(heard,`الآية اللي بعدها${tag}.`); return true; }
+    if(c.action==="prev_ayah"){ stepAyah(-1); logAsst(heard,`الآية اللي قبلها${tag}.`); return true; }
+    if(c.action==="resume"){ closeSheet("sheet-assistant"); resumeLastListening(); logAsst(heard,`بكمل من آخر مكان${tag}.`); return true; }
+    if(c.action==="tasmee3"){
+      closeSheet("sheet-assistant");
+      openSheet("tasmee3");
+      try{ if(window.__samee3Tasmee3&&window.__samee3Tasmee3.open) window.__samee3Tasmee3.open(); }catch(e){}
+      logAsst(heard,`بدأ التسميع على الصفحة اللي قدامك${tag}.`);
+      return true;
+    }
+    if(c.action==="tafsir"){ closeSheet("sheet-assistant"); openTafsir(state.selectedVK||state.curVK); logAsst(heard,`تم فتح التفسير${tag}.`); return true; }
+    if(c.action==="theme"){ applyTheme(c.theme||"light"); logAsst(heard,`تم تغيير الشكل${tag}.`); return true; }
+    if(c.action==="page"&&c.page){ closeSheet("sheet-assistant"); goToPage(Math.max(1,Math.min(604,c.page))); logAsst(heard,`صفحة ${toAr(c.page)}${tag}.`); return true; }
+    if(c.action==="juz"&&c.juz){ closeSheet("sheet-assistant"); goToPage(JUZ_PAGES[Math.max(1,Math.min(30,c.juz))-1]); logAsst(heard,`الجزء ${toAr(c.juz)}${tag}.`); return true; }
+    if(c.action==="hizb"&&c.hizb){ closeSheet("sheet-assistant"); goToPage(HIZB_PAGES[Math.max(1,Math.min(60,c.hizb))-1]); logAsst(heard,`الحزب ${toAr(c.hizb)}${tag}.`); return true; }
+  }catch(e){ logAsst(heard,`حصلت مشكلة وأنا بنفّذ: ${String(e&&e.message||e).slice(0,60)}`); return false; }
+  return false;
+}
+
+/* ---- رسالة فشل مفيدة: بتقول سمعت إيه وفهمت إيه ومانفعش إيه ---- */
+function vmFail(heard, part, why){
+  const bits=[];
+  if(part&&part.action&&part.action!=="none") bits.push(`فهمت الأمر «${VM_ACTION_LABEL[part.action]||part.action}»`);
+  if(part&&part.surah) bits.push(`وفهمت سورة ${getSurah(part.surah)[1]}`);
+  if(part&&part.reciter) bits.push(`وفهمت القارئ ${part.reciter.shortName}`);
+  const head=bits.length?bits.join(" و ")+"، لكن ":"";
+  const msg=`سمعت: «${heard}» — ${head}${why||"مش عارف أكمّل الأمر ده"}. جرّب مثلًا: «شغل المنشاوي سورة الرحمن» · «روح لصفحة ١٠٠» · «ابدأ تسميع».`;
+  logAsst(heard,msg); toast("مفهمتش الأمر — شوف الرد في المساعد");
+}
+
+/* ---- مسار الموديل: نفس الـWorker اللي بيحوّل الصوت، بس هنا بيفهم الأمر ---- */
+let vmPromptCache=null;
+function vmCatalogPrompt(){
+  if(vmPromptCache) return vmPromptCache;
+  const suras=SURAHS.map(r=>`${r[0]}:${r[1]}`).join("، ");
+  const recs=RECITERS.map(r=>`${r.id}=${r.name} (${r.style})`).join("، ");
+  vmPromptCache=`أنت محرّك أوامر تطبيق «سميع» لقراءة القرآن. حوّل جملة المستخدم (نص تعرّف صوتي عربي مصري، ممكن يكون فيه حروف غلط زي ص بدل س أو ذ بدل ز) لأمر واحد.
+أعد JSON فقط بلا شرح ولا علامات كود، بالشكل:
+{"action":"play|stop|next_ayah|prev_ayah|resume|tasmee3|tafsir|page|juz|hizb|theme|none","surah":رقم أو null,"ayah":رقم أو null,"reciter_id":"معرّف أو null","page":رقم أو null,"juz":رقم أو null,"hizb":رقم أو null,"theme":"dark|light|sepia|null","confidence":0..1}
+السور (رقم:الاسم): ${suras}
+القرّاء (معرّف=الاسم): ${recs}
+قواعد: «تسميع» و«استماع» نفس الشيء = tasmee3. سورة بدون أمر صريح = play. سؤال عام مش أمر = none.`;
+  return vmPromptCache;
+}
+async function vmModel(text){
+  const t0=vmNow();
+  try{
+    /* نداء مباشر للـWorker بدون أدوات: أسرع وأرخص، والناتج JSON نصّي نثبّته بنفسنا */
+    const body={ model:state.aiModel, contents:[{role:"user",parts:[{text:vmCatalogPrompt()+"\n\nالجملة: "+text}]}],
+      generationConfig:{temperature:0,maxOutputTokens:220} };
+    let data;
+    if(state.aiProxy){
+      const r=await fetch(aiWorkerBase()+"/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(!r.ok) throw new Error("worker_"+r.status);
+      data=await r.json();
+    } else {
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.aiModel)}:generateContent`,
+        {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":state.aiKey},body:JSON.stringify(body)});
+      if(!r.ok) throw new Error("gemini_"+r.status);
+      data=await r.json();
+    }
+    const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
+    let rawTxt=parts.filter(p=>p.text).map(p=>p.text).join(" ").trim();
+    rawTxt=rawTxt.replace(/```json/gi,"").replace(/```/g,"").trim();
+    const m=rawTxt.match(/\{[\s\S]*\}/);
+    if(!m) return {ok:false,heard:text,action:null,reason:"no_json",ms:Math.round(vmNow()-t0)};
+    const j=JSON.parse(m[0]);
+    const c={ok:false,heard:text,action:j.action||"none",surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,signal:true,confidence:Number(j.confidence||0),ms:Math.round(vmNow()-t0)};
+    if(j.surah!==null&&j.surah!==undefined&&j.surah!==""){
+      const num=parseInt(String(j.surah).replace(/[^\d]/g,""),10);
+      if(num>=1&&num<=114) c.surah=num;
+      else { const su=vmResolveSurah(String(j.surah)); if(su) c.surah=su.n; }
+    }
+    if(j.reciter_id){ c.reciter=vmReciterById(String(j.reciter_id))||vmResolveReciter(String(j.reciter_id)); }
+    if(j.ayah) c.ayah=Math.max(1,Math.min(286,parseInt(j.ayah,10)||0))||null;
+    if(j.page) c.page=Math.max(1,Math.min(604,parseInt(j.page,10)||0))||null;
+    if(j.juz) c.juz=Math.max(1,Math.min(30,parseInt(j.juz,10)||0))||null;
+    if(j.hizb) c.hizb=Math.max(1,Math.min(60,parseInt(j.hizb,10)||0))||null;
+    if(j.theme) c.theme=["dark","light","sepia"].includes(String(j.theme))?String(j.theme):null;
+    if(c.action==="play"&&c.surah) c.ok=true;
+    else if(c.action&&c.action!=="play"&&c.action!=="none") c.ok=true;
+    return c;
+  }catch(e){ return {ok:false,heard:text,action:null,reason:String(e&&e.message||e).slice(0,60),ms:Math.round(vmNow()-t0)}; }
+}
+
+/* ---- قياس: المسار المحلي والمسار بالموديل ---- */
+const vmStats=[];
+function vmNote(kind,ms,text,res){
+  vmStats.push({kind,ms:Math.round(ms),text:String(text||"").slice(0,70),ok:!!(res&&res.ok),action:(res&&res.action)||null,surah:(res&&res.surah)||null});
+  if(vmStats.length>60) vmStats.shift();
+}
+
+/* ---- نقطة الدخول: كل أمر (مكتوب أو مُحوّل من صوت) بيمرّ من هنا ---- */
+async function runVoiceCommand(text){
+  const t0=vmNow();
+  const local=vmResolve(text);
+  if(local.ok){
+    const okExec=await vmExec(local,text,false);
+    vmNote("local",vmNow()-t0,text,{ok:okExec,action:local.action,surah:local.surah});
+    return;
+  }
+  if(!navigator.onLine){
+    vmNote("local",vmNow()-t0,text,local);
+    vmFail(text,local,"والنت مقطوع فمش قادر أسأل الموديل");
+    return;
+  }
+  if(state.aiKey||state.aiProxy){
+    const tm=vmNow();
+    const m=await vmModel(text);
+    vmNote("model",vmNow()-tm,text,m);
+    if(m&&m.ok){ const okExec=await vmExec(m,text,true); vmNote("model_total",vmNow()-t0,text,{ok:okExec,action:m.action,surah:m.surah}); return; }
+    if(local.signal){ vmFail(text,local,"مش لاقي أمر مطابق"); vmNote("model_total",vmNow()-t0,text,local); return; }
+    /* مش أمر خالص (سؤال) — نسيبه للمساعد الحر زي الأول */
+    await runAIAssistant(text);
+    vmNote("model_total",vmNow()-t0,text,{ok:false,action:"assistant"});
+    return;
+  }
+  if(local.signal){ vmFail(text,local,"مفيش أمر مطابق في المسار المحلي"); vmNote("local",vmNow()-t0,text,local); return; }
+  await runLocalSmartCommand(text);
+  vmNote("local_legacy",vmNow()-t0,text,local);
+}
+/* خطاف للاختبار والقياس */
+window.__samee3Voice={ run:(t)=>runVoiceCommand(t), resolve:(t)=>vmResolve(t), fold:(t)=>vmFold(t),
+  stats:()=>vmStats.slice(), clear:()=>{vmStats.length=0;}, model:(t)=>vmModel(t), exec:(c,t,m)=>vmExec(c,t,m) };
+
 async function runCommand(raw){
   const clean=(raw||"").trim(); if(!clean) return;
-  if(!navigator.onLine && (state.aiKey || state.aiProxy)){ logAsst(clean,"المساعد محتاج إنترنت — جرّب أوامر التلاوة والتنقّل، دي شغالة بدون نت."); toast("المساعد محتاج إنترنت"); return; }
-  if(state.aiKey || state.aiProxy){ await runAIAssistant(clean); }
-  else { await runLocalSmartCommand(clean); }
+  await runVoiceCommand(clean);
 }
 
 /* =============== إدخال صوتي: تسجيل + Workers AI عبر الـWorker، ورجوع لتحويل المتصفح =============== */
@@ -2209,7 +2562,9 @@ async function startVoiceRecorder(btnEl,hintEl,base){
     try{
       if(!navigator.onLine) throw new Error("offline");
       const wav=await blobToWav16k(blob);
+      const _tStt=vmNow();
       const res=await fetch(base+"/stt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio:blobToB64(wav),format:"wav",lang:"ar"})});
+      vmNote("stt",vmNow()-_tStt,"(صوت)",{ok:res.ok});
       const j=await res.json().catch(()=>null);
       if(!res.ok||!j||!j.text) throw new Error((j&&(j.error||j.detail))||("HTTP_"+res.status));
       const text=String(j.text).trim(); setMicMsg("");
