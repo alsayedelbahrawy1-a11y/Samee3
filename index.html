@@ -2431,6 +2431,8 @@ function vmResolve(text){
   if(out.action==="play" && out.surah) out.ok=true;
   if(out.action && out.action!=="play" && out.action!=="none") out.ok=true;
   if(out.action==="play" && !out.surah && !out.ayah) out.ok=false;
+  /* قارئ مطلوب ومش موجود = الأمر فاشل، حتى لو السورة اتحددت */
+  if(out.reciterIntent && !out.reciter) out.ok=false;
   if(out.ok) out.confidence=1;
   return out;
 }
@@ -2457,7 +2459,8 @@ async function vmExec(c, heard, viaModel){
         const nm=c.reciterLive?`«${c.reciterLive}»`:"القارئ اللي قلته";
         logAsst(heard,`سمعت ${nm}، ومش لاقيه في قائمة القرّاء عندنا. مش هشغّل قارئ تاني بداله. جرّب اسم من القائمة (مثلًا: عبد الباسط، المنشاوي، الحصري).`);
         toast("القارئ ده مش في القائمة — مفيش تشغيل");
-        return true;
+        vmPendingFail={text:heard,at:Date.now()};
+        return false;
       }
       if(c.reciter){
         let r=RECITERS.find(x=>x.id===c.reciter.id)||null;
@@ -4098,6 +4101,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v27-b -->
+<!-- samee3 build v27-c -->
 </body>
 </html>
