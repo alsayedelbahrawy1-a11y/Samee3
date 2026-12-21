@@ -141,7 +141,8 @@
    الجهاز في localStorage، ونفس الاسم المستخدم في صفحة الفحص، فالجهاز اللي
    اتحفظ عليه المفتاح هناك هيلاقيه هنا على طول.
    ============================================================================ */
-const KEY_STORE = "samee3_quranlab_key";
+const KEY_STORES = ["samee3_quranlab_key", "quranlab_web_key", "qlk_v1_key"];
+const KEY_STORE = KEY_STORES[0];
 const KEY_RE = /^qlk_[A-Za-z0-9_\-]{6,}$/;
 let KEY = "";
 
@@ -160,17 +161,38 @@ const AR = "٠١٢٣٤٥٦٧٨٩";
 const arNum = (n) => String(n).replace(/[0-9]/g, d => AR[+d]);
 
 /* ---------- المفتاح ---------- */
-function readKey(){ try{ const v = localStorage.getItem(KEY_STORE); return (v && KEY_RE.test(v.trim())) ? v.trim() : ""; }catch(e){ log("localStorage: read blocked"); return ""; } }
+function storageDiag(){
+  let ok = true;
+  try{ localStorage.setItem("__qlk_t", "1"); localStorage.removeItem("__qlk_t"); }catch(e){ ok = false; }
+  return `الرابط: ${location.origin} — التخزين: ${ok ? "شغّال" : "مقفول (تصفح خاص؟)"}`;
+}
+function readKey(){
+  try{
+    for(const n of KEY_STORES){
+      const v = localStorage.getItem(n);
+      if(v && KEY_RE.test(v.trim())){
+        const k = v.trim();
+        if(n !== KEY_STORE){ try{ localStorage.setItem(KEY_STORE, k); log("key: migrated from " + n); }catch(e){} }
+        return k;
+      }
+    }
+    return "";
+  }catch(e){ log("localStorage: read blocked (" + (e && e.name) + ")"); return ""; }
+}
 function writeKey(v){ try{ localStorage.setItem(KEY_STORE, v); return true; }catch(e){ log("localStorage: write blocked"); return false; } }
 function dropKey(){ try{ localStorage.removeItem(KEY_STORE); }catch(e){} }
 function maskKey(k){ return "•".repeat(Math.max(6, k.length - 4)) + k.slice(-4); }
+function noKeyNote(){
+  return "مفيش مفتاح محفوظ على المتصفح ده. حطّه في الخانة اللي تحت واحفظه. " + storageDiag()
+    + " — ولو حفظته قبل كده على صفحة تانية، لازم تفتح الصفحتين من نفس المتصفح (مش متصفح التطبيق اللي وصلك منه اللينك).";
+}
 function renderKeyUi(){
   const has = !!KEY;
   $("keyBanner").className = "banner " + (has ? "ok" : "bad");
   $("keyTitle").textContent = has ? "المفتاح متسجّل" : "المفتاح مش متسجّل";
   $("keyNote").textContent = has
     ? "تمام — اضغط ابدأ واسمح للميكروفون."
-    : "حطّ المفتاح في الخانة اللي تحت واحفظه، وبعدها الأزرار هتشتغل.";
+    : noKeyNote();
   $("keySaved").hidden = !has;
   $("keyForm").hidden = has;
   if(has) $("keyMasked").textContent = maskKey(KEY);
