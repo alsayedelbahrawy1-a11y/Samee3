@@ -2108,6 +2108,7 @@ async function runLocalSmartCommand(clean){
 
 async function runCommand(raw){
   const clean=(raw||"").trim(); if(!clean) return;
+  if(!navigator.onLine && (state.aiKey || state.aiProxy)){ logAsst(clean,"المساعد محتاج إنترنت — جرّب أوامر التلاوة والتنقّل، دي شغالة بدون نت."); toast("المساعد محتاج إنترنت"); return; }
   if(state.aiKey || state.aiProxy){ await runAIAssistant(clean); }
   else { await runLocalSmartCommand(clean); }
 }
@@ -2199,6 +2200,7 @@ async function startVoiceRecorder(btnEl,hintEl,base){
     if(!blob.size){ toast("مسمعتش حاجة — جرّب تاني"); return; }
     setMicMsg("بحوّل الصوت…");
     try{
+      if(!navigator.onLine) throw new Error("offline");
       const wav=await blobToWav16k(blob);
       const res=await fetch(base+"/stt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio:blobToB64(wav),format:"wav",lang:"ar"})});
       const j=await res.json().catch(()=>null);
@@ -2210,7 +2212,7 @@ async function startVoiceRecorder(btnEl,hintEl,base){
       ran=true; await runCommand(text);
     }catch(err){
       setMicMsg("");
-      toast("تعذّر تحويل الصوت على الـWorker — "+String(err.message||err).slice(0,60));
+      toast(String(err&&err.message)==="offline" ? "تحويل الصوت محتاج إنترنت" : ("تعذّر تحويل الصوت على الـWorker — "+String(err.message||err).slice(0,60)));
     }
    }finally{ recCleanup(); if(!ran) micRestorePlayback(); }
   };
@@ -3325,6 +3327,37 @@ $("khStart").value=new Date().toISOString().slice(0,10);
 initMediaSessionHandlers();
 refreshOfflineMeta().then(updateAudioButtons);
 setMode(state.mode);
+
+/* =============== بدون نت: حالة صادقة + تخزين تلقائي =============== */
+function setOfflineUI(off){
+  document.body.classList.toggle("is-offline", !!off);
+  const tag=$("offlineTag");
+  if(off&&tag&&tag.classList.contains("show")) tag.textContent="بدون نت";
+}
+window.addEventListener("offline",()=>{ setOfflineUI(true); toast("بقيت بدون نت — القراءة والمحمّل شغالين"); });
+window.addEventListener("online",()=>{ setOfflineUI(false); toast("رجعت الشبكة"); });
+setOfflineUI(!navigator.onLine);
+
+/* تخزين كل صفحات المصحف تلقائيًا في الخلفية (٢.٦ ميجا تقريبًا) — مرة واحدة وقابل للاستكمال */
+async function autoCachePages(){
+  try{
+    if(!navigator.onLine) return;
+    if(state.pagesAuto) return;
+    const pc=await idbCount(ST_PAGES);
+    if(pc>=604) return;
+    state.pagesAuto=true;
+    await downloadAll604Pages();
+  }catch(e){}
+}
+setTimeout(autoCachePages, 9000);
+
+/* Service Worker: التطبيق نفسه يفتح بدون نت */
+if("serviceWorker" in navigator){
+  const regSW=()=>{
+    navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{ try{ reg.update(); }catch(e){} }).catch(()=>{});
+  };
+  if(document.readyState==="complete") regSW(); else window.addEventListener("load",regSW);
+}
 })();
 </script>
 </body>
