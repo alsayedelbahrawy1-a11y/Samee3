@@ -698,6 +698,18 @@ async function start(kind, cont){
 }
 
 let stopRequested = false;
+function showFatal(where, err){
+  const msg = String(err && err.message ? err.message : err).slice(0, 300);
+  const b = $("sdkBanner");
+  if(b){
+    b.hidden = false;
+    b.className = "banner bad";
+    b.innerHTML = `الصفحة مش اشتغلت صح: <code>${where}</code><small>${msg}</small>`;
+  }
+  setState("حصل خطأ في التحميل — شوف الرسالة الحمرا فوق");
+  log("FATAL " + where + ": " + msg);
+}
+
 function showError(err){
   const code = err && err.code ? err.code : (err && err.name) || "error";
   const fix = err && err.fix ? err.fix : "";
@@ -752,23 +764,34 @@ $("clipBtn").onclick = () => { stopRequested = false; start("clip"); };
 $("stopBtn").onclick = () => stop();
 $("resetBtn").onclick = () => { if(running){ stop(); } resetRun(); setState("جاهز"); };
 
-window.addEventListener("error", (e) => log("window error: " + (e.message || e.type)));
-window.addEventListener("unhandledrejection", (e) => log("unhandled: " + (e.reason && e.reason.message ? e.reason.message : String(e.reason))));
+window.addEventListener("error", (e) => {
+  log("window error: " + (e.message || e.type));
+  showFatal("window error", e.error || e.message || e.type);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  const r = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+  log("unhandled: " + r);
+  showFatal("unhandled", r);
+});
 
-renderMushaf();
-KEY = readKey();
-if(KEY) log("key: loaded from this device (" + maskKey(KEY) + ")");
-if(typeof window.QuranLab === "undefined" || !window.QuranLab.TajweedClient){
-  const b = $("sdkBanner");
-  b.hidden = false;
-  b.className = "banner bad";
-  b.innerHTML = "مكتبة Quran Lab مش اتحمّلت.<small>الشبكة قافلة <code>web.quranlab.ai</code> أو الصفحة مش على https.</small>";
-  log("loader: window.QuranLab missing");
-}else{
-  log("loader: ok");
+try{
+  renderMushaf();
+  KEY = readKey();
+  if(KEY) log("key: loaded from this device (" + maskKey(KEY) + ")");
+  if(typeof window.QuranLab === "undefined" || !window.QuranLab.TajweedClient){
+    const b = $("sdkBanner");
+    b.hidden = false;
+    b.className = "banner bad";
+    b.innerHTML = "مكتبة Quran Lab مش اتحمّلت.<small>الشبكة قافلة <code>web.quranlab.ai</code> أو الصفحة مش على https.</small>";
+    log("loader: window.QuranLab missing");
+  }else{
+    log("loader: ok");
+  }
+  renderKeyUi();
+  warmUp();
+}catch(e){
+  showFatal("init", e);
 }
-renderKeyUi();
-warmUp();
 
 /* ---------- self test hook: runs the page's own judge on published engine vectors ---------- */
 window.__judgeSelfTest = function(fixture){
