@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-sVJv/BUm9K1De3B0TprQxjzDrNCs2kNKzyYlU19fDCw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-w27MGs+MXYXoMBkirNByen1TKy2RCqzYff+TW2RVFiQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -2501,6 +2501,13 @@ function vmResolve(text){
 /* ---- تنفيذ الأمر عبر نفس أدوات التطبيق ---- */
 async function vmExec(c, heard, viaModel){
   const tag=viaModel?(typeof viaModel==="string"?" · ("+viaModel+")":" · (موديل)"):"";
+  /* الرواية بتحدد النسخة الصح من القارئ قبل أي فعل — تشغيل أو تبديل.
+     «عبد الباسط ورش» لازم توصل لعبد الباسط ورش، مش لعبد الباسط مرتل. */
+  if(c.riwaya&&c.riwaya!=="حفص"){
+    const famR=c.reciter?c.reciter.name:(c.reciterLive||"");
+    const altR=RECITERS.find(r=>r.style===c.riwaya&&famR&&vmFold(r.name).includes(vmFold(famR.split(" ").slice(-1)[0])));
+    if(altR){ c.reciter=vmReciterById(altR.id); c.riwaya=null; }
+  }
   try{
     if(c.action==="play"){
       if(c.phrase){ closeSheet("sheet-assistant"); try{ await searchQuranPhrase(c.phrase,null); }catch(e){} logAsst(heard,`بدوّر على «${esc(c.phrase)}»${tag}.`); return true; }
@@ -4281,6 +4288,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v39 -->
+<!-- samee3 build v40 -->
 </body>
 </html>
