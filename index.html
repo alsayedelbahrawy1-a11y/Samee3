@@ -2578,7 +2578,8 @@ async function vmGeminiAudio(ab){
         {text:vmCatalogPrompt()+"\n\nده تسجيل صوتي لأمر في التطبيق. حوّله لأمر واحد وأعد JSON فقط."},
         {inlineData:{mimeType:"audio/wav",data:blobToB64(ab)}}]}],
       generationConfig:{temperature:0,maxOutputTokens:220}};
-    const model=state.aiModel||"gemini-2.5-flash";
+    /* موديل Gemini مطلوب هنا: لو الإعداد محفوظ على موديل Cloudflare من نوع cf بنستخدم موديل Gemini افتراضي */
+    const model=/^gemini/i.test(String(state.aiModel||""))?state.aiModel:"gemini-2.5-flash";
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
     const ms=Math.round(vmNow()-t0);
@@ -4101,6 +4102,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v27-c -->
+<!-- samee3 build v27-d -->
 </body>
 </html>
