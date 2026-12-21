@@ -2742,7 +2742,7 @@ async function t3Follow(vk){
 
 /* ---------- الشريط ---------- */
 function t3UpdateChip(){
-  const n=T3.mistakes.size;
+  const n=t3MistakeWords().size;
   const chip=$("t3Chip"); if(!chip) return;
   $("t3ChipN").textContent=toAr(n);
   chip.classList.toggle("bad",n>0);
@@ -2791,8 +2791,20 @@ function t3ExitPage(){
 }
 
 /* ---------- الملخّص ---------- */
+/* الغلطة الواحدة ممكن تيجي من فحصين (المحرّك + فحص الحروف): بنعدّها مرة واحدة على الكلمة */
+function t3MistakeWords(){
+  const by=new Map();
+  const rank=c=>c==="wrong_word"?3:c==="added_word"?2:c==="letter_diff"?1:0;
+  for(const m of T3.mistakes.values()){
+    const l=m.location; if(!l) continue;
+    const k=l.surah+":"+l.ayah+":"+l.word;
+    const prev=by.get(k);
+    if(!prev||rank(m.errorClass)>rank(prev.errorClass)) by.set(k,Object.assign({},m));
+  }
+  return by;
+}
 function t3RenderRes(){
-  const mis=[...T3.mistakes.values()];
+  const mis=[...t3MistakeWords().values()];
   if($("t3Count")) $("t3Count").textContent=toAr(mis.length);
   const box=$("t3Mistakes");
   if(box) box.innerHTML=mis.length?mis.map(m=>{
