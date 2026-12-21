@@ -2337,8 +2337,18 @@ function vmResolveReciter(text){
     }
     if(sc>0) cands.push({score:sc+(r.egypt?1:0),item:r});
   }
-  const b=vmBestOf(cands);
-  if(b.ambiguous) return {ambiguous:true,candidates:cands.slice(0,3).map(c=>c.item.shortName)};
+  /* نفس القارئ بعدة أنماط (مرتل/مجود/معلم) = مرشح واحد، مش التباس.
+     الأنماط المفضلة بالترتيب: مرتل ثم مجود ثم المعلم. */
+  const styleRank=(st)=>({ "مرتل":0, "مجود":1, "المعلم":2 }[st]!==undefined?{ "مرتل":0, "مجود":1, "المعلم":2 }[st]:3);
+  const groups=new Map();
+  for(const c of cands){
+    const key=vmFlat(c.item.name);
+    const prev=groups.get(key);
+    if(!prev) groups.set(key,{score:c.score,item:c.item});
+    else if(c.score>prev.score||(c.score===prev.score&&styleRank(c.item.style)<styleRank(prev.item.style))){ prev.score=Math.max(prev.score,c.score); prev.item=c.item; }
+  }
+  const b=vmBestOf([...groups.values()]);
+  if(b.ambiguous) return {ambiguous:true,candidates:[...new Set([...groups.values()].map(v=>v.item.shortName))].slice(0,4)};
   return b.best?b.best.item:null;
 }
 /* اسم قارئ مجهول: كلمة بعد «بصوت/للشيخ/الشيخ/القارئ/للقارئ» مش موجودة في الكتالوج */
@@ -2415,7 +2425,6 @@ function vmResolve(text){
     if(toks.length===1 && !/(الرحمن|الرحمان)/.test(toks[0])){ out.reciterLive=toks[0]; }
   }
   /* ناقص حاجة معروفة: نسأل عليها محليًا بدل ما نبعتها للموديل */
-  if(out.action==="play" && !out.surah) out.askable=true;
   if(out.riwaya && !out.reciter && !out.reciterLive) out.askable=true;
   if(out.reciterAmbiguous) out.askable=true;
   if(out.reciterIntent && !out.reciter) out.askable=true;
@@ -2600,7 +2609,15 @@ async function runVoiceCommand(text){
     const tm=vmNow();
     const m=await vmModel(text);
     vmNote("model",vmNow()-tm,text,m);
-    if(m&&m.ok){ const okExec=await vmExec(m,text,true); vmNote("model_total",vmNow()-t0,text,{ok:okExec,action:m.action,surah:m.surah}); return; }
+    if(m&&m.ok){
+      /* القارئ اللي المستخدم قاله هو اللي يتنفّذ — الموديل مالوش دعوة يغيّره */
+      if(local.reciter) m.reciter=local.reciter;
+      else if(local.reciterIntent){ vmFail(text,local,"مش هغيّر القارئ اللي قاله"); return; }
+      if(local.surah) m.surah=local.surah;
+      const okExec=await vmExec(m,text,true);
+      vmNote("model_total",vmNow()-t0,text,{ok:okExec,action:m.action,surah:m.surah});
+      return;
+    }
     if(local.signal){ vmFail(text,local,"مش لاقي أمر مطابق"); vmNote("model_total",vmNow()-t0,text,local); return; }
     /* مش أمر خالص (سؤال) — نسيبه للمساعد الحر زي الأول */
     await runAIAssistant(text);
