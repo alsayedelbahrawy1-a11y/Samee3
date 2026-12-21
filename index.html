@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-DbCvUp7LGD1u/A5WMT2EeTlkCWLXTlk6dkgb8qLyC9o='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-KLO3z2xYAEvsb1M9fquPR1tDqC1QYG4hqfLzLRzFPGY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -2546,10 +2546,12 @@ function vmResolve(text){
   }
   const rw=vmResolveRiwaya(raw); if(rw){ out.riwaya=rw; out.signal=true; }
   /* النمط: مجود / مرتل / المعلم — القارئ الواحد ليه أكتر من نمط في القائمة */
-  if(/(^|\s)(مجود|مجوده)(\s|$)/.test(nb)) out.style="مجود";
+  if(/(^|\s)ل?(مجود|مجوده)(\s|$)/.test(nb)) out.style="مجود";
   else if(/(^|\s)(معلم|المعلم|للمعلم)(\s|$)/.test(nb)) out.style="المعلم";
-  else if(/(^|\s)(مرتل|مرتله)(\s|$)/.test(nb)) out.style="مرتل";
+  else if(/(^|\s)ل?(مرتل|مرتله)(\s|$)/.test(nb)) out.style="مرتل";
   if(out.style) out.signal=true;
+  /* «غير من مرتل لمجود» · «خليها مجود» · «رجعها مرتل» — تبديل نمط القارئ الحالي */
+  if(out.style && !out.surah && /(غير|بدل|بدّل|خليها|خلي|رجعها|رجع|ارجع|حول|حولها)/.test(nb)){ out.action="change_reciter"; out.styleTarget=out.style; }
   /* الجملة بتطلب قارئ صريح؟ لو آه ولقيناهوش: مفيش تشغيل بأي قارئ تاني */
   out.reciterIntent=/(بصوت|للشيخ|الشيخ|القارئ|للقارئ|بقراءه|بصوت الشيخ|غير القارئ|بدل القارئ|بدّل القارئ|بدل الشيخ|بدّل الشيخ|خلي\s|اقرا لي بصوت|اقرأ لي بصوت)/.test(nb);
   if(out.reciterIntent&&!out.reciter&&!out.reciterAmbiguous){
@@ -2575,7 +2577,7 @@ function vmResolve(text){
   out.reciterStrong=!!(out.reciter && (reciterCue || vmFlat(raw)===vmFlat(out.reciter.name) || vmFlat(raw).includes(vmFlat(out.reciter.shortName))));
   if(!out.action && out.reciter && !out.surah && out.reciterStrong) out.action="change_reciter";
   /* «خلي X يقرأ» · «اقرأ لي بصوت X» · «من نفس المكان» = تبديل قارئ، مش تشغيل سورة */
-  if(out.reciter && !out.surah && /(^|\s)(خلي|خلى|سيب)\s|(اقرا لي|اقرأ لي|اقرالي|اقرألي)\s+(بصوت|للشيخ|الشيخ)|(غير|بدل|بدّل)\s+(القار(ئ|ي|ى)|الشيخ)|(من نفس المكان|اللي انا فيه|من مكاني|نفس المكان)/.test(nb)) out.action="change_reciter";
+  if(out.reciter && !out.surah && /(^|\s)(خلي|خلى|سيب|رجع|رجّع)\s|(اقرا لي|اقرأ لي|اقرالي|اقرألي)\s+(بصوت|للشيخ|الشيخ)|(غير|بدل|بدّل)\s+(ل|لي|لـ)?\s*(القار(ئ|ي|ى)|الشيخ)?|(من نفس المكان|اللي انا فيه|من مكاني|نفس المكان)/.test(nb)) out.action="change_reciter";
   /* تسميع مالوش سورة */
   if(out.action==="tasmee3"){ out.surah=null; out.ayah=null; }
   /* في «شغل X سورة Y» الكلمة الزايدة X غالبًا اسم قارئ مش في القائمة */
@@ -2668,6 +2670,21 @@ async function vmExec(c, heard, viaModel){
         const sameAction=!!(pc&&pc.action&&(pc.action==="play"||pc.action==="change_reciter"));
         if(sameAction&&(sameSurah||sameRec)) vmLearnAdd(vmPendingFail.text,{action:"play",surah:parseVK(state.curVK)[0],reciter:c.reciter});
         vmPendingFail=null;
+      }
+      /* نمط مطلوب: بنجيب نسخة نفس القارئ بالنمط ده. مفيش نسخة؟ بنقول، مش بنبدّل بصمت */
+      if(c.styleTarget){
+        const curR=getReciter();
+        const base=c.reciter?c.reciter.name:(curR?curR.name:null);
+        if(!base){ logAsst(heard,"مش عارف أغيّر النمط من غير ما يكون فيه قارئ محدّد."); toast("حدّد القارئ الأول"); return true; }
+        const variant=allKnownReciters().find(x=>x.name===base&&x.style===c.styleTarget);
+        if(!variant){
+          const have=[...new Set(allKnownReciters().filter(x=>x.name===base).map(x=>x.style))].join(" / ");
+          const shortN=(curR&&curR.name===base)?curR.shortName:(c.reciter?c.reciter.shortName:base);
+          logAsst(heard,`${shortN} عندي ${have} بس — مفيش «${c.styleTarget}» مسجّل له، ومش هشغّلك حاجة تانية وأقولك إنها ${c.styleTarget}.`);
+          toast("النمط ده مش متاح للقاريء ده");
+          return true;
+        }
+        c.reciter=variant;
       }
       if(!c.reciter){
         const nm=c.reciterLive?`«${c.reciterLive}»`:"القارئ الجديد";
@@ -4619,6 +4636,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v51 -->
+<!-- samee3 build v52 -->
 </body>
 </html>
