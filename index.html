@@ -2511,7 +2511,7 @@ function t3MaskAll(){
   window.__t3Range=T3.range?{s:T3.range.s,a1:T3.range.a1,a2:T3.range.a2}:null;
   T3.marks=new Map();
   T3.words.forEach(w=>T3.marks.set(t3KeyOf(w),"t3-mask"));
-  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[];
+  T3.curKey=null; T3.posIdx=-1; T3.start=null; T3.startInfo=null; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null;
   T3.lastState="";
 }
 function t3Paint(){
@@ -2616,7 +2616,25 @@ function t3OnPosition(ev){
   }
   /* قراءة بالترتيب: المكان بيتحرك كلمة ورا كلمة بس. أي قفزة لموضع تاني في الصفحة بتتجاهل. */
   if(T3.cursor===null) T3.cursor=Math.max(sIdx,idx-1);
-  if(idx>T3.cursor+2){ T3.jumps=(T3.jumps||0)+1; return; }
+  if(idx<T3.cursor-1) T3.repeats=(T3.repeats||0)+1;
+  if(idx>T3.cursor+2){
+    /* مش بنتحرك للمكان التاني: الكلمة اللي مستنيينها بتتحسب غلط، ونستنى اللي بعدها */
+    T3.jumps=(T3.jumps||0)+1;
+    if(T3.lastJumpKey!==key){
+      T3.lastJumpKey=key;
+      const i2=T3.cursor;
+      if(i2>=0&&i2<T3.words.length){
+        const w2=T3.words[i2], k2=t3KeyOf(w2), id="jump:"+key;
+        T3.mistakes.set(id,{id,errorClass:"wrong_word",location:{surah:w2.s,ayah:w2.a,word:w2.w}});
+        t3Later(()=>{ T3.marks.set(k2,"t3-wrong"); t3Paint(); });
+        T3.cursor=i2+1;
+        t3SetCur(T3.cursor<T3.words.length?t3KeyOf(T3.words[T3.cursor]):k2);
+        t3UpdateChip(); t3RenderRes(); t3Paint();
+      }
+    }
+    return;
+  }
+  T3.lastJumpKey=null;
   t3RevealLater(Math.max(T3.cursor,sIdx),idx);
   T3.posIdx=Math.max(T3.posIdx,idx);
   T3.cursor=Math.max(T3.cursor,idx+1);
@@ -2750,6 +2768,10 @@ async function t3RunStrict(){
     $("t3Strict").innerHTML=`<div class="t3-empty">لسه ما بدأتش التسميع — مفيش فحص حروف.</div>`;
     return null;
   }
+  if((T3.repeats||0)>2){
+    $("t3Strict").innerHTML=`<div class="t3-empty">كرّرت آية أثناء التسميع — فحص الحروف مش دقيق هنا، وعدّاد الغلطات هو المرجع.</div>`;
+    return null;
+  }
   $("t3Strict").innerHTML=`<div class="t3-empty">بيفحص الحروف…</div>`;
   await new Promise(r=>setTimeout(r,20));
   const a0=T3.start?T3.start.idx:0, b0=T3.posIdx>=0?T3.posIdx:T3.words.length-1;
@@ -2808,7 +2830,7 @@ async function t3Begin(opts){
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
-    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[];
+    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null;
     t3MaskAll();
     t3EnterPage();
     renderPages(0);
