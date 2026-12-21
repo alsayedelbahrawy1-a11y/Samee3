@@ -303,7 +303,7 @@ html,body{overflow-x:hidden}
 }
 @media (max-width:420px){
   .sheet-head{padding:9px 12px;gap:8px}
-  .sheet-head strong{font-size:.98rem;line-height:1.35;white-space:normal}
+  .sheet-head strong{font-size:.98rem;line-height:1.35;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:right}
   .sheet-head{flex-wrap:nowrap}
   .sheet-head > strong, .sheet-head > div:first-child{min-width:0;overflow-wrap:anywhere}
 
@@ -4576,6 +4576,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v48 -->
+<!-- samee3 build v49 -->
 </body>
 </html>
