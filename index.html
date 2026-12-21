@@ -775,19 +775,29 @@ const store={
 };
 
 /* IndexedDB v2 */
-const IDB_NAME="samee3_audio_idb_v1", ST_AUDIO="surahs", ST_PAGES="pages", ST_FONTS="fonts";
+const IDB_NAME="samee3_audio_idb_v1", ST_AUDIO="surahs", ST_PAGES="pages", ST_FONTS="fonts", ST_META="surahsMeta";
+/* بيانات وصفية منفصلة عن الملفات الصوتية: بنقرأ القائمة من غير ما نلمس أي ملف */
+function metaOf(x){ x=x||{}; return {key:x.key,recId:x.recId,recName:x.recName,recStyle:x.recStyle,surah:x.surah,size:x.size||(x.blob?x.blob.size:0),ts:x.ts||0}; }
 let idbProm=null;
 function openIDB(){
   if(idbProm) return idbProm;
   idbProm=new Promise((res,rej)=>{
     if(!window.indexedDB){ rej(new Error("no_idb")); return; }
     try{
-      const req=indexedDB.open(IDB_NAME,2);
+      const req=indexedDB.open(IDB_NAME,3);
       req.onupgradeneeded=()=>{
-        const db=req.result;
+        const db=req.result, tx=req.transaction;
         if(!db.objectStoreNames.contains(ST_AUDIO)) db.createObjectStore(ST_AUDIO,{keyPath:"key"});
         if(!db.objectStoreNames.contains(ST_PAGES)) db.createObjectStore(ST_PAGES,{keyPath:"page"});
         if(!db.objectStoreNames.contains(ST_FONTS)) db.createObjectStore(ST_FONTS,{keyPath:"name"});
+        if(!db.objectStoreNames.contains(ST_META)){
+          const ms=db.createObjectStore(ST_META,{keyPath:"key"});
+          /* ترحيل مرة واحدة: سجل سجل بالمؤشر، مش getAll لكل الملفات */
+          try{
+            const cur=tx.objectStore(ST_AUDIO).openCursor();
+            cur.onsuccess=()=>{ const c=cur.result; if(!c) return; try{ ms.put(metaOf(c.value)); }catch(e){} c.continue(); };
+          }catch(e){}
+        }
       };
       req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error);
     }catch(e){ rej(e); }
@@ -799,8 +809,31 @@ async function idbPut(st,rec){ try{ const db=await openIDB(); return await new P
 async function idbDel(st,k){ try{ const db=await openIDB(); return await new Promise(r=>{ const tx=db.transaction(st,"readwrite"); tx.objectStore(st).delete(k); tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); }); }catch(e){ return false; } }
 async function idbCount(st){ try{ const db=await openIDB(); return await new Promise(r=>{ const q=db.transaction(st,"readonly").objectStore(st).count(); q.onsuccess=()=>r(q.result||0); q.onerror=()=>r(0); }); }catch(e){ return 0; } }
 async function idbAllKeys(st){ try{ const db=await openIDB(); return await new Promise(r=>{ const q=db.transaction(st,"readonly").objectStore(st).getAllKeys(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>r([]); }); }catch(e){ return []; } }
+async function idbReadMeta(){
+  const db=await openIDB();
+  return await new Promise(r=>{ const q=db.transaction(ST_META,"readonly").objectStore(ST_META).getAll(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>r([]); });
+}
+/* ترحيل احتياطي: لو المتجر الوصفي فاضي والملفات موجودة، بنكتبه من غير ما نحمّل الملفات */
+async function idbMigrateAudioMeta(){
+  try{
+    const db=await openIDB();
+    return await new Promise(r=>{
+      const tx=db.transaction([ST_AUDIO,ST_META],"readwrite"), ms=tx.objectStore(ST_META);
+      const cur=tx.objectStore(ST_AUDIO).openCursor();
+      cur.onsuccess=()=>{ const c=cur.result; if(!c) return; try{ ms.put(metaOf(c.value)); }catch(e){} c.continue(); };
+      tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); tx.onabort=()=>r(false);
+    });
+  }catch(e){ return false; }
+}
 async function idbAllAudioMeta(){
-  try{ const db=await openIDB(); return await new Promise(r=>{ const q=db.transaction(ST_AUDIO,"readonly").objectStore(ST_AUDIO).getAll(); q.onsuccess=()=>r((q.result||[]).map(x=>({key:x.key,recId:x.recId,recName:x.recName,recStyle:x.recStyle,surah:x.surah,size:x.size||(x.blob?x.blob.size:0),ts:x.ts||0}))); q.onerror=()=>r([]); }); }catch(e){ return []; }
+  try{
+    let rows=await idbReadMeta();
+    if(!rows.length){
+      const keys=await idbAllKeys(ST_AUDIO);
+      if(keys.length){ await idbMigrateAudioMeta(); rows=await idbReadMeta(); }
+    }
+    return rows.map(metaOf);
+  }catch(e){ return []; }
 }
 
 const SURAHS=[
@@ -1027,14 +1060,21 @@ function normAr(s){
     .replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
     .replace(/[^\u0621-\u064A0-9\s]/g," ").replace(/\s+/g," ").trim();
 }
+/* حدود الكلمات العربية: \b في جافاسكريبت بتعتبر الحروف اللاتينية والأرقام بس
+   "حروف كلمة"، فكل حرف عربي عندها مش حرف كلمة، وبالتالي الأنماط دي مكانت بتطابق أبدًا. */
+const AR_RANGE="\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF";
+const AR_NOT="[^"+AR_RANGE+"A-Za-z0-9_]";
+const AR_NEXT="(?!"+"["+AR_RANGE+"A-Za-z0-9_]"+")";
+function arRe(pat){ return new RegExp("(^|"+AR_NOT+")(?:"+pat+")"+AR_NEXT,"g"); }
+function arTest(str,pat){ return new RegExp("(^|"+AR_NOT+")(?:"+pat+")"+AR_NEXT).test(str); }
 function fixQuranSttSpelling(s){
   return normAr(s)
-    .replace(/\bيايها\b/g,"يا ايها")
-    .replace(/\bاتقو\b/g,"اتقوا").replace(/\bواتقو\b/g,"واتقوا")
-    .replace(/\bامنو\b/g,"امنوا").replace(/\bقالو\b/g,"قالوا")
-    .replace(/\bاعملو\b/g,"اعملوا").replace(/\bيقولو\b/g,"يقولوا")
-    .replace(/\bالسموات\b/g,"السماوات").replace(/\bالسموت\b/g,"السماوات")
-    .replace(/\bالصلوه\b/g,"الصلاه").replace(/\bالزكوه\b/g,"الزكاه")
+    .replace(arRe("يايها"),"$1يا ايها")
+    .replace(arRe("اتقو"),"$1اتقوا").replace(arRe("واتقو"),"$1واتقوا")
+    .replace(arRe("امنو"),"$1امنوا").replace(arRe("قالو"),"$1قالوا")
+    .replace(arRe("اعملو"),"$1اعملوا").replace(arRe("يقولو"),"$1يقولوا")
+    .replace(arRe("السموات"),"$1السماوات").replace(arRe("السموت"),"$1السماوات")
+    .replace(arRe("الصلوه"),"$1الصلاه").replace(arRe("الزكوه"),"$1الزكاه")
     .replace(/\s+/g," ").trim();
 }
 function qSkel(w){ return normAr(w).replace(/صلو/g,"صل").replace(/زكو/g,"زك").replace(/حيو/g,"حي").replace(/ا/g,"").replace(/ه$/,""); }
@@ -1133,7 +1173,7 @@ function startTimeSleep(mins){
   updateTimerUI();
 }
 async function activateTimerFromSheet(){
-  cancelSleepTimer(true); if(state.mode==="reader") setMode("listen");
+  cancelSleepTimer(true); if(state.mode==="reader") setMode("listen", true);
   if(state.tmScopeSel==="time"){
     const mins=Math.max(1,Math.min(600,+$("tmCustomMin").value||state.tmMinSel||15));
     startTimeSleep(mins); if(audioEl.paused) togglePlay(); closeSheet("sheet-timer"); toast(`مؤقت إيقاف بعد ${toAr(mins)} دقيقة`); return;
@@ -1393,7 +1433,7 @@ audioEl.addEventListener("playing",()=>{
 function resumeLastListening(){
   if(!state.lastListen){ togglePlay(); return; }
   const ll=state.lastListen; state.reciterId=ll.reciterId||state.reciterId; state.curVK=ll.vk; state.page=ll.page||getSurah(ll.surah)[4]; state.resumeDismissed=true;
-  if(state.mode!=="listen") setMode("listen");
+  if(state.mode!=="listen") setMode("listen", true);
   playVK(ll.vk, (ll.audioMode==="continuous"&&ll.reciterId===state.reciterId&&ll.timeSec>1)?ll.timeSec:null);
 }
 function togglePlay(){
@@ -1549,7 +1589,7 @@ async function execAITool(name, args){
     case "play_ayah": {
       if(args.reciter_name || args.style) await findAndSelectReciter(args.reciter_name || getReciter().name, args.style);
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
-      if(state.mode!=="listen") setMode("listen");
+      if(state.mode!=="listen") setMode("listen", true);
       const s=Math.max(1,Math.min(114,Number(args.surah)||1));
       const a=Math.max(1,Math.min(getSurah(s)[2],Number(args.ayah)||1));
       await playVK(`${s}:${a}`);
@@ -1558,7 +1598,7 @@ async function execAITool(name, args){
     case "play_surah": {
       if(args.reciter_name || args.style) await findAndSelectReciter(args.reciter_name || getReciter().name, args.style);
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
-      if(state.mode!=="listen") setMode("listen");
+      if(state.mode!=="listen") setMode("listen", true);
       const s=Math.max(1,Math.min(114,Number(args.surah)||1));
       await playVK(`${s}:1`);
       return { ok:true, playing:`سورة ${getSurah(s)[1]}`, reciter:`${getReciter().shortName} (${getReciter().style})` };
@@ -1571,7 +1611,7 @@ async function execAITool(name, args){
       let t=Math.max(1,Math.min(last,Number(args.to_ayah)||last));
       if(t<f){ const z=f; f=t; t=z; }
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
-      if(state.mode!=="listen") setMode("listen");
+      if(state.mode!=="listen") setMode("listen", true);
       state.playRange={s,from:f,to:t}; updateRangePill();
       closeSheet("sheet-assistant");
       await playVK(`${s}:${f}`);
@@ -1583,7 +1623,7 @@ async function execAITool(name, args){
       if(!matches.length) return { ok:false, error:"لم تُوجد مطابقة دقيقة للنص" };
       const best=matches[0];
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
-      if(state.mode!=="listen") setMode("listen");
+      if(state.mode!=="listen") setMode("listen", true);
       await playVK(`${best.surah.number}:${best.numberInSurah}`);
       return {
         ok:true, played:`${getSurah(best.surah.number)[1]}:${best.numberInSurah}`,
@@ -1631,7 +1671,7 @@ async function execAITool(name, args){
       if(!b) return {ok:false};
       const rep=args.repeats!==undefined?Number(args.repeats):1;
       state.activeTimer={type:"scope",...b,repGoal:rep,repDone:0};
-      updateTimerUI(); if(state.mode==="reader") setMode("listen"); await playVK(`${b.startS}:${b.startA}`);
+      updateTimerUI(); if(state.mode==="reader") setMode("listen", true); await playVK(`${b.startS}:${b.startA}`);
       return { ok:true, scope:b.label, repeats:rep };
     }
     case "set_theme": applyTheme(args.theme); return { ok:true, theme:args.theme };
@@ -1768,7 +1808,7 @@ async function runLocalSmartCommand(clean){
   const n = normAr(clean);
 
   // 0) Direct Controls
-  if(/\b(وقف|اسكت|ايقاف|اقفل الصوت)\b/.test(n)){ stopAudio(false); logAsst(clean,"تم إيقاف التلاوة."); toast("تم الإيقاف"); return; }
+  if(arTest(n,"وقف|اسكت|ايقاف|اقفل الصوت")){ stopAudio(false); logAsst(clean,"تم إيقاف التلاوة."); toast("تم الإيقاف"); return; }
   if(/(كمل من اخر|استكمل|تابع الاستماع|اخر مكان|اللي كنت واقف)/.test(n) || /^\s*(كمل|استمر|واصل|شغل)\s*$/.test(n)){
     closeSheet("sheet-assistant"); resumeLastListening();
     const ll=state.lastListen; logAsst(clean, ll?`جارٍ الاستكمال من ${getSurah(ll.surah)[1]} · آية ${toAr(ll.ayah)}.`:`جارٍ استكمال التلاوة.`); return;
@@ -1797,7 +1837,7 @@ async function runLocalSmartCommand(clean){
     if(r.keys.some(k=>n.includes(normAr(k)))){ if(!style||r.style===style){ rec=r; break; } if(!rec) rec=r; }
   }
   if(style&&rec&&rec.style!==style){ const alt=RECITERS.find(r=>r.name===rec.name&&r.style===style); if(alt) rec=alt; }
-  const vtm=n.match(/(?:بصوت|للشيخ|الشيخ|بقراءه|القارئ)\s+([^\d]+?)(?:\s+(?:مرتل|مرتله|مجود|مجوده|معلم|للمعلم|ورش|قالون|وحط|ومؤقت|مؤقت|وكمل|وبعدها|من\s+سوره|سوره|ايه)\b|$)/);
+  const vtm=n.match(/(?:بصوت|للشيخ|الشيخ|بقراءه|القارئ)\s+([^\d]+?)(?:\s+(?:مرتل|مرتله|مجود|مجوده|معلم|للمعلم|ورش|قالون|وحط|ومؤقت|مؤقت|وكمل|وبعدها|من\s+سوره|سوره|ايه)(?![\u0600-\u06FF\u0750-\u077F\u08A0-\u08FFA-Za-z0-9_])|$)/);
   if(!rec&&vtm&&vtm[1].trim().length>=3) rawUnknownRec=vtm[1].trim();
   if(!rec&&rawUnknownRec){ toast(`جارٍ البحث عن ${rawUnknownRec}…`); rec=await resolveLiveReciterByName(rawUnknownRec); }
   if(rec){ state.reciterId=rec.id; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); }
@@ -1806,12 +1846,12 @@ async function runLocalSmartCommand(clean){
   const core = n
     .replace(/(?:و?\s*حط\s*)?(?:مؤقت|نام بعد|اقفل بعد|وقف بعد)\s*[0-9]+(?:\s*(?:دقيقه|دقايق|دقائق|د))?/g," ")
     .replace(/(?:بصوت|للشيخ|الشيخ|بقراءه|القارئ)\s+.*$/," ")
-    .replace(/\b(مرتل|مرتله|مجود|مجوده|معلم|للمعلم|ورش|قالون)\b/g," ")
-    .replace(/\b(عاوز|عايز|ابغي|ابي|ممكن|لو سمحت|يا سميع|اسمعني|اسمع|شغلي|شغل|اقرا لي|اقرالي|اقرا|تلاوه|افتحلي|افتح|هاتلي|هات|وكمل|يكمل|بعدها|لحد ما اوقفه|علي طول|حاجة|حاجه|لـ)\b/g," ")
+    .replace(arRe("مرتل|مرتله|مجود|مجوده|معلم|للمعلم|ورش|قالون"),"$1 ")
+    .replace(arRe("عاوز|عايز|ابغي|ابي|ممكن|لو سمحت|يا سميع|اسمعني|اسمع|شغلي|شغل|اقرا لي|اقرالي|اقرا|تلاوه|افتحلي|افتح|هاتلي|هات|وكمل|يكمل|بعدها|لحد ما اوقفه|علي طول|حاجة|حاجه|لـ"),"$1 ")
     .replace(/\s+/g," ").trim();
 
   if(!core && timerMins){
-    startTimeSleep(timerMins); if(state.mode==="reader") setMode("listen"); if(audioEl.paused) togglePlay();
+    startTimeSleep(timerMins); if(state.mode==="reader") setMode("listen", true); if(audioEl.paused) togglePlay();
     closeSheet("sheet-assistant"); logAsst(clean,`تم ضبط مؤقت ${toAr(timerMins)} دقيقة.`); return;
   }
 
@@ -1830,7 +1870,7 @@ async function runLocalSmartCommand(clean){
   for(const fa of FAMOUS_AYAHS){
     if(fa.keys.some(k=>core.includes(k)||n.includes(k))){
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
-      if(state.mode!=="listen") setMode("listen");
+      if(state.mode!=="listen") setMode("listen", true);
       closeSheet("sheet-assistant");
       await playVK(`${fa.s}:${fa.a}`);
       if(timerMins) startTimeSleep(timerMins);
@@ -1842,12 +1882,12 @@ async function runLocalSmartCommand(clean){
   // 5) STRICT Surah Match Rule — NEVER confuses verse text ("يا أيها الناس اتقوا ربكم") with Surah Al-Nas!
   let explicitSurah = null;
   let explicitAyah = null;
-  const hasWordSurah = /\b(سوره|سورة)\b/.test(core);
+  const hasWordSurah = arTest(core,"سوره|سورة");
   const sortedSurahs = [...SURAHS].sort((a,b)=>b[1].length-a[1].length);
 
   if(hasWordSurah){
-    const afterSurah = core.match(/\b(?:سوره|سورة)\s+([^\d]+)/);
-    const seg = afterSurah ? afterSurah[1] : core;
+    const afterSurah = core.match(arRe("(?:سوره|سورة)\\s+([^\\d]+)"));
+    const seg = afterSurah ? afterSurah[2] : core;
     for(const s of sortedSurahs){
       const sn=normAr(s[1]);
       if(sn.length<=2 ? seg.split(" ").includes(sn) : seg.includes(sn)){ explicitSurah=s; break; }
@@ -1858,7 +1898,7 @@ async function runLocalSmartCommand(clean){
       const sn=normAr(s[1]);
       const leftover = core
         .replace(sn,"")
-        .replace(/\b(ايه|الايه|رقم|من|في|اول|اخر|\d{1,3})\b/g," ")
+        .replace(arRe("ايه|الايه|رقم|من|في|اول|اخر|\\d{1,3}"),"$1 ")
         .replace(/\s+/g," ").trim();
       const matchedName = sn.length<=2 ? core.split(" ").includes(sn) : core.includes(sn);
       if(matchedName && leftover.length === 0){ explicitSurah=s; break; }
@@ -1896,7 +1936,7 @@ async function runLocalSmartCommand(clean){
     if(silent){ state.page=explicitSurah[4]; goToPage(explicitSurah[4]); logAsst(clean,`تم فتح سورة ${explicitSurah[1]}.`); }
     else {
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
-      if(state.mode!=="listen") setMode("listen");
+      if(state.mode!=="listen") setMode("listen", true);
       await playVK(`${explicitSurah[0]}:${ta}`);
       if(timerMins) startTimeSleep(timerMins);
       logAsst(clean,`▶ سورة ${explicitSurah[1]}${ta>1?` · آية ${toAr(ta)}`:""} — ${getReciter().shortName} (${getReciter().style})${timerMins?` · مؤقت ${toAr(timerMins)} د`:""} · يكمل تلقائيًا.`);
@@ -1906,14 +1946,14 @@ async function runLocalSmartCommand(clean){
   }
 
   // 6) FULL-QURAN PHRASE SEARCH (handles "يا أيها الناس اتقوا ربكم", "قل أعوذ برب الناس", etc.!)
-  const phraseQuery = core.replace(/\b(الايه|ايه|اللي|بتقول|قول|قوله|تعالي|سوره|من|في)\b/g," ").replace(/\s+/g," ").trim();
+  const phraseQuery = core.replace(arRe("الايه|ايه|اللي|بتقول|قول|قوله|تعالي|سوره|من|في"),"$1 ").replace(/\s+/g," ").trim();
   if(phraseQuery.length >= 4){
     toast("جارٍ البحث عن الآية في المصحف…");
     const matches = await searchQuranPhrase(phraseQuery, null);
     if(matches.length){
       const best = matches[0], sN = best.surah.number, aN = best.numberInSurah;
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
-      if(state.mode!=="listen") setMode("listen");
+      if(state.mode!=="listen") setMode("listen", true);
       await playVK(`${sN}:${aN}`);
       if(timerMins) startTimeSleep(timerMins);
       const more = matches.length>1 ? ` — اختر موضعًا آخر إن كنت تقصده:` : "";
@@ -2105,6 +2145,7 @@ async function downloadSurahOffline(surahNum, silentUI){
       blob=new Blob(chunks,{type:res.headers.get("content-type")||"audio/mpeg"});
     } else blob=await res.blob();
     await idbPut(ST_AUDIO,{key:`${rec.id}:${surahNum}`,recId:rec.id,recName:rec.shortName,recStyle:rec.style,surah:surahNum,blob,size:blob.size,timings:meta.timings||[],ts:Date.now()});
+    await idbPut(ST_META,{key:`${rec.id}:${surahNum}`,recId:rec.id,recName:rec.shortName,recStyle:rec.style,surah:surahNum,size:blob.size,ts:Date.now()});
     if(!silentUI){ wrap.classList.add("hidden"); toast(`تم حفظ ${sInfo[1]} (${fmtMB(blob.size)})`); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); }
     return true;
   }catch(e){ if(!silentUI){ wrap.classList.add("hidden"); toast("تعذّر التحميل"); } return false; }
@@ -2166,8 +2207,9 @@ function buildLinesHTML(data){
       if(w.type==="bismillah") return `<span class="qb" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
       if(w.type==="end") return `<span class="qe" data-vk="${w.verse_key}" data-end-vk="${w.verse_key}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
       if(w.type==="word"){
-        if(isHifz||state.tasmee3){ const wi=state.hifzWords.length, wt=w.text||""; state.hifzWords.push({vk:w.verse_key,norm:normAr(wt),skel:qSkel(wt),st:state.tasmee3?"vis":(state.hifzAllShown?"peek":"masked")}); const _vk=String(w.verse_key||""), _sa=_vk.split(":"), _s=+_sa[0], _a=+_sa[1], _R=window.__t3Range; const _m=(state.tasmee3&&_R&&_s===_R.s&&_a>=_R.a1&&_a<=_R.a2)?" masked":""; return `<span class="${state.tasmee3?"qw t3w"+_m:(state.hifzAllShown?"qw peek":"qw masked")}" data-vk="${w.verse_key}" data-wi="${wi}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`; }
-        return `<span class="qw" data-vk="${w.verse_key}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
+        const escW=String(w.text||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+        if(isHifz||state.tasmee3){ const wi=state.hifzWords.length, wt=w.text||""; state.hifzWords.push({vk:w.verse_key,norm:normAr(wt),skel:qSkel(wt),st:state.tasmee3?"vis":(state.hifzAllShown?"peek":"masked")}); const _vk=String(w.verse_key||""), _sa=_vk.split(":"), _s=+_sa[0], _a=+_sa[1], _R=window.__t3Range; const _m=(state.tasmee3&&_R&&_s===_R.s&&_a>=_R.a1&&_a<=_R.a2)?" masked":""; return `<span class="${state.tasmee3?"qw t3w"+_m:(state.hifzAllShown?"qw peek":"qw masked")}" data-vk="${w.verse_key}" data-wi="${wi}" data-w="${escW}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`; }
+        return `<span class="qw" data-vk="${w.verse_key}" data-w="${escW}" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
       }
       return `<span class="qq" style="font-family:'${f}',var(--font-quran)">${w.char}</span>`;
     }).join("")}</div>`;
@@ -2209,7 +2251,7 @@ async function renderPages(curlDir){
   }catch(e){
     for(const p of pages){
       const c=sw.querySelector(`.page-col[data-page="${p}"] .page-lines`); if(!c) continue;
-      try{ const ay=await fetchFallbackPage(p); c.innerHTML=`<div class="fallback-flow">${ay.map(a=>`<span class="qw" data-vk="${a.surah.number}:${a.numberInSurah}">${a.text}<span class="fb-end">${toAr(a.numberInSurah)}</span></span> `).join("")}</div>`; }
+      try{ const ay=await fetchFallbackPage(p); c.innerHTML=`<div class="fallback-flow">${ay.map(a=>`<span class="qw" data-vk="${a.surah.number}:${a.numberInSurah}" data-w="${String(a.text||"").replace(/"/g,"&quot;")}">${a.text}<span class="fb-end">${toAr(a.numberInSurah)}</span></span> `).join("")}</div>`; }
       catch(e2){ c.innerHTML=`<div class="loading-box">تعذّر التحميل<br><br><button type="button" class="tiny-btn primary" data-act="retry">إعادة</button></div>`; }
     }
     highlightVK();
@@ -2222,10 +2264,10 @@ function highlightVK(){
   if(audioAllowed()&&state.curVK) document.querySelectorAll(`[data-vk="${state.curVK}"]`).forEach(el=>el.classList.add("play-hl"));
   if(state.mode==="reader"&&state.selectedVK) document.querySelectorAll(`[data-vk="${state.selectedVK}"]`).forEach(el=>el.classList.add("sel-hl"));
 }
-function setMode(mode){
+function setMode(mode, keep){
   state.mode=mode;
   if(mode==="reader"){ if(!audioEl.paused) recordListenCheckpoint(true); stopAudio(true); cancelSleepTimer(true); }
-  else if(mode==="listen"&&state.lastListen){ state.curVK=state.lastListen.vk; state.page=state.lastListen.page||getSurah(state.lastListen.surah)[4]; state.reciterId=state.lastListen.reciterId||state.reciterId; state.resumeDismissed=false; }
+  else if(mode==="listen"&&state.lastListen&&!keep){ state.curVK=state.lastListen.vk; state.page=state.lastListen.page||getSurah(state.lastListen.surah)[4]; state.reciterId=state.lastListen.reciterId||state.reciterId; state.resumeDismissed=false; }
   save();
   document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
   $("bar-reader").classList.toggle("hidden",mode!=="reader"); $("bar-listen").classList.toggle("hidden",mode!=="listen"); $("bar-hifz").classList.toggle("hidden",mode!=="hifz");
@@ -2323,7 +2365,7 @@ document.addEventListener("click", async e=>{
 
   const btn=e.target.closest("button, a, [data-open], [data-mode]"); if(!btn) return;
   const d=btn.dataset;
-  if(d.playVk){ closeSheet("sheet-assistant"); cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true; if(state.mode!=="listen") setMode("listen"); await playVK(d.playVk); return; }
+  if(d.playVk){ closeSheet("sheet-assistant"); cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true; if(state.mode!=="listen") setMode("listen", true); await playVK(d.playVk); return; }
   if(d.close){ closeSheet(d.close); return; }
   if(d.open){ openSheet(d.open); return; }
   if(d.mode){ setMode(d.mode); return; }
@@ -2340,9 +2382,9 @@ document.addEventListener("click", async e=>{
   if(d.rcat){ state.recCat=d.rcat; document.querySelectorAll("[data-rcat]").forEach(p=>p.classList.toggle("active",p.dataset.rcat===d.rcat)); renderReciters(); return; }
   if(d.pickRec){ state.reciterId=d.pickRec; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); closeSheet("sheet-reciters"); if(audioAllowed()&&!audioEl.paused) playVK(state.curVK); toast(`${getReciter().shortName} · ${getReciter().style}`); return; }
   if(d.pickLive){ const id=`live_${d.pickLive}`, obj={id,egypt:false,c:"",shortName:d.liveName.split(" ").slice(0,2).join(" "),name:d.liveName,style:d.liveStyle,mp3q:d.liveCode,keys:[]}; if(!state.customReciters.find(r=>r.id===id)) state.customReciters.push(obj); state.reciterId=id; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); closeSheet("sheet-reciters"); if(audioAllowed()) playVK(state.curVK); toast(obj.name); return; }
-  if(d.playOff){ const [rId,sN]=d.playOff.split(":"); state.reciterId=rId; state.activeRecId=null; state.audioMode="idle"; state.page=getSurah(+sN)[4]; save(); closeSheet("sheet-offline"); setMode("listen"); playVK(`${sN}:1`); return; }
-  if(d.delOff){ await idbDel(ST_AUDIO,d.delOff); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
-  if(d.delRecOff){ for(const it of state.offlineMeta.filter(x=>x.recId===d.delRecOff)) await idbDel(ST_AUDIO,it.key); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
+  if(d.playOff){ const [rId,sN]=d.playOff.split(":"); state.reciterId=rId; state.activeRecId=null; state.audioMode="idle"; state.page=getSurah(+sN)[4]; save(); closeSheet("sheet-offline"); setMode("listen", true); playVK(`${sN}:1`); return; }
+  if(d.delOff){ await idbDel(ST_AUDIO,d.delOff); await idbDel(ST_META,d.delOff); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
+  if(d.delRecOff){ for(const it of state.offlineMeta.filter(x=>x.recId===d.delRecOff)){ await idbDel(ST_AUDIO,it.key); await idbDel(ST_META,it.key); } await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
   if(d.khp){ $("khDays").value=d.khp; document.querySelectorAll("[data-khp]").forEach(p=>p.classList.toggle("active",p.dataset.khp===d.khp)); return; }
 
   switch(d.act){
@@ -2490,7 +2532,7 @@ function t3BuildOrd(){
     const [s,a]=vk.split(":").map(Number); if(!s||!a) return;
     const n=(per.get(vk)||0)+1; per.set(vk,n);
     const k=s+":"+a; if(!byAyah.has(k)) byAyah.set(k,[]);
-    byAyah.get(k).push({ el:el, s:s, a:a, n:n, text:el.textContent||"" });
+    byAyah.get(k).push({ el:el, s:s, a:a, n:n, text:(el.dataset&&el.dataset.w!==undefined?el.dataset.w:(el.textContent||"")) });
   });
   byAyah.forEach((list,k)=>{
     const [s,a]=k.split(":").map(Number);
