@@ -2347,7 +2347,13 @@ function vmResolveReciter(text){
         const d=vmLev(flat,af), lim=af.length>=14?3:2;
         if(d<=lim) sc=Math.max(sc, af.length-d);
       }
-      if(!sc && af.length>=5){ for(const t of toks){ if(t===vmFold(a)||vmClose(t,vmFold(a))) sc=Math.max(sc, af.length-1); } }
+      if(!sc && af.length>=5){
+        for(const t of toks){
+          if(t===vmFold(a)){ sc=Math.max(sc, af.length-1); continue; }
+          /* اسم من كلمة واحدة: لازم يبقى طويل (٥+) ومسافة تعديل ١ بس */
+          if(t.length>=5 && t.length===af.length && vmLev(t,af)<=1) sc=Math.max(sc, af.length-2);
+        }
+      }
     }
     if(sc>0) cands.push({score:sc+(r.egypt?1:0),item:r});
   }
@@ -2419,8 +2425,9 @@ function vmResolve(text){
   const rc=vmResolveReciter(raw);
   if(rc&&rc.ambiguous){ out.reciterAmbiguous=rc.candidates; out.signal=true; }
   else if(rc){ out.reciter=rc; out.signal=true; }
-  const suRaw=vmResolveSurah(raw,!(hasSurahWord||playVerb));
-  const su=(suRaw&&!hasSurahWord&&!playVerb&&!vmNameCovered(raw,suRaw,out.reciter))?null:suRaw;
+  const reciterCue=/(^|\s)(بصوت|للشيخ|الشيخ|القارئ|للقارئ|بقراءه)(\s|$)/.test(nb);
+  const suRaw=vmResolveSurah(raw,!(hasSurahWord||playVerb||reciterCue));
+  const su=(suRaw&&!hasSurahWord&&!playVerb&&!reciterCue&&!vmNameCovered(raw,suRaw,out.reciter))?null:suRaw;
   if(su){ out.surah=su.n; out.signal=true; }
   const rw=vmResolveRiwaya(raw); if(rw){ out.riwaya=rw; out.signal=true; }
   /* الجملة بتطلب قارئ صريح؟ لو آه ولقيناهوش: مفيش تشغيل بأي قارئ تاني */
@@ -2438,8 +2445,12 @@ function vmResolve(text){
     const tail=nb.match(/([0-9]{1,3})\s*$/);
     if(tail && !/صفحه|جزء|حزب/.test(nb)) out.ayah=parseInt(tail[1],10);
   }
-  /* اسم سورة لوحده = شغّلها، زي «الرحمن المنشاوي» */
-  if(!out.action && out.surah) out.action="play";
+  /* اسم سورة لوحده = شغّلها، زي «الرحمن المنشاوي» — بس مش كلمة واحدة على العموم */
+  if(!out.action && out.surah && (toks.length>=2||hasSurahWord||playVerb||reciterCue)) out.action="play";
+  /* قارئ لوحده من غير سورة: نغيّر القارئ ونكمل اللي شغال */
+  if(!out.action && out.reciter && !out.surah) out.action="change_reciter";
+  /* تسميع مالوش سورة */
+  if(out.action==="tasmee3"){ out.surah=null; out.ayah=null; }
   /* في «شغل X سورة Y» الكلمة الزايدة X غالبًا اسم قارئ مش في القائمة */
   if(out.action==="play" && out.surah && !out.reciter && !out.reciterLive){
     const known=/(شغل|ابدا|سمع|اقرا|تلاوه|هات|وريني|افتح|سوره|صوره|صفحه|جزء|حزب|الجزء|الايه|ايه|مرتل|مجود|معلم|ورش|قالون|الدوري|حفص|شعبه|اللي|من|في|علي|مع|و|كامله|كامل|كله|كلها|الان|دلوقتي|بسرعه)/g;
@@ -4144,6 +4155,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v28-a -->
+<!-- samee3 build v28-b -->
 </body>
 </html>
