@@ -2852,6 +2852,7 @@ async function t3Begin(opts){
     $("t3Timer").textContent="٠:٠٠";
     t3SetStatus("المقطع اتفتح ومخفي. اضغط المايك واقرأ.",null);
     if(opts.feed){
+      if(opts.delayStartMs) await new Promise(r=>setTimeout(r,opts.delayStartMs));
       T3.t0=Date.now(); t3UiRunning(true);
       for(const u of (opts.feedUrls||[])){
         const pcm=await T3.mod.decodeUrl(u);
@@ -2944,7 +2945,7 @@ async function t3RunAudio(o){
   $("t3From").value=String(o.from||1);
   $("t3To").value=String(o.to||1);
   await t3EnsureRef();
-  return await t3Begin({ feed:true, feedUrls:o.urls||[], gap:o.gap||0, delayMs:o.delayMs||0, tier:o.tier, keepOpen:o.keepOpen });
+  return await t3Begin({ feed:true, feedUrls:o.urls||[], gap:o.gap||0, delayMs:o.delayMs||0, tier:o.tier, keepOpen:o.keepOpen, delayStartMs:o.delayStartMs||0 });
 }
 
 /* ---------- الأزرار ---------- */
