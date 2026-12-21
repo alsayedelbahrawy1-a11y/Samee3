@@ -2452,9 +2452,9 @@ function renderKhatmah(){
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">'
       + '<strong>ختمة '+toAr(k.days)+' يوم ('+toAr(pct)+'٪)</strong>'
       + '<span style="display:flex;gap:6px">'
-      + '<button type="button" class="tiny-btn" data-kh-open="'+k.id+'">'+(active?'الحالية ✓':'افتح')+'</button>'
-      + (armed?'<button type="button" class="tiny-btn danger" data-kh-del="'+k.id+'">تأكيد الحذف</button>'
-              :'<button type="button" class="tiny-btn" data-kh-arm="'+k.id+'">حذف</button>')
+      + '<button type="button" class="tiny-btn" data-act="kh-open" data-kh-open="'+k.id+'">'+(active?'الحالية ✓':'افتح')+'</button>'
+      + (armed?'<button type="button" class="tiny-btn danger" data-act="kh-del" data-kh-del="'+k.id+'">تأكيد الحذف</button>'
+              :'<button type="button" class="tiny-btn" data-act="kh-arm" data-kh-arm="'+k.id+'">حذف</button>')
       + '</span></div>'
       + '<div class="progress-bar" style="margin:6px 0"><div style="width:'+pct+'%"></div></div>'
       + '<div style="max-height:220px;overflow-y:auto">'
