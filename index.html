@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-n0nce-Sam33-22' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-n0nce-Sam33-22' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -2354,6 +2354,19 @@ function vmResolve(text){
     const tail=nb.match(/([0-9]{1,3})\s*$/);
     if(tail && !/صفحه|جزء|حزب/.test(nb)) out.ayah=parseInt(tail[1],10);
   }
+  /* اسم سورة لوحده = شغّلها، زي «الرحمن المنشاوي» */
+  if(!out.action && out.surah) out.action="play";
+  /* في «شغل X سورة Y» الكلمة الزايدة X غالبًا اسم قارئ مش في القائمة */
+  if(out.action==="play" && out.surah && !out.reciter && !out.reciterLive){
+    const known=/(شغل|ابدا|سمع|اقرا|تلاوه|هات|وريني|افتح|سوره|صوره|صفحه|جزء|حزب|الجزء|الايه|ايه|مرتل|مجود|معلم|ورش|قالون|الدوري|حفص|شعبه|اللي|من|في|علي|مع|و)/g;
+    let rest=nb.replace(known," ").replace(/[0-9]+/g," ");
+    if(out.surah){ const sn=normAr(getSurah(out.surah)[1]); rest=rest.split(" ").filter(w=>w&&w!==sn&&!sn.includes(w)&&!w.includes(sn)).join(" "); }
+    const toks=rest.split(" ").filter(w=>w.length>=3);
+    if(toks.length===1 && !/(الرحمن|الرحمان)/.test(toks[0])){ out.reciterLive=toks[0]; }
+  }
+  /* ناقص حاجة معروفة: نسأل عليها محليًا بدل ما نبعتها للموديل */
+  if(out.action==="play" && !out.surah) out.askable=true;
+  if(out.riwaya && !out.reciter && !out.reciterLive) out.askable=true;
   if(out.action==="play" && out.surah) out.ok=true;
   if(out.action && out.action!=="play" && out.action!=="none") out.ok=true;
   if(out.action==="play" && !out.surah && !out.ayah) out.ok=false;
@@ -2511,6 +2524,7 @@ async function runVoiceCommand(text){
     vmFail(text,local,"والنت مقطوع فمش قادر أسأل الموديل");
     return;
   }
+  if(local.askable){ vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return; }
   if(state.aiKey||state.aiProxy){
     const tm=vmNow();
     const m=await vmModel(text);
@@ -2523,7 +2537,9 @@ async function runVoiceCommand(text){
     return;
   }
   if(local.signal){ vmFail(text,local,"مفيش أمر مطابق في المسار المحلي"); vmNote("local",vmNow()-t0,text,local); return; }
-  await runLocalSmartCommand(text);
+  /* جملة عادية مش أمر، ومفيش مفتاح AI يرد بيها ككلام — نقولها بصراحة */
+  logAsst(text,"دي مش أمر من أوامر التطبيق، ومفيش مفتاح AI مضبوط أرد بيها ككلام عادي. الأوامر الشغالة: تشغيل سورة/قارئ/رواية، وقف، الآية اللي بعدها، صفحة، جزء، تسميع.");
+  toast("دي مش أمر — شوف الرد في المساعد");
   vmNote("local_legacy",vmNow()-t0,text,local);
 }
 /* خطاف للاختبار والقياس */
