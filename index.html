@@ -1379,7 +1379,31 @@ async function findAndSelectReciter(nameQuery, styleHint){
   if(rec && style && rec.style !== style){
     const alt = RECITERS.find(r => r.name === rec.name && r.style === style); if(alt) rec = alt;
   }
-  if(!rec) rec = await resolveLiveReciterByName(nameQuery);
+  /* بحث حيّ — بس مش بناخد أول نتيجة على العموم. لازم الاسم المطلوب يطابق
+     اسم القارئ اللي رجع فعلاً، وإلا نرجع null بدل ما نستبدل قارئ بقارئ. */
+  if(!rec && nameQuery){
+    try{
+      const res=await fetch(`${MP3Q_API}/reciters?q=${encodeURIComponent(nameQuery)}&locale=ar`);
+      if(res.ok){
+        const want=vmFlat(nameQuery);
+        const items=extractArray(await res.json()).map(normalizeV4Reciter);
+        let pick=null;
+        for(const it of items){
+          const nm=vmFlat(it.name||"");
+          if(!nm) continue;
+          const d=vmLev(want,nm);
+          if(nm===want||nm.includes(want)||want.includes(nm)||(want.length>=8&&d<=2)){ pick=it; break; }
+        }
+        if(pick){
+          const rc=(pick.recs||[])[0]||{fullCode:`${pick.code}/r1`,style:"مرتل"};
+          const obj={id:`live_${pick.code}`,egypt:false,c:"",shortName:String(pick.name||"").split(" ").slice(0,2).join(" "),
+            name:pick.name,style:rc.style,mp3q:rc.fullCode,keys:[]};
+          if(!state.customReciters.find(r=>r.id===obj.id)) state.customReciters.push(obj);
+          rec=obj;
+        }
+      }
+    }catch(e){}
+  }
   if(rec){ state.reciterId = rec.id; state.activeRecId = null; state.audioMode = "idle"; save(); updateAudioButtons(); }
   return rec;
 }
@@ -1741,7 +1765,10 @@ async function execAITool(name, args){
       return { ok:true, playing:`${getSurah(s)[1]}:${a}`, reciter:`${getReciter().shortName} (${getReciter().style})` };
     }
     case "play_surah": {
-      if(args.reciter_name || args.style) await findAndSelectReciter(args.reciter_name || getReciter().name, args.style);
+      if(args.reciter_name){
+        const picked=await findAndSelectReciter(args.reciter_name, args.style);
+        if(!picked) return { ok:false, error:`القارئ «${args.reciter_name}» مش موجود في القائمة — مفيش تشغيل`, reciter_not_found:true };
+      } else if(args.style){ await findAndSelectReciter(getReciter().name, args.style); }
       cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
       if(state.mode!=="listen") setMode("listen", true);
       const s=Math.max(1,Math.min(114,Number(args.surah)||1));
@@ -2142,6 +2169,17 @@ function vmLev(a,b){
   }
   return prev[n];
 }
+/* نسخة بلا أي مسافات: «عبدالباسط» و«عبد الباسط» تبقى نفس الحاجة */
+function vmFlat(str){ return vmFold(str||"").replace(/\s+/g,""); }
+/* أفضل مرشح، وحسم التعادل: لو اتنين بنفس الدرجة يبقى الأمر ملتبس مش تخمين */
+function vmBestOf(list){
+  let best=null, second=null;
+  for(const c of list){
+    if(!best||c.score>best.score){ second=best; best=c; }
+    else if(!second||c.score>second.score) second=c;
+  }
+  return {best, second, ambiguous: !!(best&&second&&best.score===second.score&&best.item!==second.item)};
+}
 function vmClose(tok,alias){
   if(!tok||!alias) return false;
   if(tok===alias) return true;
@@ -2260,41 +2298,48 @@ const VM_ACTION_LABEL={play:"تشغيل",stop:"إيقاف",next_ayah:"الآية
   resume:"استكمال",tasmee3:"تسميع/استماع",tafsir:"تفسير",page:"صفحة",juz:"جزء",hizb:"حزب",theme:"الشكل",none:"مفيش أمر"};
 
 function vmResolveSurah(text){
-  const nf=vmFold(text);
-  const toks=nf.split(" ").filter(Boolean);
-  let best=null, bestScore=0;
+  const nf=vmFold(text), flat=vmFlat(text);
+  const toks=nf.split(" ").filter(Boolean), ftoks=flat?[flat]:[];
+  const cands=[];
   for(const s of VM_SURAHS){
+    let sc=0;
     for(const a of s.aliases){
       if(!a) continue;
-      const at=a.split(" ").filter(Boolean);
-      if(at.length===1){
-        for(const t of toks){
-          const hit=(t===at[0])||(at[0].length>=5&&vmClose(t,at[0]));
-          if(hit){ const sc=at[0].length+(t===at[0]?3:0); if(sc>bestScore){ bestScore=sc; best=s; } }
-        }
-      } else {
-        if(nf.includes(a)){ const sc=a.length+4; if(sc>bestScore){ bestScore=sc; best=s; } }
+      const af=vmFlat(a); if(!af) continue;
+      if(flat===af) sc=Math.max(sc, af.length+8);
+      else if(flat.includes(af)) sc=Math.max(sc, af.length+4);
+      else if(af.length>=5){
+        for(const t of toks){ if(vmClose(t,vmFold(a))) sc=Math.max(sc, af.length-1); }
       }
     }
+    if(sc>0) cands.push({score:sc,item:s});
   }
-  return best;
+  const r=vmBestOf(cands);
+  return r.ambiguous?null:r.best?r.best.item:null;
 }
 function vmResolveReciter(text){
-  const nf=vmFold(text);
+  const nf=vmFold(text), flat=vmFlat(text);
   const toks=nf.split(" ").filter(Boolean);
-  let best=null, bestScore=0;
+  const cands=[];
   for(const r of VM_RECS){
+    let sc=0;
     for(const a of r.aliases){
       if(!a) continue;
-      const at=a.split(" ").filter(Boolean);
-      let sc=0;
-      if(at.length===1){
-        for(const t of toks){ if(t===at[0]||(at[0].length>=5&&vmClose(t,at[0]))){ sc=Math.max(sc, at[0].length+(t===at[0]?3:0)); } }
-      } else if(nf.includes(a)) sc=a.length+4;
-      if(sc>bestScore||(sc===bestScore&&sc>0&&r.egypt&&best&&!best.egypt)){ bestScore=sc; best=r; }
+      const af=vmFlat(a); if(!af) continue;
+      if(flat===af) sc=Math.max(sc, af.length+10);
+      else if(flat.includes(af)) sc=Math.max(sc, af.length+6);
+      else if(af.length>=8){
+        /* مسافة تعديل أوسع للأسماء الطويلة: «عبدالباسطعبدالصلاة» ~ «عبدالباسطعبدالصمد» */
+        const d=vmLev(flat,af), lim=af.length>=14?3:2;
+        if(d<=lim) sc=Math.max(sc, af.length-d);
+      }
+      if(!sc && af.length>=5){ for(const t of toks){ if(t===vmFold(a)||vmClose(t,vmFold(a))) sc=Math.max(sc, af.length-1); } }
     }
+    if(sc>0) cands.push({score:sc+(r.egypt?1:0),item:r});
   }
-  return best;
+  const b=vmBestOf(cands);
+  if(b.ambiguous) return {ambiguous:true,candidates:cands.slice(0,3).map(c=>c.item.shortName)};
+  return b.best?b.best.item:null;
 }
 /* اسم قارئ مجهول: كلمة بعد «بصوت/للشيخ/الشيخ/القارئ/للقارئ» مش موجودة في الكتالوج */
 function vmUnknownReciterName(nb){
@@ -2340,13 +2385,18 @@ function vmResolve(text){
   }
   /* الخانات — على النص المطويّ */
   const su=vmResolveSurah(raw); if(su){ out.surah=su.n; out.signal=true; }
-  const rc=vmResolveReciter(raw); if(rc){ out.reciter=rc; out.signal=true; }
+  const rc=vmResolveReciter(raw);
+  if(rc&&rc.ambiguous){ out.reciterAmbiguous=rc.candidates; out.signal=true; }
+  else if(rc){ out.reciter=rc; out.signal=true; }
   const rw=vmResolveRiwaya(raw); if(rw){ out.riwaya=rw; out.signal=true; }
-  /* اسم قارئ مش في قائمة التطبيق (البهتيمي مثلًا) — بنحاول نجيبه من المصدر وقت التنفيذ */
-  if(!out.reciter){
-    const nm=vmUnknownReciterName(nb);
-    if(nm){ out.reciterLive=nm; out.signal=true; }
+  /* الجملة بتطلب قارئ صريح؟ لو آه ولقيناهوش: مفيش تشغيل بأي قارئ تاني */
+  out.reciterIntent=/(بصوت|للشيخ|الشيخ|القارئ|للقارئ|بقراءه|بصوت الشيخ|غير القارئ|بدل القارئ|بدّل القارئ)/.test(nb);
+  if(out.reciterIntent&&!out.reciter&&!out.reciterAmbiguous){
+    const nm=vmUnknownReciterName(nb)||((nb.match(/(?:غير القارئ|بدل القارئ|بدّل القارئ)\s+(.+)$/)||[])[1]||"").trim();
+    out.reciterLive=nm||null;
   }
+  /* تبديل القارئ أثناء التشغيل */
+  if(/(غير القارئ|بدل القارئ|بدّل القارئ|غير الشيخ|بدل الشيخ)/.test(nb)) out.action="change_reciter";
   if(out.action) out.signal=true;
   const am=nb.match(/(?:ايه|الايه|ايه رقم|رقم)\s*([0-9]{1,3})/);
   if(am) out.ayah=parseInt(am[1],10);
@@ -2367,6 +2417,8 @@ function vmResolve(text){
   /* ناقص حاجة معروفة: نسأل عليها محليًا بدل ما نبعتها للموديل */
   if(out.action==="play" && !out.surah) out.askable=true;
   if(out.riwaya && !out.reciter && !out.reciterLive) out.askable=true;
+  if(out.reciterAmbiguous) out.askable=true;
+  if(out.reciterIntent && !out.reciter) out.askable=true;
   if(out.action==="play" && out.surah) out.ok=true;
   if(out.action && out.action!=="play" && out.action!=="none") out.ok=true;
   if(out.action==="play" && !out.surah && !out.ayah) out.ok=false;
@@ -2391,10 +2443,12 @@ async function vmExec(c, heard, viaModel){
           return true;
         }
       }
-      if(c.reciterLive&&!c.reciter){
-        toast(`بدوّر على ${c.reciterLive}…`);
-        try{ const live=await resolveLiveReciterByName(c.reciterLive); if(live) c.reciter=vmReciterById(live.id)||{id:live.id,shortName:live.shortName,name:live.name,style:live.style}; }catch(e){}
-        if(!c.reciter){ logAsst(heard,`سمعت اسم قارئ «${c.reciterLive}» بس مش لاقيه في قائمة القرّاء. اكتب الاسم زي ما هو مكتوب في قائمة القرّاء، أو جرّب اسم تاني.`); return true; }
+      /* ممنوع الاستبدال: اسم القارئ اللي قاله هو اللي يتشغّل، أو نقول إننا مش لاقينه ونقف */
+      if(c.reciterIntent&&!c.reciter){
+        const nm=c.reciterLive?`«${c.reciterLive}»`:"القارئ اللي قلته";
+        logAsst(heard,`سمعت ${nm}، ومش لاقيه في قائمة القرّاء عندنا. مش هشغّل قارئ تاني بداله. جرّب اسم من القائمة (مثلًا: عبد الباسط، المنشاوي، الحصري).`);
+        toast("القارئ ده مش في القائمة — مفيش تشغيل");
+        return true;
       }
       if(c.reciter){
         let r=RECITERS.find(x=>x.id===c.reciter.id)||null;
@@ -2407,6 +2461,21 @@ async function vmExec(c, heard, viaModel){
       const where=c.surah?`${getSurah(c.surah)[1]}${c.ayah?": "+toAr(c.ayah):""}`:"";
       logAsst(heard,`▶ ${where}${c.ayah?"":" — سورة كاملة"} · ${rec.shortName} (${rec.style})${tag}`);
       toast(`▶ ${where}`);
+      return true;
+    }
+    if(c.action==="change_reciter"){
+      if(!c.reciter){
+        const nm=c.reciterLive?`«${c.reciterLive}»`:"القارئ الجديد";
+        logAsst(heard,`سمعت ${nm}، ومش لاقيه في قائمة القرّاء. مش هغيّر لقارئ تاني بالغلط.`);
+        toast("القارئ ده مش في القائمة");
+        return true;
+      }
+      const wasPlaying=!audioEl.paused&&!!audioEl.src;
+      const vk=state.curVK, at=audioEl.currentTime||0;
+      state.reciterId=c.reciter.id; state.activeRecId=null; save(); updateAudioButtons();
+      if(wasPlaying){ try{ await playVK(vk, at>1?at:null); }catch(e){} }
+      logAsst(heard,`بقى ${c.reciter.shortName} (${c.reciter.style})${wasPlaying?" — نفس السورة من نفس المكان":""}.`);
+      toast(`▶ ${c.reciter.shortName}`);
       return true;
     }
     if(c.action==="stop"){ stopAudio(false); logAsst(heard,`تم إيقاف التلاوة${tag}.`); toast("تم الإيقاف"); return true; }
@@ -2441,7 +2510,9 @@ function vmFail(heard, part, why){
   const head=bits.length?bits.join(" و ")+"، لكن ":"";
   /* ناقص إيه بالظبط؟ بنسأل على الناقص بس، ومش بننفّذ تخمين */
   let ask=null;
-  if(part&&part.action==="play"&&!part.surah) ask="ناقص تقولي اسم السورة — «شغل المنشاوي سورة الرحمن».";
+  if(part&&part.reciterAmbiguous) ask=`فيه أكتر من قارئ بالاسم ده: ${part.reciterAmbiguous.join(" / ")} — تحدد مين؟`;
+  else if(part&&part.reciterIntent&&!part.reciter) ask=`مش لاقي القارئ${part.reciterLive?` «${part.reciterLive}»`:""} في القائمة، ومش هشغّل قارئ تاني بداله`;
+  else if(part&&part.action==="play"&&!part.surah) ask="ناقص تقولي اسم السورة — «شغل المنشاوي سورة الرحمن».";
   else if(part&&part.riwaya&&!part.reciter&&!part.reciterLive) ask="ناقص تقولي القارئ — «الحصري ورش».";
   else if(part&&(part.reciterLive)&&!part.surah&&part.action==="play") ask="فهمت القارئ، ناقص اسم السورة.";
   const msg=`سمعت: «${heard}» — ${head}${ask||why||"مش عارف أكمّل الأمر ده"}. جرّب مثلًا: «شغل المنشاوي سورة الرحمن» · «روح لصفحة ١٠٠» · «ابدأ تسميع».`;
@@ -2524,7 +2595,7 @@ async function runVoiceCommand(text){
     vmFail(text,local,"والنت مقطوع فمش قادر أسأل الموديل");
     return;
   }
-  if(local.askable){ vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return; }
+  if(local.askable||(local.reciterIntent&&!local.reciter)){ vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return; }
   if(state.aiKey||state.aiProxy){
     const tm=vmNow();
     const m=await vmModel(text);
