@@ -2672,10 +2672,10 @@ function t3OnChecker(ev){
   if(!ev.location||!t3InRange(ev.location.surah,ev.location.ayah)) return;
   /* الغلطة على كلام قُرأ قبل كده بمسافة؟ ده تكرار، مش غلط */
   const fc=(ev.id&&T3.errCursor.has(ev.id))?T3.errCursor.get(ev.id):T3.cursor;
-  if(fc!==null&&idx>=0&&idx<fc-2) return;
+  if(fc!==null&&idx>=0&&idx<fc-3) return;
   /* الغلط بيتحسب على المكان اللي إحنا واقفين فيه، مش على مكان تاني المحرّك دَوّر عليه */
   let tgt=idx;
-  if(T3.cursor!==null && (tgt<0 || tgt>T3.cursor+2 || tgt<T3.cursor-1)) tgt=T3.cursor;
+  if(T3.cursor!==null && (tgt<0 || tgt>T3.cursor+2 || tgt<T3.cursor-3)) tgt=T3.cursor;
   if(tgt<0||tgt>=T3.words.length) return;
   const tw=T3.words[tgt];
   const k2=t3KeyOf(tw);
