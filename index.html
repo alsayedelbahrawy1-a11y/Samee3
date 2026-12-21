@@ -283,6 +283,41 @@ body.mode-tasmee3 .t3bar{display:flex}
   display:none;z-index:30;background:#3a2f14;color:#ffe9a8;border:1px solid #8a6d1f;border-radius:999px;
   padding:3px 11px;font-size:.72rem;font-weight:700;opacity:.96;pointer-events:none;white-space:nowrap}
 body.is-offline #netBadge{display:block}
+
+/* ===== موبايل (v48) ===== */
+html,body{overflow-x:hidden}
+@media (max-width:520px){
+  .pill{padding:8px 13px;font-size:.86rem;min-height:38px}
+  .search-in,.mini-select{padding:9px 12px;font-size:.95rem;min-height:40px}
+  .sheet{max-height:92dvh}
+  .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .sheet-head{padding:10px 14px}
+  .bottom-bar{padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  .t3bar{gap:6px;padding:5px 9px;max-width:calc(100vw - 16px)}
+  .t3-stop{width:44px;height:44px}
+  .t3-hint{width:40px;height:40px}
+  .t3-exit{width:38px;height:38px}
+  .t3-chip{font-size:.8rem}
+  .t3-pick{max-width:calc(100vw - 24px);max-height:80dvh;overflow-y:auto}
+  .t3-pick-b button{min-height:42px}
+}
+@media (max-width:420px){
+  .sheet-head{padding:9px 12px;gap:8px}
+  .sheet-head strong{font-size:.98rem;line-height:1.35;white-space:normal}
+  .sheet-head{flex-wrap:nowrap}
+  .sheet-head > strong, .sheet-head > div:first-child{min-width:0;overflow-wrap:anywhere}
+
+  .app-header{padding-left:4px;padding-right:4px}
+  .header-row{gap:3px;min-height:34px}
+  .mode-switch button{padding:5px 6px;font-size:.8rem}
+  .hdr-round-btn{width:30px;height:30px}
+  .hdr-meta{font-size:.8rem;padding:2px 3px}
+}
+@media (max-width:380px){
+  .t3-timer{display:none}
+  .pill{padding:7px 11px;font-size:.8rem}
+  .t3-chip{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -4541,6 +4576,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v47 -->
+<!-- samee3 build v48 -->
 </body>
 </html>
