@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-zgvP1PHEPvTir/W5nnJ7u9O8g9dwSBcgMHKQ9b9u+Js='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-/bbwVERklgWBnRhzPRhAM/X829hsxZnO/4N9oEQfiqw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1351,7 +1351,7 @@ async function downloadAll604Pages(){
 }
 
 /* =============== AUDIO ENGINE =============== */
-function detectStyleFromText(t){ const n=normAr(t||""); if(/(مجود|تجويد)/.test(n)) return "مجود"; if(/(معلم|المعلم|تعليم)/.test(n)) return "المعلم"; if(/ورش/.test(n)) return "ورش"; if(/قالون/.test(n)) return "قالون"; return "مرتل"; }
+function detectStyleFromText(t){ const n=normAr(t||""); if(/(مجود|تجويد)/.test(n)) return "مجود"; if(/(معلم|المعلم|تعليم)/.test(n)) return "المعلم"; if(/ورش/.test(n)) return "ورش"; if(/قالون/.test(n)) return "قالون"; if(/الدوري|الدورى/.test(n)) return "الدوري"; if(/1967|١٩٦٧/.test(n)) return "١٩٦٧"; return "مرتل"; }
 function extractArray(j){ if(Array.isArray(j)) return j; if(!j||typeof j!=="object") return []; for(const k of ["data","reciters","items","results","recitations"]) if(Array.isArray(j[k])) return j[k]; return []; }
 function normalizeV4Reciter(raw){
   const code=raw.code||raw.slug||String(raw.id||""), name=raw.name||raw.name_ar||code, list=raw.recitations||raw.reads||raw.moshaf||[];
@@ -1368,7 +1368,11 @@ async function resolveLiveReciterByName(query){
   try{
     const res=await fetch(`${MP3Q_API}/reciters?q=${encodeURIComponent(query)}&locale=ar`); if(!res.ok) return null;
     const items=extractArray(await res.json()).map(normalizeV4Reciter); if(!items.length) return null;
-    const it=items[0]; let recs=it.recs;
+    /* أول نتيجة مش بالضرورة اللي اتقال — لازم الاسم يطابق */
+    const nq=vmFold(query);
+    const it=items.find(x=>vmFold(x.name).includes(nq)||nq.includes(vmFold(x.name)))||null;
+    if(!it) return null;
+    let recs=it.recs;
     if(!recs.length&&it.code){ try{ const d=await fetch(`${MP3Q_API}/reciters/${it.code}?locale=ar`).then(r=>r.json()); recs=normalizeV4Reciter(d.data||d).recs; }catch(e){} }
     const rc=recs[0]||{fullCode:`${it.code}/r1`,style:"مرتل"}, id=`live_${it.code}`;
     const obj={id,egypt:false,c:"",shortName:it.name.split(" ").slice(0,2).join(" "),name:it.name,style:rc.style,mp3q:rc.fullCode,keys:[]};
@@ -2325,10 +2329,16 @@ function vmResolveSurah(text, strict){
       if(!a) continue;
       const af=vmFlat(a); if(!af) continue;
       /* اسم من حرفين أو أقل (ص، ق، ن) ميتطابقش كجزء من كلمة — «آية الصبر» مش سورة ص */
-      /* حرف أو حرفين: لازم يكون كلمة كاملة لوحده، ومعاه كلمة «سورة» */
-      if(af.length<3){ if(toks.includes(af) && /(^|\s)(سوره|صوره)(\s|$)/.test(nf)) sc=Math.max(sc, af.length+8); continue; }
+      /* يس وطه وسورة ص: كلمة كاملة لوحدها. مع «سورة» دايماً، ومن غيرها لو الجملة قصيرة */
+      if(af.length<3){
+        const hasSurahWord=/(^|\s)(سوره|صوره)(\s|$)/.test(nf);
+        if(toks.includes(af)&&(hasSurahWord||toks.length<=3)) sc=Math.max(sc, af.length+8);
+        continue;
+      }
       if(flat===af) sc=Math.max(sc, af.length+8);
-      else if(!strict && flat.includes(af)) sc=Math.max(sc, af.length+4);
+      else if(toks.includes(af)) sc=Math.max(sc, af.length+6);
+      /* «محمود خليل» مش «الليل»، و«اللي اقدر اسمعه» مش «القدر» */
+      else if(!strict && af.length>=5 && flat.includes(af)) sc=Math.max(sc, af.length+4);
       else if(!strict && af.length>=7){
         for(const t of toks){ if(vmLev(t,af)<=1) sc=Math.max(sc, af.length-1); }
       }
@@ -2341,7 +2351,7 @@ function vmResolveSurah(text, strict){
 /* من غير «سورة» ولا فعل تشغيل: لازم الجملة كلها تبقى اسم السورة (+ قارئ)،
    عشان «الشمس طالعة» و«الناس بتقول إيه» ميبقوش تشغيل */
 function vmNameCovered(text,su,rec){
-  const ft=vmFlat(text); if(!ft) return false;
+  const ft=vmFold(text); if(!ft) return false;
   const pieces=[];
   (su.aliases||[]).forEach(a=>pieces.push(vmFlat(a)));
   if(rec&&rec.aliases) rec.aliases.forEach(a=>pieces.push(vmFlat(a)));
@@ -2482,7 +2492,7 @@ function vmResolve(text){
     if(tail && !/صفحه|جزء|حزب/.test(nb)) out.ayah=parseInt(tail[1],10);
   }
   /* اسم سورة لوحده = شغّلها، زي «الرحمن المنشاوي» — بس مش كلمة واحدة على العموم */
-  if(!out.action && out.surah && (toks.length>=2||hasSurahWord||playVerb||reciterCue)) out.action="play";
+  if(!out.action && out.surah && (toks.length>=2||hasSurahWord||playVerb||reciterCue) && !(isQuestion&&!playVerb)) out.action="play";
   /* قارئ لوحده من غير سورة: نغيّر القارئ ونكمل اللي شغال —
      بس لما الاسم يبقى مطابقة قوية، مش كلمة عادية قريبة من اسم قارئ */
   out.reciterStrong=!!(out.reciter && (reciterCue || vmFlat(raw)===vmFlat(out.reciter.name) || vmFlat(raw).includes(vmFlat(out.reciter.shortName))));
@@ -2517,8 +2527,15 @@ async function vmExec(c, heard, viaModel){
      «عبد الباسط ورش» لازم توصل لعبد الباسط ورش، مش لعبد الباسط مرتل. */
   if(c.riwaya&&c.riwaya!=="حفص"){
     const famR=c.reciter?c.reciter.name:(c.reciterLive||"");
-    const altR=RECITERS.find(r=>r.style===c.riwaya&&famR&&vmFold(r.name).includes(vmFold(famR.split(" ").slice(-1)[0])));
+    /* مطابقة اسم القارئ بالكامل — «ياسر الدوسري» مش «إبراهيم الدوسري» */
+    const altR=RECITERS.find(r=>r.style===c.riwaya&&famR&&vmFold(r.name)===vmFold(famR));
     if(altR){ c.reciter=vmReciterById(altR.id); c.riwaya=null; }
+    else if(famR){
+      const have=RECITERS.filter(r=>vmFold(r.name)===vmFold(famR)).map(r=>r.style).filter(Boolean);
+      logAsst(heard,`فهمت ${c.reciter?c.reciter.shortName:famR} برواية ${c.riwaya}، بس الرواية دي مش متاحة للقارئ ده${have.length?` — المتاح: ${have.join(" · ")}`:""}. مش هغيّر لقارئ تاني بالغلط.`);
+      toast(`رواية ${c.riwaya} مش متاحة لـ${c.reciter?c.reciter.shortName:famR}`);
+      return true;
+    }
   }
   try{
     if(c.action==="play"){
@@ -2563,8 +2580,13 @@ async function vmExec(c, heard, viaModel){
       return true;
     }
     if(c.action==="change_reciter"){
+      /* نفس الشرط: لازم نفس الفعل وخانة مطابقة. ممنوع نربط أمر فاشل بأي تبديل قارئ عابر */
       if(c.reciter&&vmPendingFail&&Date.now()-vmPendingFail.at<120000){
-        vmLearnAdd(vmPendingFail.text,{action:"play",surah:parseVK(state.curVK)[0],reciter:c.reciter});
+        const pc=vmPendingFail.cmd||null;
+        const sameSurah=!!(pc&&pc.surah&&parseVK(state.curVK)[0]===+pc.surah);
+        const sameRec=!!(pc&&pc.reciter&&pc.reciter.id===c.reciter.id);
+        const sameAction=!!(pc&&pc.action&&(pc.action==="play"||pc.action==="change_reciter"));
+        if(sameAction&&(sameSurah||sameRec)) vmLearnAdd(vmPendingFail.text,{action:"play",surah:parseVK(state.curVK)[0],reciter:c.reciter});
         vmPendingFail=null;
       }
       if(!c.reciter){
@@ -2662,7 +2684,7 @@ function vmCommandFromJSON(j, heard){
   if(j&&j.theme) c.theme=["dark","light","sepia"].includes(String(j.theme))?String(j.theme):null;
   /* ثقة منخفضة = نسأل مش ننفّذ. صفر صريح = قيمة حقيقية مش «مفيش ثقة»،
      وكل فعل محتاج العتبة مش التشغيل بس. NaN = الموديل مبلّغش ثقة أصلاً. */
-  const confOk=isNaN(c.confidence)?true:(c.confidence>=0.5);
+  const confOk=(c.confidence===null)?true:(isNaN(c.confidence)?false:(c.confidence>=0.5));
   if(c.action==="play"&&(c.surah||c.phrase)&&confOk) c.ok=true;
   else if(c.action&&c.action!=="play"&&c.action!=="none"&&confOk) c.ok=true;
   return c;
@@ -2794,7 +2816,7 @@ async function runVoiceCommand(text){
     return;
   }
   if(local.askable||(local.reciterIntent&&!local.reciter)){
-    vmPendingFail={cmd:(typeof part!=="undefined"?part:null),text,at:Date.now()};
+    vmPendingFail={cmd:local,text,at:Date.now()};
     vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return;
   }
   if(state.aiKey||state.aiProxy){
@@ -2984,7 +3006,7 @@ function stopVoiceRecorder(){
 function ac_close(ac){ try{ ac.close(); }catch(e){} }
 function voiceBusyUi(on, btnEl, hintEl){
   if(btnEl) btnEl.classList.toggle("listening",!!on);
-  if(on){ setMicMsg("أسمعك…"); if(hintEl) hintEl.textContent="اتكلم عادي… هوقف لوحدي لما تسكت"; }
+  if(on){ setMicMsg("أسمعك…"); if(hintEl) hintEl.textContent="اتكلم عادي… دوس المايك تاني لما تخلص (بيقف لوحده بعد ٢٥ ثانية)"; }
   else { setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; }
 }
 let vmMicStarting=false;
@@ -3180,7 +3202,7 @@ async function measureFullQuranSize(rec){
       done++; if(done%3===0||done===queue.length) status.textContent=`قياس الحجم… ${toAr(done)} / ${toAr(queue.length)}`;
     }
   }));
-  if(state.fullMeasureTok!==myTok) return null;
+  if(state.fullMeasureTok!==myTok){ if(btn) btn.disabled=false; return null; }
   if(btn) btn.disabled=false;
   return {bytes:total, unknown, missing:queue.length};
 }
@@ -3670,7 +3692,15 @@ async function t3PagePassage(range){
 function t3KeyOf(w){ return `${w.s}:${w.a}:${w.w}`; }
 function t3KeyRef(r){ return `${r.surah}:${r.ayah}:${r.word}`; }
 function t3Idx(key){ const i=T3.widx.get(key); return i===undefined?-1:i; }
-function t3InRange(s,a){ return !!(T3.range && s===T3.range.s && a>=T3.range.a1 && a<=T3.range.a2); }
+/* النطاق بقى كل مقاطع الشاشة: صفحة ٦٠٤ فيها تلات سور، وكلهم لازم يتحسبوا.
+   لو المستخدم اختار نطاق، المقاطع نفسها بتبقى مقصوصة عليه في t3PagePassage. */
+function t3InRange(s,a){
+  if(T3.segments&&T3.segments.length){
+    for(const sg of T3.segments){ if(sg.surah===s&&a>=sg.fromAyah&&a<=sg.toAyah) return true; }
+    return false;
+  }
+  return !!(T3.range && s===T3.range.s && a>=T3.range.a1 && a<=T3.range.a2);
+}
 
 /* ---------- الصفحة: ربط كلمات المرجع بعناصر المصحف ---------- */
 /* الرسم العثماني بيكتب بعض الكلمات بشكل مختلف عن الإملاء العادي،
@@ -3733,7 +3763,7 @@ function t3MaskAll(){
 }
 function t3Paint(){
   if(!state.tasmee3) return;
-  t3BuildOrd(true);
+  t3BuildOrd();
   document.querySelectorAll("#spreadWrap .qw.t3w").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra"));
   T3.ord.forEach((el,key)=>{
     const m=T3.marks.get(key);
@@ -4120,6 +4150,7 @@ async function t3Begin(opts){
     T3.ready=true;
     t3Note("");
     T3.passage=p;
+    T3.segments=(p.segments||[]).slice();
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     /* كل مقاطع الشاشة بالترتيب — سورة ورا سورة لو الصفحة فيها أكتر من واحدة */
     T3.words=[];
@@ -4329,6 +4360,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v43 -->
+<!-- samee3 build v44 -->
 </body>
 </html>
