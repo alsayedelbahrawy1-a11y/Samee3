@@ -792,19 +792,39 @@ function openIDB(){
         if(!db.objectStoreNames.contains(ST_FONTS)) db.createObjectStore(ST_FONTS,{keyPath:"name"});
         if(!db.objectStoreNames.contains(ST_META)){
           const ms=db.createObjectStore(ST_META,{keyPath:"key"});
-          /* ترحيل مرة واحدة: سجل سجل بالمؤشر، مش getAll لكل الملفات */
-          try{
-            const cur=tx.objectStore(ST_AUDIO).openCursor();
-            cur.onsuccess=()=>{ const c=cur.result; if(!c) return; try{ ms.put(metaOf(c.value)); }catch(e){} c.continue(); };
-          }catch(e){}
+          /* ترحيل مرة واحدة: سجل سجل بالمؤشر، مش getAll لكل الملفات.
+             أي فشل في سجل بيوقف المعاملة كلها، مش بيتبلع ويسيب ترحيل ناقص. */
+          const cur=tx.objectStore(ST_AUDIO).openCursor();
+          cur.onsuccess=()=>{
+            const c=cur.result; if(!c) return;
+            const req2=ms.put(metaOf(c.value));
+            req2.onerror=()=>console.warn("samee3: ترحيل البيانات الوصفية فشل", c.value&&c.value.key);
+            c.continue();
+          };
         }
       };
-      req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error);
+      req.onsuccess=()=>res(req.result);
+      req.onerror=()=>{ idbProm=null; rej(req.error); };
     }catch(e){ rej(e); }
   });
   return idbProm;
 }
 async function idbGet(st,k){ try{ const db=await openIDB(); return await new Promise(r=>{ const q=db.transaction(st,"readonly").objectStore(st).get(k); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }); }catch(e){ return null; } }
+/* كتابة الصوت وبياناته في معاملة واحدة: إما الاتنين أو ولا واحد */
+async function idbPutAudioWithMeta(rec, meta){
+  try{ const db=await openIDB(); return await new Promise(r=>{
+    const tx=db.transaction([ST_AUDIO,ST_META],"readwrite");
+    tx.objectStore(ST_AUDIO).put(rec); tx.objectStore(ST_META).put(meta);
+    tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); tx.onabort=()=>r(false);
+  }); }catch(e){ return false; }
+}
+async function idbDelAudioWithMeta(key){
+  try{ const db=await openIDB(); return await new Promise(r=>{
+    const tx=db.transaction([ST_AUDIO,ST_META],"readwrite");
+    tx.objectStore(ST_AUDIO).delete(key); tx.objectStore(ST_META).delete(key);
+    tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); tx.onabort=()=>r(false);
+  }); }catch(e){ return false; }
+}
 async function idbPut(st,rec){ try{ const db=await openIDB(); return await new Promise((res,rej)=>{ const tx=db.transaction(st,"readwrite"); tx.objectStore(st).put(rec); tx.oncomplete=()=>res(true); tx.onerror=()=>rej(tx.error); }); }catch(e){ return false; } }
 async function idbDel(st,k){ try{ const db=await openIDB(); return await new Promise(r=>{ const tx=db.transaction(st,"readwrite"); tx.objectStore(st).delete(k); tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); }); }catch(e){ return false; } }
 async function idbCount(st){ try{ const db=await openIDB(); return await new Promise(r=>{ const q=db.transaction(st,"readonly").objectStore(st).count(); q.onsuccess=()=>r(q.result||0); q.onerror=()=>r(0); }); }catch(e){ return 0; } }
@@ -817,20 +837,40 @@ async function idbReadMeta(){
 async function idbMigrateAudioMeta(){
   try{
     const db=await openIDB();
-    return await new Promise(r=>{
+    const audioKeys=await new Promise(r=>{ const q=db.transaction(ST_AUDIO,"readonly").objectStore(ST_AUDIO).getAllKeys(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>r(null); });
+    if(!audioKeys) return false;
+    const ok=await new Promise(r=>{
       const tx=db.transaction([ST_AUDIO,ST_META],"readwrite"), ms=tx.objectStore(ST_META);
       const cur=tx.objectStore(ST_AUDIO).openCursor();
-      cur.onsuccess=()=>{ const c=cur.result; if(!c) return; try{ ms.put(metaOf(c.value)); }catch(e){} c.continue(); };
+      cur.onsuccess=()=>{
+        const c=cur.result; if(!c) return;
+        const req=ms.put(metaOf(c.value));
+        req.onerror=()=>console.warn("samee3: ترحيل البيانات الوصفية فشل", c.value&&c.value.key);
+        c.continue();
+      };
       tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); tx.onabort=()=>r(false);
     });
+    if(!ok) return false;
+    /* تنظيف أي سطر وصفي مالوش ملف */
+    const keep=new Set(audioKeys);
+    await new Promise(r=>{
+      const tx=db.transaction(ST_META,"readwrite"), ms=tx.objectStore(ST_META);
+      const cur=ms.openCursor();
+      cur.onsuccess=()=>{ const c=cur.result; if(!c) return; if(!keep.has(c.value&&c.value.key)) ms.delete(c.primaryKey); c.continue(); };
+      tx.oncomplete=()=>r(true); tx.onerror=()=>r(false); tx.onabort=()=>r(false);
+    });
+    return true;
   }catch(e){ return false; }
 }
 async function idbAllAudioMeta(){
   try{
     let rows=await idbReadMeta();
-    if(!rows.length){
-      const keys=await idbAllKeys(ST_AUDIO);
-      if(keys.length){ await idbMigrateAudioMeta(); rows=await idbReadMeta(); }
+    /* الإصلاح مربوط بالعدد مش بالفراغ: ترحيل ناقص بيتصلّح تاني بدل ما يفضل ناقص للأبد */
+    const audioCount=await idbCount(ST_AUDIO);
+    if(rows.length!==audioCount){
+      const ok=await idbMigrateAudioMeta();
+      if(ok) rows=await idbReadMeta();
+      else console.warn("samee3: قائمة الصوت ناقصة — الترحيل هيتكرر", rows.length, audioCount);
     }
     return rows.map(metaOf);
   }catch(e){ return []; }
@@ -1439,7 +1479,8 @@ function resumeLastListening(){
 }
 function togglePlay(){
   if(!audioAllowed()) return; clearFade();
-  if(!audioEl.src||state.audioMode==="idle"){ if(state.lastListen&&state.mode==="listen"){ resumeLastListening(); return; } playVK(state.curVK); return; }
+  /* الاستكمال من آخر مكان بقى على زرار الاستكمال بس — التشغيل بيشغّل اللي هو واقف عليه */
+  if(!audioEl.src||state.audioMode==="idle"){ playVK(state.curVK); return; }
   if(audioEl.paused){ audioEl.volume=1; audioEl.play().catch(()=>toast("تحقق من الإنترنت")); } else { audioEl.pause(); recordListenCheckpoint(true); }
   updateAudioButtons(); updateMediaSession();
 }
@@ -1808,8 +1849,13 @@ async function tryLocalRange(clean,n){
 async function runLocalSmartCommand(clean){
   const n = normAr(clean);
 
+  // 1) Sleep timer extracted cleanly even in compound commands! (قبل أي أمر مباشر)
+  const tm=n.match(/(?:مؤقت|موقت|نام بعد|اقفل بعد|وقف بعد)\s*([0-9]+)/);
+  let timerMins = tm ? Math.max(1,Math.min(600,parseInt(tm[1],10))) : null;
+
   // 0) Direct Controls
-  if(arTest(n,"وقف|اسكت|ايقاف|اقفل الصوت")){ stopAudio(false); logAsst(clean,"تم إيقاف التلاوة."); toast("تم الإيقاف"); return; }
+  /* "وقف بعد ٢٠ دقيقة" مؤقت مش إيقاف — لو فيه وقت في الجملة منقفلهاش */
+  if(!timerMins && arTest(n,"وقف|اسكت|ايقاف|اقفل الصوت")){ stopAudio(false); logAsst(clean,"تم إيقاف التلاوة."); toast("تم الإيقاف"); return; }
   if(/(كمل من اخر|استكمل|تابع الاستماع|اخر مكان|اللي كنت واقف)/.test(n) || /^\s*(كمل|استمر|واصل|شغل)\s*$/.test(n)){
     closeSheet("sheet-assistant"); resumeLastListening();
     const ll=state.lastListen; logAsst(clean, ll?`جارٍ الاستكمال من ${getSurah(ll.surah)[1]} · آية ${toAr(ll.ayah)}.`:`جارٍ استكمال التلاوة.`); return;
@@ -1820,10 +1866,6 @@ async function runLocalSmartCommand(clean){
   if(/(نهاري|فاتح|ابيض)/.test(n)){ applyTheme("light"); logAsst(clean,"الوضع النهاري."); return; }
   if(/(ورقي|سيبيا|دافئ)/.test(n)){ applyTheme("sepia"); logAsst(clean,"الورقي الدافئ."); return; }
   if(/(تفسير|يعني ايه)/.test(n)&&!/(بصوت|سوره)/.test(n)){ closeSheet("sheet-assistant"); openTafsir(state.selectedVK||state.curVK); logAsst(clean,"تم فتح التفسير."); return; }
-
-  // 1) Sleep timer extracted cleanly even in compound commands!
-  const tm=n.match(/(?:مؤقت|نام بعد|اقفل بعد|وقف بعد)\s*([0-9]+)/);
-  let timerMins = tm ? Math.max(1,Math.min(600,parseInt(tm[1],10))) : null;
 
   // 2) Extract Style & Reciter FIRST
   let style=null;
@@ -2145,8 +2187,11 @@ async function downloadSurahOffline(surahNum, silentUI){
         if(total>0){ const pct=Math.min(100,Math.round((got/total)*100)); pctEl.textContent=`${toAr(pct)}٪`; fill.style.width=pct+"%"; lbl.textContent=`${sInfo[1]} (${fmtMB(got)} / ${fmtMB(total)})`; } else lbl.textContent=`${sInfo[1]} (${fmtMB(got)})`; }
       blob=new Blob(chunks,{type:res.headers.get("content-type")||"audio/mpeg"});
     } else blob=await res.blob();
-    await idbPut(ST_AUDIO,{key:`${rec.id}:${surahNum}`,recId:rec.id,recName:rec.shortName,recStyle:rec.style,surah:surahNum,blob,size:blob.size,timings:meta.timings||[],ts:Date.now()});
-    await idbPut(ST_META,{key:`${rec.id}:${surahNum}`,recId:rec.id,recName:rec.shortName,recStyle:rec.style,surah:surahNum,size:blob.size,ts:Date.now()});
+    const _ts=Date.now(), _key=`${rec.id}:${surahNum}`;
+    const _ok=await idbPutAudioWithMeta(
+      {key:_key,recId:rec.id,recName:rec.shortName,recStyle:rec.style,surah:surahNum,blob,size:blob.size,timings:meta.timings||[],ts:_ts},
+      {key:_key,recId:rec.id,recName:rec.shortName,recStyle:rec.style,surah:surahNum,size:blob.size,ts:_ts});
+    if(!_ok) throw new Error("idb_write");
     if(!silentUI){ wrap.classList.add("hidden"); toast(`تم حفظ ${sInfo[1]} (${fmtMB(blob.size)})`); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); }
     return true;
   }catch(e){ if(!silentUI){ wrap.classList.add("hidden"); toast("تعذّر التحميل"); } return false; }
@@ -2384,8 +2429,8 @@ document.addEventListener("click", async e=>{
   if(d.pickRec){ state.reciterId=d.pickRec; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); closeSheet("sheet-reciters"); if(audioAllowed()&&!audioEl.paused) playVK(state.curVK); toast(`${getReciter().shortName} · ${getReciter().style}`); return; }
   if(d.pickLive){ const id=`live_${d.pickLive}`, obj={id,egypt:false,c:"",shortName:d.liveName.split(" ").slice(0,2).join(" "),name:d.liveName,style:d.liveStyle,mp3q:d.liveCode,keys:[]}; if(!state.customReciters.find(r=>r.id===id)) state.customReciters.push(obj); state.reciterId=id; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); closeSheet("sheet-reciters"); if(audioAllowed()) playVK(state.curVK); toast(obj.name); return; }
   if(d.playOff){ const [rId,sN]=d.playOff.split(":"); state.reciterId=rId; state.activeRecId=null; state.audioMode="idle"; state.page=getSurah(+sN)[4]; save(); closeSheet("sheet-offline"); setMode("listen", true); playVK(`${sN}:1`); return; }
-  if(d.delOff){ await idbDel(ST_AUDIO,d.delOff); await idbDel(ST_META,d.delOff); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
-  if(d.delRecOff){ for(const it of state.offlineMeta.filter(x=>x.recId===d.delRecOff)){ await idbDel(ST_AUDIO,it.key); await idbDel(ST_META,it.key); } await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
+  if(d.delOff){ await idbDelAudioWithMeta(d.delOff); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
+  if(d.delRecOff){ for(const it of state.offlineMeta.filter(x=>x.recId===d.delRecOff)){ await idbDelAudioWithMeta(it.key); } await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
   if(d.khp){ $("khDays").value=d.khp; document.querySelectorAll("[data-khp]").forEach(p=>p.classList.toggle("active",p.dataset.khp===d.khp)); return; }
 
   switch(d.act){
@@ -2523,6 +2568,13 @@ function t3Idx(key){ const i=T3.widx.get(key); return i===undefined?-1:i; }
 function t3InRange(s,a){ return !!(T3.range && s===T3.range.s && a>=T3.range.a1 && a<=T3.range.a2); }
 
 /* ---------- الصفحة: ربط كلمات المرجع بعناصر المصحف ---------- */
+/* الرسم العثماني بيكتب بعض الكلمات بشكل مختلف عن الإملاء العادي،
+   فالمقارنة الحرفية بتفشل: صلوة/صلاة، زكوة/زكاة، حيوة/حياة، ربوا/ربا، مشكوة/مشكاة */
+function t3Fold(w){
+  return normAr(w)
+    .replace(/صلوه/g,"صلاه").replace(/زكوه/g,"زكاه").replace(/حيوه/g,"حياه")
+    .replace(/مشكوه/g,"مشكاه").replace(/ربوا/g,"ربا");
+}
 function t3BuildOrd(){
   T3.ord=new Map();
   const els=[...document.querySelectorAll("#spreadWrap .qw[data-wi]")];
@@ -2531,9 +2583,13 @@ function t3BuildOrd(){
   els.forEach(el=>{
     const vk=el.dataset.vk||""; if(!vk) return;
     const [s,a]=vk.split(":").map(Number); if(!s||!a) return;
+    /* الكلمة الحقيقية لازم تكون في data-w — مفيش رجوع لـ textContent،
+       لأن محتواه حرف من خط QCF4 في منطقة Private Use ومش بيطابق النص القرآني */
+    const w=el.dataset?el.dataset.w:"";
+    if(!w){ T3.log.push({t:"align",cls:"missing_word_attr",loc:`${s}:${a}`,ms:Date.now()}); return; }
     const n=(per.get(vk)||0)+1; per.set(vk,n);
     const k=s+":"+a; if(!byAyah.has(k)) byAyah.set(k,[]);
-    byAyah.get(k).push({ el:el, s:s, a:a, n:n, text:(el.dataset&&el.dataset.w!==undefined?el.dataset.w:(el.textContent||"")) });
+    byAyah.get(k).push({ el:el, s:s, a:a, n:n, text:w });
   });
   byAyah.forEach((list,k)=>{
     const [s,a]=k.split(":").map(Number);
@@ -2541,15 +2597,22 @@ function t3BuildOrd(){
     try{ ref=T3.mod?T3.mod.expectedWords(s,a,a):[]; }catch(e){ ref=[]; }
     if(!ref.length) return;
     if(ref.length===list.length){ list.forEach((p,i)=>{ T3.ord.set(`${s}:${a}:${i+1}`,p.el); }); return; }
-    let ri=0;
+    let ri=0, miss=0;
     list.forEach(p=>{
       const t=normAr(p.text);
       for(let j=ri;j<ref.length;j++){
         if(normAr(ref[j].text)===t){ T3.ord.set(`${s}:${ref[j].a}:${ref[j].w}`,p.el); ri=j+1; return; }
       }
+      /* مقارنة تانية بعد طي الرسم العثماني */
+      const tf=t3Fold(p.text);
+      for(let j=ri;j<ref.length;j++){
+        if(t3Fold(ref[j].text)===tf){ T3.ord.set(`${s}:${ref[j].a}:${ref[j].w}`,p.el); ri=j+1; return; }
+      }
+      miss++;
       const w=Math.min(ref.length,ri+1);
       if(w>=1) T3.ord.set(`${s}:${ref[w-1].a}:${ref[w-1].w}`,p.el);
     });
+    if(miss) T3.log.push({t:"align",cls:"unmatched_word",loc:`${s}:${a}`,count:miss,ms:Date.now()});
   });
 }
 function t3MaskAll(){
