@@ -2579,9 +2579,10 @@ function t3Flush(){
 function t3RevealLater(a,b){
   for(let i=Math.max(0,a);i<=Math.min(T3.words.length-1,b);i++){
     const k=t3KeyOf(T3.words[i]);
-    if(T3.marks.get(k)!=="t3-mask") continue;
+    const m0=T3.marks.get(k);
+    if(m0!=="t3-mask"&&m0!=="t3-cur") continue;
     T3.marks.set(k,"t3-pending");
-    t3Later(()=>{ if(T3.marks.get(k)==="t3-pending"){ T3.marks.set(k,"t3-heard"); t3Paint(); } });
+    t3Later(()=>{ const m1=T3.marks.get(k); if(m1==="t3-pending"||m1==="t3-cur"){ T3.marks.set(k,"t3-heard"); t3Paint(); } });
   }
 }
 function t3Hint(){
