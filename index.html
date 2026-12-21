@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-J+/uKNfiLJwol46TSxeEUeACiU6KiSY2+uu6aDJmGjg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-2BDJh/Ko4LnXHyBaob8czla6Q1/0dYVI6yAp5OmDOfg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1048,6 +1048,7 @@ const state={
   pageCache:{}, fontPromises:{}, tafsirCache:{}, surahAudioMeta:{}, offlineMeta:[],
   tmScopeSel:"time", tmMinSel:15, tmRepSel:1, activeTimer:null, timerInterval:null, fadeTimer:null,
   pagesCancel:false, fullRecCancel:false, fullConfirmTimer:null, fullMeasureCancel:false, fullMeasureTok:0,
+  pagesAutoOptIn:saved.pagesAutoOptIn===true, pagesOfflineDismissed:saved.pagesOfflineDismissed===true,
   hifzWords:[], hifzIdx:0, hifzAllShown:false, tasmee3:false, 
   asstLog:[], recCat:"all", tafsirCtx:{vk:"1:1",text:""}
 };
@@ -1059,6 +1060,7 @@ function save(){
     reciterId:state.reciterId, customReciters:state.customReciters.slice(-20),
     tafsirBook:state.tafsirBook, bookmarks:state.bookmarks,
     khatmahs:state.khatmahs, khatmahId:state.khatmahId, memPlan:state.memPlan, lastListen:state.lastListen,
+    pagesAutoOptIn:state.pagesAutoOptIn===true, pagesOfflineDismissed:state.pagesOfflineDismissed===true,
     aiKey:state.aiKey, aiProxy:state.aiProxy, aiModel:state.aiModel
   }));
 }
@@ -1074,7 +1076,7 @@ function updateAIBadge(){
   $("aiKeyIn").placeholder = state.aiKey ? "•••••• محفوظ — اكتب مفتاح جديد لو عايز تغيّره" : "AIza...";
   $("aiProxyIn").value = state.aiProxy;
   const sel=$("aiModelSel");
-  if(!Array.from(sel.options).some(o=>o.value===state.aiModel)){ state.aiModel = state.aiProxy ? AI_DEFAULT_MODEL : "gemini-3.8-flash"; save(); }
+  if(!Array.from(sel.options).some(o=>o.value===state.aiModel)){ state.aiModel = state.aiProxy ? AI_DEFAULT_MODEL : "gemini-3.5-flash-lite"; save(); }
   sel.value = state.aiModel;
 }
 
@@ -2306,6 +2308,8 @@ function vmResolveSurah(text, strict){
     for(const a of s.aliases){
       if(!a) continue;
       const af=vmFlat(a); if(!af) continue;
+      /* اسم من حرفين أو أقل (ص، ق، ن) ميتطابقش كجزء من كلمة — «آية الصبر» مش سورة ص */
+      if(af.length<3){ if(flat===af && /(^|\s)(سوره|صوره)(\s|$)/.test(nf)) sc=Math.max(sc, af.length+8); continue; }
       if(flat===af) sc=Math.max(sc, af.length+8);
       else if(!strict && flat.includes(af)) sc=Math.max(sc, af.length+4);
       else if(!strict && af.length>=7){
@@ -2326,10 +2330,13 @@ function vmNameCovered(text,su,rec){
   if(rec&&rec.aliases) rec.aliases.forEach(a=>pieces.push(vmFlat(a)));
   const stop=["سوره","صوره","يا","شيخ","القارئ","بصوت","للشيخ","الشيخ","مرتل","مجود","المعلم","ورش","قالون","الدوري","حفص","شعبه",
               "كامله","كامل","كله","كلها","الان","دلوقتي","بسرعه","رقم","ايه","الايه","ال","و","من","في","علي","مع"];
+  /* تقطيع لكلمات كاملة — split/join كان بيمسح حروف من وسط كلمات ملهاش علاقة */
   let rest=ft;
-  for(const p of pieces.filter(Boolean).sort((a,b)=>b.length-a.length)) rest=rest.split(p).join("");
-  for(const p of stop) rest=rest.split(p).join("");
-  return rest.length<=1;
+  const multi=pieces.filter(p=>p&&p.includes(" ")).sort((a,b)=>b.length-a.length);
+  for(const p of multi) rest=rest.replace(new RegExp("(^|\\s)"+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(\\s|$)","g")," ");
+  const kill=new Set([...pieces.filter(p=>p&&!p.includes(" ")),...stop.map(vmFlat)].filter(Boolean));
+  const left=rest.split(" ").filter(Boolean).filter(t=>!kill.has(t));
+  return left.join("").length<=1;
 }
 function vmResolveReciter(text){
   const nf=vmFold(text), flat=vmFlat(text);
@@ -2340,6 +2347,7 @@ function vmResolveReciter(text){
     for(const a of r.aliases){
       if(!a) continue;
       const af=vmFlat(a); if(!af) continue;
+      if(af.length<3) continue;
       if(flat===af) sc=Math.max(sc, af.length+10);
       else if(flat.includes(af)) sc=Math.max(sc, af.length+6);
       else if(af.length>=8){
@@ -2426,9 +2434,14 @@ function vmResolve(text){
   if(rc&&rc.ambiguous){ out.reciterAmbiguous=rc.candidates; out.signal=true; }
   else if(rc){ out.reciter=rc; out.signal=true; }
   const reciterCue=/(^|\s)(بصوت|للشيخ|الشيخ|القارئ|للقارئ|بقراءه)(\s|$)/.test(nb);
-  const suRaw=vmResolveSurah(raw,!(hasSurahWord||playVerb||reciterCue));
+  /* جملة بتبدأ ببداية آية معروفة = بحث بالكلمات، مش اسم سورة */
+  const VM_VERSE_MARK=/(^|\s)(يا ايها|قل اعوذ|قل هو|اذا جاء|اذا وقعت|قالوا|ان الله|واتقوا|واعتصموا|ربنا|سبحان)(\s|$)/;
+  const suRaw=VM_VERSE_MARK.test(nf)&&toks.length>=4?null:vmResolveSurah(raw,!(hasSurahWord||playVerb||reciterCue));
   const su=(suRaw&&!hasSurahWord&&!playVerb&&!reciterCue&&!vmNameCovered(raw,suRaw,out.reciter))?null:suRaw;
   if(su){ out.surah=su.n; out.signal=true; }
+  else if(VM_VERSE_MARK.test(nf)&&toks.length>=4){
+    out.action="play"; out.phrase=raw.replace(/^(عايز اسمع|نفسي اسمع|عايز أسمع|شغل|شغلي|اسمع|سمع|اقرا|اقرالي|هات|هاتلي|وريني)\s+/,"").trim(); out.signal=true;
+  }
   const rw=vmResolveRiwaya(raw); if(rw){ out.riwaya=rw; out.signal=true; }
   /* النمط: مجود / مرتل / المعلم — القارئ الواحد ليه أكتر من نمط في القائمة */
   if(/(^|\s)(مجود|مجوده)(\s|$)/.test(nb)) out.style="مجود";
@@ -2484,6 +2497,7 @@ async function vmExec(c, heard, viaModel){
   const tag=viaModel?(typeof viaModel==="string"?" · ("+viaModel+")":" · (موديل)"):"";
   try{
     if(c.action==="play"){
+      if(c.phrase){ closeSheet("sheet-assistant"); try{ await searchQuranPhrase(c.phrase,null); }catch(e){} logAsst(heard,`بدوّر على «${esc(c.phrase)}»${tag}.`); return true; }
       /* النمط: لو القارئ ليه نمط مطابق في القائمة نستخدمه */
       if(c.style&&c.reciter){
         const fam=RECITERS.find(r=>vmFlat(r.name)===vmFlat(c.reciter.name)&&r.style===c.style);
@@ -2507,11 +2521,11 @@ async function vmExec(c, heard, viaModel){
         const nm=c.reciterLive?`«${c.reciterLive}»`:"القارئ اللي قلته";
         logAsst(heard,`سمعت ${nm}، ومش لاقيه في قائمة القرّاء عندنا. مش هشغّل قارئ تاني بداله. جرّب اسم من القائمة (مثلًا: عبد الباسط، المنشاوي، الحصري).`);
         toast("القارئ ده مش في القائمة — مفيش تشغيل");
-        vmPendingFail={text:heard,at:Date.now()};
+        vmPendingFail={cmd:(typeof c!=="undefined"?c:null),text:heard,at:Date.now()};
         return false;
       }
       if(c.reciter){
-        let r=RECITERS.find(x=>x.id===c.reciter.id)||null;
+        let r=allKnownReciters().find(x=>x.id===c.reciter.id)||null;
         if(r){ clearFullConfirm(); state.reciterId=r.id; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); }
       }
       closeSheet("sheet-assistant");
@@ -2548,10 +2562,11 @@ async function vmExec(c, heard, viaModel){
     if(c.action==="resume"){ closeSheet("sheet-assistant"); resumeLastListening(); logAsst(heard,`بكمل من آخر مكان${tag}.`); return true; }
     if(c.action==="tasmee3"){
       closeSheet("sheet-assistant");
-      const opener=document.querySelector('[data-open="tasmee3"]');
-      if(opener) opener.click();
-      try{ if(window.__samee3Tasmee3&&window.__samee3Tasmee3.open) window.__samee3Tasmee3.open(); }catch(e){}
-      const open=!!document.querySelector('#sheet-tasmee3')&&!document.querySelector('#sheet-tasmee3').classList.contains('hidden');
+      /* افتح من مكان واحد بس — قبل كده كنا بنضغط الزر وبننده open() كمان */
+      let opened=false;
+      try{ if(window.__samee3Tasmee3&&window.__samee3Tasmee3.open){ window.__samee3Tasmee3.open(); opened=true; } }catch(e){}
+      if(!opened){ const opener=document.querySelector('[data-open="tasmee3"]'); if(opener) opener.click(); }
+      const open=!!state.tasmee3||!!(T3&&T3.session);
       logAsst(heard,open?`بدأ التسميع على الصفحة اللي قدامك${tag}.`:`فتحت التسميع${tag} — لو مش باين اضغط زر التسميع.`);
       return true;
     }
@@ -2600,7 +2615,8 @@ function vmCatalogPrompt(){
 /* تحويل رد الموديل (JSON) لأمر متحقَّق منه ضد الكتالوج — مفيش تنفيذ من غير التحقق ده */
 const VM_ACTIONS=["play","stop","next_ayah","prev_ayah","resume","tasmee3","tafsir","page","juz","hizb","theme","change_reciter","none"];
 function vmCommandFromJSON(j, heard){
-  const c={ok:false,heard:heard||"",action:(j&&j.action)||"none",surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,signal:true,confidence:Number((j&&j.confidence)||0)};
+  const hasConf=!!(j&&Object.prototype.hasOwnProperty.call(j,"confidence")&&j.confidence!==null&&j.confidence!=="");
+  const c={ok:false,heard:heard||"",action:(j&&j.action)||"none",surah:null,reciter:null,ayah:null,page:null,juz:null,hizb:null,theme:null,style:null,signal:true,confidence:hasConf?Number(j.confidence):NaN};
   if(!VM_ACTIONS.includes(c.action)) c.action="none";
   if(j&&j.surah!==null&&j.surah!==undefined&&j.surah!==""){
     /* رقم صحيح بس — «آية 5 من سورة 2» مش 52 */
@@ -2608,6 +2624,7 @@ function vmCommandFromJSON(j, heard){
     if(/^[0-9]{1,3}$/.test(rawS)){ const num=parseInt(rawS,10); if(num>=1&&num<=114) c.surah=num; }
     else { const su=vmResolveSurah(rawS,false); if(su) c.surah=su.n; }
   }
+  if(j&&j.style&&typeof j.style==="string"){ const st=String(j.style).trim(); if(/^(مرتل|مجود|المعلم|معلم|ورش|قالون|الدوري|حفص|شعبة)$/.test(st)) c.style=st; }
   if(j&&j.reciter_id){
     /* معرّف من الكتالوج بالظبط، مفيش مطابقة تقريبية لمعرّف جاي من الموديل */
     const exact=RECITERS.find(r=>r.id===String(j.reciter_id));
@@ -2618,10 +2635,11 @@ function vmCommandFromJSON(j, heard){
   if(j&&j.juz) c.juz=Math.max(1,Math.min(30,parseInt(j.juz,10)||0))||null;
   if(j&&j.hizb) c.hizb=Math.max(1,Math.min(60,parseInt(j.hizb,10)||0))||null;
   if(j&&j.theme) c.theme=["dark","light","sepia"].includes(String(j.theme))?String(j.theme):null;
-  /* ثقة منخفضة = نسأل مش ننفّذ */
-  if(c.action==="play"&&c.surah&&c.confidence>=0.5) c.ok=true;
-  else if(c.action==="play"&&c.surah&&!c.confidence) c.ok=true;   /* الموديل مبلّغش ثقة */
-  else if(c.action&&c.action!=="play"&&c.action!=="none") c.ok=true;
+  /* ثقة منخفضة = نسأل مش ننفّذ. صفر صريح = قيمة حقيقية مش «مفيش ثقة»،
+     وكل فعل محتاج العتبة مش التشغيل بس. NaN = الموديل مبلّغش ثقة أصلاً. */
+  const confOk=isNaN(c.confidence)?true:(c.confidence>=0.5);
+  if(c.action==="play"&&(c.surah||c.phrase)&&confOk) c.ok=true;
+  else if(c.action&&c.action!=="play"&&c.action!=="none"&&confOk) c.ok=true;
   return c;
 }
 /* Gemini بياخد الصوت مباشرة من المتصفح بمفتاح المستخدم — الكتالوج في نفس البرومت،
@@ -2629,14 +2647,19 @@ function vmCommandFromJSON(j, heard){
 async function vmGeminiAudio(ab){
   const key=(state.aiKey||"").trim();
   if(!key) return {ok:false,path:"no_key"};
+  /* مفتاح مش بتاع Google = مش بنبعت طلب فاشل لموديل Gemini */
+  if(!/^AIza[0-9A-Za-z_\-]{20,}$/.test(key)) return {ok:false,path:"not_google_key"};
   const t0=vmNow();
   try{
+    /* موديل Gemini مطلوب هنا: لو الإعداد محفوظ على موديل Cloudflare من نوع cf بنستخدم موديل Gemini افتراضي.
+       2.5-flash اتشال — بقى بيوجّه تلقائيًا لموديل 3.x وبيغيّر السلوك. */
+    const model=/^gemini/i.test(String(state.aiModel||""))?state.aiModel:"gemini-3.5-flash-lite";
+    const gen={maxOutputTokens:220};
+    if(!/^gemini-3/i.test(model)) gen.temperature=0;   /* 3.x بيرفض/يتجاهل درجة الحرارة */
     const body={contents:[{role:"user",parts:[
         {text:vmCatalogPrompt()+"\n\nده تسجيل صوتي لأمر في التطبيق. حوّله لأمر واحد وأعد JSON فقط."},
         {inlineData:{mimeType:"audio/wav",data:blobToB64(ab)}}]}],
-      generationConfig:{temperature:0,maxOutputTokens:220}};
-    /* موديل Gemini مطلوب هنا: لو الإعداد محفوظ على موديل Cloudflare من نوع cf بنستخدم موديل Gemini افتراضي */
-    const model=/^gemini/i.test(String(state.aiModel||""))?state.aiModel:"gemini-2.5-flash";
+      generationConfig:gen};
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
     const ms=Math.round(vmNow()-t0);
@@ -2708,9 +2731,16 @@ async function runVoiceCommand(text){
   const local=vmResolve(text);
   if(local.ok && !local.askable){
     const okExec=await vmExec(local,text,false);
-    /* كان قبله أمر فشل؟ ده تصحيح — نحفظه */
+    /* كان قبله أمر فشل؟ ده تصحيح — بس مش أي أمر ناجح بعده.
+       بنتعلّم بس لو نفس الفعل ومعاه خانة مطابقة (سورة أو قارئ).
+       من غير الشرط ده «شغل التوبة بصوت البهتيمي» الفاشل كان هيتربط بـ«وقف» للأبد. */
     if(vmPendingFail&&Date.now()-vmPendingFail.at<90000&&vmFlat(vmPendingFail.text)!==vmFlat(text)){
-      vmLearnAdd(vmPendingFail.text,local); vmPendingFail=null;
+      const pv=vmPendingFail, pc=pv.cmd||null;
+      const sameAction=!!(pc&&pc.action&&local.action&&pc.action===local.action);
+      const sameSurah=!!(pc&&pc.surah&&local.surah&&+pc.surah===+local.surah);
+      const sameRec=!!(pc&&pc.reciter&&local.reciter&&pc.reciter.id===local.reciter.id);
+      if(sameAction&&(sameSurah||sameRec)) vmLearnAdd(pv.text,local);
+      vmPendingFail=null;
     }
     vmNote("local",vmNow()-t0,text,{ok:okExec,action:local.action,surah:local.surah});
     return;
@@ -2721,7 +2751,7 @@ async function runVoiceCommand(text){
     return;
   }
   if(local.askable||(local.reciterIntent&&!local.reciter)){
-    vmPendingFail={text,at:Date.now()};
+    vmPendingFail={cmd:(typeof part!=="undefined"?part:null),text,at:Date.now()};
     vmNote("local",vmNow()-t0,text,local); vmFail(text,local,null); return;
   }
   if(state.aiKey||state.aiProxy){
@@ -2915,6 +2945,9 @@ function voiceBusyUi(on, btnEl, hintEl){
   else { setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; }
 }
 let vmMicStarting=false;
+/* سقف تسجيل أوامر الصوت: ٢٥ ثانية. الـ١٢٠ ثانية القديمة كانت بتسمح بحمولة base64
+   حوالي ٥ ميجا، وده مش مقبول لطلب واحد. */
+const VM_REC_MAX_MS=25000;
 async function startVoiceRecorder(btnEl,hintEl,base){
   if(vmMicStarting||(voiceRec&&voiceRec.active)) return;
   vmMicStarting=true;
@@ -2990,13 +3023,15 @@ async function startVoiceRecorder(btnEl,hintEl,base){
     /* المايك يدوي بالكامل: مفيش اكتشاف صمت ولا إيقاف تلقائي.
        اللي بيوقف التسجيل: ضغطة تانية من المستخدم، أو سقف أمان ١٢٠ ثانية
        (بيعالج اللي اتسجل مش بيرميه). */
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(AC){ const ac=new AC(); rec.ac=ac; try{ ac.resume(); }catch(e){} }
+    /* مفيش AudioContext هنا عن قصد: الرسم الصوتي الزيادة ده كان بيزعّج توجيه الصوت على iOS */
+
     rec.tick=setInterval(()=>{
       if(voiceRec!==rec||!rec.active) return;
-      if(now()-rec.startedAt>120000){ rec.safety=true; stopVoiceRecorder(); }
+      const left=VM_REC_MAX_MS-(now()-rec.startedAt);
+      if(left<=0){ rec.safety=true; stopVoiceRecorder(); return; }
+      if(left<=5000&&hintEl) hintEl.textContent=`هيسيب التسجيل لوحده بعد ${toAr(Math.max(1,Math.ceil(left/1000)))} ثانية`;
     },1000);
-  }catch(e){ rec.hardStop=setTimeout(()=>{ if(voiceRec===rec){ rec.safety=true; stopVoiceRecorder(); } },120000); }
+  }catch(e){ rec.hardStop=setTimeout(()=>{ if(voiceRec===rec){ rec.safety=true; stopVoiceRecorder(); } },VM_REC_MAX_MS); }
 }
 /* الرجوع القديم: تحويل المتصفح نفسه (Chrome/Edge) — برسائل أخطاء صادقة */
 function startLegacyRecognition(btnEl,hintEl,retried,lang){
@@ -3005,7 +3040,7 @@ function startLegacyRecognition(btnEl,hintEl,retried,lang){
   const r=new SR(); r.lang=lang||"ar-EG"; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
   let fin="", failed=false;
   if(btnEl) btnEl.classList.add("listening"); if(hintEl) hintEl.textContent="أسمعك — دوس تاني لما تخلص"; setMicMsg("أسمعك…");
-  r.onresult=e=>{ let tmp=""; for(let i=0;i<e.results.length;i++){ if(e.results[i].isFinal) fin+=" "+e.results[i][0].transcript; else tmp+=" "+e.results[i][0].transcript; } const sh=(fin+tmp).trim(); if(sh&&$("asstInput")) $("asstInput").value=sh; if(sh) setMicMsg(sh.slice(-30)); };
+  r.onresult=e=>{ let tmp=""; for(let i=(e.resultIndex||0);i<e.results.length;i++){ if(e.results[i].isFinal) fin+=" "+e.results[i][0].transcript; else tmp+=" "+e.results[i][0].transcript; } const sh=(fin+tmp).trim(); if(sh&&$("asstInput")) $("asstInput").value=sh; if(sh) setMicMsg(sh.slice(-30)); };
   r.onerror=ev=>{
     failed=true; const e2=(ev&&ev.error)||"";
     if(e2==="language-not-supported"&&!retried){ try{ r.abort(); }catch(x){} startLegacyRecognition(btnEl,hintEl,true,"ar-SA"); return; }
@@ -3019,7 +3054,7 @@ function startLegacyRecognition(btnEl,hintEl,retried,lang){
     const m=(e2 in map)?map[e2]:("تعذّر التحويل الصوتي"+(e2?` (${e2})`:""));
     if(m) toast(m);
   };
-  r.onend=()=>{ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; if(!failed&&fin.trim()) runCommand(fin.trim()); setTimeout(micRestorePlayback,400); };
+  r.onend=()=>{ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; if(!failed&&fin.trim()) Promise.resolve(runCommand(fin.trim())).catch(()=>{}); setTimeout(micRestorePlayback,400); };
   try{ r.start(); }catch(e){ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); toast("تعذّر بدء الميكروفون"); micRestorePlayback(); }
 }
 async function listenVoiceCommand(btnEl,hintEl){
@@ -3098,7 +3133,8 @@ async function measureFullQuranSize(rec){
         }
         const ar=await fetch(`${MP3Q_API}/recitations/${code}/surahs/${s}`);
         if(ar.ok){
-          const d=(await ar.json()).data||{}, f=d.files||{}, u=(f.original&&f.original.url)||d.url||"";
+          const d=(await ar.json()).data||{}, f=d.files||{};
+          const u=(lite&&((f["64"]&&f["64"].url)||(f["64kbps"]&&f["64kbps"].url)))||(f.original&&f.original.url)||d.url||"";
           let len=0;
           if(u){
             try{ const h=await fetch(u,{method:"HEAD"}); len=parseInt(h.headers.get("content-length")||"0",10)||0; }catch(e){}
@@ -3240,7 +3276,7 @@ async function renderPages(curlDir){
   }catch(e){
     for(const p of pages){
       const c=sw.querySelector(`.page-col[data-page="${p}"] .page-lines`); if(!c) continue;
-      try{ const ay=await fetchFallbackPage(p); c.innerHTML=`<div class="fallback-flow">${ay.map(a=>`<span class="qw" data-vk="${a.surah.number}:${a.numberInSurah}" data-w="${String(a.text||"").replace(/"/g,"&quot;")}">${a.text}<span class="fb-end">${toAr(a.numberInSurah)}</span></span> `).join("")}</div>`; }
+      try{ const ay=await fetchFallbackPage(p); c.innerHTML=`<div class="fallback-flow">${ay.map(a=>`<span class="qw" data-vk="${esc(String(a.surah.number)+":"+a.numberInSurah)}" data-w="${esc(String(a.text||""))}">${esc(a.text)}<span class="fb-end">${toAr(a.numberInSurah)}</span></span> `).join("")}</div>`; }
       catch(e2){ c.innerHTML=`<div class="loading-box">تعذّر التحميل<br><br><button type="button" class="tiny-btn primary" data-act="retry">إعادة</button></div>`; }
     }
     highlightVK();
@@ -3430,7 +3466,10 @@ document.addEventListener("click", async e=>{
     case "save-ai-cfg":
       { const typed=$("aiKeyIn").value.trim();
         const rawProxy=$("aiProxyIn").value.trim().replace(/\/+$/,"");
-        if(rawProxy){ try{ const u=new URL(rawProxy); if(!/^https?:$/.test(u.protocol)) throw 0; }
+        if(rawProxy){ try{ const u=new URL(rawProxy);
+            /* https بس — http مقبول للمحلي فقط */
+            const okProto=u.protocol==="https:"||(u.protocol==="http:"&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname));
+            if(!okProto) throw 0; }
           catch(e){ toast("رابط الـWorker مش صحيح — اتصلح قبل الحفظ"); break; } }
         state.aiProxy=rawProxy;
         /* مع الـWorker المفتاح مش محتاج يفضل على الجهاز خالص */
@@ -3438,7 +3477,7 @@ document.addEventListener("click", async e=>{
         $("aiKeyIn").value=""; }
       state.aiModel=$("aiModelSel").value;
       if(state.aiProxy&&!/^@cf\//.test(state.aiModel)) state.aiModel=AI_DEFAULT_MODEL;
-      if(!state.aiProxy&&state.aiKey&&/^@cf\//.test(state.aiModel)) state.aiModel="gemini-3.8-flash";
+      if(!state.aiProxy&&state.aiKey&&/^@cf\//.test(state.aiModel)) state.aiModel="gemini-3.5-flash-lite";
       save(); updateAIBadge(); $("aiCfgBox").classList.add("hidden");
       toast(state.aiProxy?"✓ المساعد والـSTT على Cloudflare":(state.aiKey?"✓ تم تفعيل Gemini AI":"تم التبديل للبحث القرآني الذكي")); break;
     case "clear-ai-cfg":
@@ -3631,7 +3670,7 @@ function t3MaskAll(){
 }
 function t3Paint(){
   if(!state.tasmee3) return;
-  t3BuildOrd();
+  t3BuildOrd(true);
   document.querySelectorAll("#spreadWrap .qw.t3w").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra"));
   T3.ord.forEach((el,key)=>{
     const m=T3.marks.get(key);
@@ -4157,7 +4196,7 @@ const sOpts=SURAHS.map(s=>`<option value="${s[0]}">${toAr(s[0])}. ${s[1]}</optio
 ["mpSurah","offSurahPick","tmFromS","tmToS"].forEach(id=>{ $(id).innerHTML=sOpts; });
 $("offSurahPick").value=18;
 $("tafsirBookSel").innerHTML=TAFSIR_BOOKS.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
-$("khStart").value=new Date().toISOString().slice(0,10);
+$("khStart").value=khTodayISO();
 initMediaSessionHandlers();
 refreshOfflineMeta().then(updateAudioButtons);
 setMode(state.mode);
@@ -4201,14 +4240,19 @@ if("serviceWorker" in navigator){
   const regSW=()=>{
     navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{});
     /* لو نسخة جديدة من الـworker اشتغلت، نقول للمستخدم يحدّث بدل ما نخلط نسختين */
+    /* أول زيارة مالهاش كنترولر، فلما clients.claim() ياخد الصفحة بيطلع controllerchange
+       من غير أي نسخة جديدة — بنسجّل الحالة دي قبل التسجيل ونتجاهلها. */
+    const swHadController=!!navigator.serviceWorker.controller;
+    let swPrompted=false;   /* علم لكل تحميل صفحة، مش مخزّن للأبد */
     navigator.serviceWorker.addEventListener("controllerchange",()=>{
-      if(sessionStorage.getItem("swReloaded")==="1") return;
+      if(!swHadController) return;
+      if(swPrompted) return;
       if(document.getElementById("swUpdate")) return;
       const b=document.createElement("button");
       b.type="button"; b.id="swUpdate";
       b.textContent="نسخة جديدة متاحة — حدّث الصفحة";
       b.style.cssText="position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:#0d6b46;color:#fffdf7;border:0;border-radius:999px;padding:9px 16px;font-size:.85rem;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)";
-      b.addEventListener("click",()=>{ try{ sessionStorage.setItem("swReloaded","1"); }catch(e){} location.reload(); });
+      b.addEventListener("click",()=>{ swPrompted=true; location.reload(); });
       document.body.appendChild(b);
     });
   };
@@ -4216,6 +4260,6 @@ if("serviceWorker" in navigator){
 }
 })();
 </script>
-<!-- samee3 build v31 -->
+<!-- samee3 build v32 -->
 </body>
 </html>
