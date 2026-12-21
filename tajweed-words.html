@@ -542,7 +542,7 @@ function judgeTake({P, words, headA, headB, frames, classes, cal, context, prese
       flagged.sort((x, y) => (y.fused - x.fused) || (cal.classes.indexOf(x.cls) - cal.classes.indexOf(y.cls)));
       siteClass = flagged[0].cls; top = flagged[0];
     }
-    sites.push({i, window:win, word:words[i], flagged:flagged.map(f => f.cls), siteClass, top});
+    sites.push({i, window:win, word:words[i], best, flagged:flagged.map(f => f.cls), siteClass, top});
   }
   return {sites};
 }
