@@ -234,7 +234,7 @@ html[data-theme="light"] .qline.line-surah{border-color:var(--primary);color:var
 .qw.t3-heard{color:var(--primary)}
 .qw.t3-cur{background:var(--ayah-play);box-shadow:0 0 0 1.6px var(--primary) inset;border-radius:5px}
 .qw.t3-wrong{color:var(--danger);background:var(--danger-soft);text-decoration:underline wavy var(--danger);border-radius:5px}
-.qw.t3-extra{color:var(--gold);background:var(--gold-soft);text-decoration:underline wavy var(--gold);border-radius:5px}
+.qw.t3-extra{color:var(--danger);background:var(--danger-soft);text-decoration:underline dotted var(--danger);border-radius:5px}
 body.mode-tasmee3 .qw.t3w.masked{color:transparent !important;background-image:linear-gradient(to bottom,transparent 22%,var(--mask) 22%,var(--mask) 78%,transparent 78%);background-size:calc(100% - 2px) 100%;background-position:center;background-repeat:no-repeat;border-radius:6px}
 body.mode-tasmee3 .bottom-bar{display:none}
 body.mode-tasmee3 .mushaf-stage{padding-bottom:56px}
@@ -2575,7 +2575,7 @@ function t3OnPosition(ev){
     T3.start={key:t3KeyRef(c.span.start),idx:sIdx};
     T3.startInfo={idx:sIdx,words:Math.max(1,idx-sIdx+1),ms:Date.now()-T3.t0,
       ayah:c.span.start.ayah,text:(T3.words[sIdx]||{}).text||"",word:key};
-    try{ T3.evFrom=Math.max(0,(T3.session?T3.session.evidence().length:0)-1); }catch(e){ T3.evFrom=0; }
+    T3.startMs=ev.timeMs||0;
     toast(`بدأنا من آية ${toAr(c.span.start.ayah)} — اتأكدنا بعد ${toAr(Math.max(1,idx-sIdx+1))} كلمة`);
   }
   t3Reveal(sIdx,idx);
@@ -2587,7 +2587,7 @@ function t3OnPosition(ev){
   if(now-T3.followT>900){ T3.followT=now; t3Follow(T3.lastVK); }
   if(idx>=T3.words.length-1 && !T3.atEnd){
     T3.atEnd=true; toast("وصلت آخر الصفحة — اقفل المايك لما تخلص");
-    try{ T3.evTo=T3.session?T3.session.evidence().length:0; }catch(e){}
+    T3.endFrame=Math.max(1,Math.round((ev.timeMs||0)/40));
   }
 }
 function t3OnChecker(ev){
@@ -2662,7 +2662,7 @@ function t3ExitPage(){
   document.body.classList.remove("mode-tasmee3");
   document.querySelectorAll("#spreadWrap .qw").forEach(el=>el.classList.remove("t3-heard","t3-cur","t3-wrong","t3-extra","t3w","masked"));
   T3.marks=new Map(); T3.ord=new Map(); T3.widx=new Map(); T3.words=[]; T3.range=null; window.__t3Range=null;
-  T3.evFrom=0; T3.evTo=0; T3.atEnd=false;
+  T3.endFrame=0; T3.startMs=0; T3.atEnd=false;
   if($("sheet-t3res")) closeSheet("sheet-t3res");
   if(state.mode==="hifz") renderPages(0);
 }
@@ -2674,7 +2674,9 @@ function t3RenderRes(){
   const box=$("t3Mistakes");
   if(box) box.innerHTML=mis.length?mis.map(m=>{
     const l=m.location||{};
-    return `<div class="t3-row"><span class="t3-bad">«${m.expected||""}»</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)} · كلمة ${toAr(l.word)}</span></div>`;
+    const k=m.location?t3KeyRef(m.location):null, i=k?t3Idx(k):-1;
+    const wt=(i>=0&&T3.words[i]&&T3.words[i].text)?T3.words[i].text:(m.expected||"");
+    return `<div class="t3-row"><span class="t3-bad">«${wt}»</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)} · كلمة ${toAr(l.word)}</span></div>`;
   }).join(""):`<div class="t3-empty">مفيش أخطاء كلمات.</div>`;
   const cnt=$("t3ResCounts");
   if(cnt){
@@ -2697,9 +2699,12 @@ async function t3RunStrict(){
   const rec=T3.words.slice(a0,b0+1);
   let res=null;
   try{
-    const all=sess.evidence?sess.evidence():[];
-    const a1=Math.max(0,Math.min(T3.evFrom||0,all.length)), a2=Math.max(a1,Math.min(T3.evTo||all.length,all.length));
-    res=mod.strictCheck(all.slice(a1,a2),rec.length?rec:T3.words,T3.thr);
+    let all=sess.evidence?sess.evidence():[];
+    if(T3.endFrame){
+      const cut=T3.endFrame;
+      all=all.map(ev=>({phonemes:(ev.phonemes||[]).filter(p=>p.start<=cut)}));
+    }
+    res=mod.strictCheck(all,rec.length?rec:T3.words,T3.thr);
   }
   catch(e){ $("t3Strict").innerHTML=`<div class="t3-empty">الفحص مش متاح: ${t3Err(e)}</div>`; return null; }
   T3.lastStrict=res;
@@ -2746,7 +2751,7 @@ async function t3Begin(opts){
     T3.range={s:p.surah,a1:p.fromAyah,a2:p.toAyah};
     T3.words=T3.mod.expectedWords(p.surah,p.fromAyah,p.toAyah);
     T3.widx=new Map(); T3.words.forEach((w,i)=>T3.widx.set(t3KeyOf(w),i));
-    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.evFrom=0; T3.evTo=0;
+    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0;
     t3MaskAll();
     t3EnterPage();
     renderPages(0);
@@ -2830,7 +2835,7 @@ function t3State(){
     summary:$("t3ResCounts")?$("t3ResCounts").textContent.replace(/\s+/g," ").trim():"",
     strictText:$("t3Strict")?$("t3Strict").textContent.trim():"",
     resOpen:$("sheet-t3res")?$("sheet-t3res").classList.contains("open"):false,
-    log:T3.log.slice(-60)
+    endFrame:T3.endFrame||0, startMs:T3.startMs||0, log:T3.log.slice(-60)
   };
 }
 async function t3RunAudio(o){
