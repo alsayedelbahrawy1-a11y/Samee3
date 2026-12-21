@@ -236,6 +236,7 @@ html[data-theme="light"] .qline.line-surah{border-color:var(--primary);color:var
 .qw.t3-wrong{color:var(--danger);background:var(--danger-soft);text-decoration:underline wavy var(--danger);border-radius:5px}
 .qw.t3-extra{color:var(--gold);background:var(--gold-soft);text-decoration:underline wavy var(--gold);border-radius:5px}
 body.mode-tasmee3 .bottom-bar{display:none}
+body.mode-tasmee3 .mushaf-stage{padding-bottom:56px}
 body.mode-tasmee3 .float-status{display:none}
 .t3bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 11px;box-shadow:var(--shadow-lg)}
 body.mode-tasmee3 .t3bar{display:flex}
@@ -2140,18 +2141,23 @@ function renderOfflineSheet(){
 /* =============== PAGE RENDERING & MODES =============== */
 function fitAllPages(){
   const cols=[...document.querySelectorAll(".page-col")]; if(!cols.length) return; const ps=[];
+  const textW=l=>{ try{ const r=document.createRange(); r.selectNodeContents(l); const w=r.getBoundingClientRect().width; return w||0; }catch(e){ return l.scrollWidth||0; } };
+  const contentW=l=>{ const s=getComputedStyle(l); return Math.max(1,l.clientWidth-(parseFloat(s.paddingLeft)||0)-(parseFloat(s.paddingRight)||0)); };
   cols.forEach(col=>{
     const wrap=col.querySelector(".page-lines"); if(!wrap) return; const maxW=wrap.clientWidth-4, maxH=wrap.clientHeight-4; if(maxW<90||maxH<90) return;
     const lines=[...wrap.querySelectorAll(".qline")]; if(!lines.length) return; const p=Number(col.dataset.page||1), isOpen=p<=2, probe=48;
     const tgt=lines.filter(l=>!l.classList.contains("line-surah")&&!l.classList.contains("line-bismillah")), use=tgt.length?tgt:lines;
-    use.forEach(l=>{ l.style.fontSize=probe+"px"; }); const widest=Math.max(...use.map(l=>l.scrollWidth||1));
-    ps.push({wrap,lines,maxW,maxH,optimal:Math.min(isOpen?64:68,Math.max(12,Math.min(probe*(maxW/widest)*0.99,(maxH/Math.max(lines.length,isOpen?8:15))/(isOpen?1.55:1.44))))});
+    use.forEach(l=>{ l.style.fontSize=probe+"px"; });
+    const widest=Math.max(...use.map(l=>Math.max(textW(l),contentW(l))||1));
+    ps.push({wrap,lines,maxW,maxH,optimal:Math.min(isOpen?64:68,Math.max(10,Math.min(probe*(maxW/widest)*0.99,(maxH/Math.max(lines.length,isOpen?8:15))/(isOpen?1.55:1.44))))});
   });
   if(!ps.length) return; const shared=Math.min(...ps.map(x=>x.optimal));
   ps.forEach(({wrap,lines,maxW,maxH})=>{
-    let px=shared; lines.forEach(l=>{ const h=l.classList.contains("line-surah"),b=l.classList.contains("line-bismillah"); l.style.fontSize=(h?px*0.9:b?px*0.95:px).toFixed(1)+"px"; });
-    if(wrap.scrollHeight>maxH+3){ px=px*(maxH/wrap.scrollHeight)*0.98; lines.forEach(l=>{ const h=l.classList.contains("line-surah"),b=l.classList.contains("line-bismillah"); l.style.fontSize=(h?px*0.9:b?px*0.95:px).toFixed(1)+"px"; }); }
-    lines.forEach(l=>{ const sw=l.scrollWidth; if(sw>maxW+1){ const c=parseFloat(l.style.fontSize)||px; l.style.fontSize=Math.max(10,c*(maxW/sw)*0.985).toFixed(1)+"px"; } });
+    const apply=px=>lines.forEach(l=>{ const h=l.classList.contains("line-surah"),b=l.classList.contains("line-bismillah"); l.style.fontSize=(h?px*0.9:b?px*0.95:px).toFixed(1)+"px"; });
+    let px=shared; apply(px);
+    const fitW=()=>{ for(let i=0;i<4;i++){ let worst=0; lines.forEach(l=>{ const box=contentW(l), tw=textW(l); if(tw>box+1) worst=Math.max(worst,tw/box); }); if(worst<=1.002) break; px=Math.max(9,px/worst*0.995); apply(px); } };
+    const fitH=()=>{ for(let i=0;i<3;i++){ if(wrap.scrollHeight<=maxH+3) break; px=Math.max(9,px*(maxH/wrap.scrollHeight)*0.99); apply(px); } };
+    fitW(); fitH(); fitW();
   });
 }
 function buildLinesHTML(data){
