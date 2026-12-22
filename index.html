@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-VCR5IcwzYVANW3YbPZpedz+A8FpFpS/A0cTP6s1v6yU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-+VOAavr6d2LFkPXaiDHLaFao8ieoTALMeBRqtcgTcnE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1066,10 +1066,10 @@ const TAFSIR_BOOKS=[
 ];
 
 const LS_KEY="samee3_qcf4_v11";
-let saved={}, resolvedMp3q={}, hqCache={};
-try{ saved=JSON.parse(store.get(LS_KEY)||"{}"); }catch(e){}
-try{ resolvedMp3q=JSON.parse(store.get("samee3_mp3q_map")||"{}"); }catch(e){}
-try{ hqCache=JSON.parse(store.get("samee3_hq_map")||"{}"); }catch(e){}
+/* JSON.parse("null") بينجح وبيرجّع null، وبعدها saved.mode بيرمي TypeError ويوقف التطبيق كله.
+   parseObj بيرجّع كائن عادي دايمًا. */
+function parseObj(v){ try{ const o=JSON.parse(v||"{}"); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } }
+let saved=parseObj(store.get(LS_KEY)), resolvedMp3q=parseObj(store.get("samee3_mp3q_map")), hqCache=parseObj(store.get("samee3_hq_map"));
 const initLL=(saved.lastListen&&saved.lastListen.vk)?saved.lastListen:null;
 
 const AI_DEFAULT_MODEL="@cf/zai-org/glm-4.7-flash";
@@ -1272,7 +1272,7 @@ function updateTimerUI(){
   }
 }
 async function resolveScopeBoundaries(type, fS, tS){
-  const [cs,ca]=parseVK(state.curVK);
+  const [cs,ca]=parseVK(currentScreenVK());
   if(type==="surah"){ const si=getSurah(fS||cs); return {startS:si[0],startA:1,endS:si[0],endA:si[2],label:`سورة ${si[1]}`,shortLabel:si[1]}; }
   if(type==="range"){ let f=fS||+$("tmFromS").value||cs, t=tS||+$("tmToS").value||f; if(t<f){const z=f;f=t;t=z;} return {startS:f,startA:1,endS:t,endA:getSurah(t)[2],label:`من ${getSurah(f)[1]} إلى ${getSurah(t)[1]}`,shortLabel:`${getSurah(f)[1]}–${getSurah(t)[1]}`}; }
   try{
@@ -1300,7 +1300,11 @@ async function activateTimerFromSheet(){
   const rep=Math.max(0,parseInt($("tmCustomRep").value,10)||0);
   state.activeTimer={type:"scope",...bounds,repGoal:rep,repDone:0};
   updateTimerUI(); closeSheet("sheet-timer"); await playVK(`${bounds.startS}:${bounds.startA}`);
-  toast(`${bounds.label} ${rep===0?"(مستمر)":`(${toAr(rep)}×)`}`);
+  /* النطاق بيتوقف على الحدود من توقيتات القارئ. قارئ مفيهوش توقيتات = مش هنعرف نوقف
+     عند الحد، فبنقولها صريح بدل ما نتظاهر إن المؤقت شغال. */
+  const canBound=!!((state.activeTimings&&state.activeTimings.length)||state.audioMode==="fallback_ea");
+  if(!canBound) toast(`القارئ ده مفيهوش توقيتات — ${bounds.shortLabel} مش هيوقف عند حدّه، هيكمّل لآخر السورة`);
+  else toast(`${bounds.label} ${rep===0?"(مستمر)":`(${toAr(rep)}×)`}`);
 }
 function handleScopeBoundaryCheck(s,a,ended){
   const t=state.activeTimer; if(!t||t.type!=="scope") return false;
@@ -1377,7 +1381,18 @@ async function fetchQcfPage(p){
   const dbRec=await idbGet(ST_PAGES,p); if(dbRec&&dbRec.data){ state.pageCache[p]=dbRec.data; return dbRec.data; }
   const f=`${pad3(p)}.json`; let res=await fetch(`${QCF_PAGES_CDN}/${f}`).catch(()=>null);
   if(!res||!res.ok) res=await fetch(`${QCF_PAGES_RAW}/${f}`).catch(()=>null); if(!res||!res.ok) throw new Error("qcf_fail");
-  const j=await res.json(); state.pageCache[p]=j; idbPut(ST_PAGES,{page:p,data:j}).catch(()=>{}); return j;
+  const j=await res.json(); state.pageCache[p]=j; trimPageCache(); idbPut(ST_PAGES,{page:p,data:j}).catch(()=>{}); return j;
+}
+/* كاش الصفحات في الذاكرة محدود: المصحف كامل = ٦٠٤ صفحة مفرّغة = عشرات الميجا على
+   تليفون ٢-٣ جيجا. بنحتفظ بالمستخدم حواليه بس؛ الباقي في IndexedDB. */
+function trimPageCache(keepMax){
+  const cap=keepMax||24;
+  try{
+    const prot=new Set(visiblePages().map(String)); prot.add(String(state.page));
+    const keys=Object.keys(state.pageCache);
+    if(keys.length<=cap) return;
+    for(const k of keys){ if(Object.keys(state.pageCache).length<=cap) break; if(!prot.has(k)) delete state.pageCache[k]; }
+  }catch(e){}
 }
 function prefetchPage(p){ if(p>=1&&p<=604&&!state.pageCache[p]) fetchQcfPage(p).then(d=>ensureFont(d.font)).catch(()=>{}); }
 async function fetchFallbackPage(p){ const r=await fetch(`https://api.alquran.cloud/v1/page/${p}/quran-uthmani`); if(!r.ok) throw new Error("fb"); return (await r.json()).data.ayahs||[]; }
@@ -1395,7 +1410,7 @@ async function downloadAll604Pages(){
   for(let p=1;p<=604;p++){ if(exP.has(p)){ const r=await idbGet(ST_PAGES,p); if(r&&r.data){ if(r.data.font) needF.add(r.data.font); (r.data.lines||[]).forEach(l=>(l.words||[]).forEach(w=>{ if(w.font) needF.add(w.font); })); } } else queue.push(p); }
   const bar=(t,pct)=>{ $("mpOffStatus").textContent=t; $("mpOffPct").textContent=`${toAr(pct)}٪`; $("mpOffFill").style.width=pct+"%"; };
   let qi=0;
-  await Promise.all(Array.from({length:14},async()=>{ while(qi<queue.length&&!state.pagesCancel){ const p=queue[qi++]; try{ const d=await fetchQcfPage(p); if(d.font) needF.add(d.font); (d.lines||[]).forEach(l=>(l.words||[]).forEach(w=>{ if(w.font) needF.add(w.font); })); doneP++; if(doneP%5===0||doneP===604) bar(`الصفحات: ${toAr(doneP)} / ٦٠٤`,Math.round((doneP/604)*70)); }catch(e){} } }));
+  await Promise.all(Array.from({length:14},async()=>{ while(qi<queue.length&&!state.pagesCancel){ const p=queue[qi++]; try{ const d=await fetchQcfPage(p); if(!visiblePages().includes(p)&&p!==state.page) delete state.pageCache[p]; if(d.font) needF.add(d.font); (d.lines||[]).forEach(l=>(l.words||[]).forEach(w=>{ if(w.font) needF.add(w.font); })); doneP++; if(doneP%5===0||doneP===604) bar(`الصفحات: ${toAr(doneP)} / ٦٠٤`,Math.round((doneP/604)*70)); }catch(e){} } }));
   if(!state.pagesCancel){
     const exF=new Set(await idbAllKeys(ST_FONTS)), fList=[...needF].filter(f=>!exF.has(f)); let fd=exF.size, fi=0;
     await Promise.all(Array.from({length:6},async()=>{ while(fi<fList.length&&!state.pagesCancel){ const fn=fList[fi++], file=fn==="QCF4_QBSML"?`${fn}.woff2`:`${fn}_W.woff2`; try{ const r=await fetch(`${QCF_FONTS_CDN}/${file}`); if(r.ok){ const buf=await r.arrayBuffer(); await idbPut(ST_FONTS,{name:fn,buf,size:buf.byteLength}); fd++; bar(`الخطوط: ${toAr(fd)} / ${toAr(needF.size)}`,70+Math.round((fd/Math.max(1,needF.size))*30)); } }catch(e){} } }));
@@ -1512,9 +1527,10 @@ function normTimings(list){
   });
   return out;
 }
-async function fetchContinuousSurahMeta(rec, surah, preferLite){
+async function fetchContinuousSurahMeta(rec, surah, preferLite, skipTimings){
   const code=await resolveMp3qCode(rec); if(!code) return null;
-  const ck=`${code}:${surah}:${preferLite?"l":"o"}`; if(state.surahAudioMeta[ck]) return state.surahAudioMeta[ck];
+  /* قياس الحجم مش محتاج توقيتات: طلب التوقيتات ده كان بيضاعف عدد الطلبات ١١٤ مرة */
+  const ck=`${code}:${surah}:${preferLite?"l":"o"}${skipTimings?":nt":""}`; if(state.surahAudioMeta[ck]) return state.surahAudioMeta[ck];
   /* فشل قريب: منضربش السيرفر تاني لنفس القارئ والسورة لمدة ٥ دقايق */
   if(!state.surahAudioMetaFail) state.surahAudioMetaFail={};
   const failedAt=state.surahAudioMetaFail[ck];
@@ -1525,7 +1541,7 @@ async function fetchContinuousSurahMeta(rec, surah, preferLite){
     const origUrl=(files.original&&files.original.url)||d.url||"", liteUrl=(files.mp3_64&&files.mp3_64.url)||(files.low&&files.low.url)||"";
     const url=(preferLite&&liteUrl)?liteUrl:(origUrl||liteUrl); if(!url) return null;
     let timings=[];
-    if(!Array.isArray(d.timings)||d.timings.includes("ayah")){
+    if(!skipTimings&&(!Array.isArray(d.timings)||d.timings.includes("ayah"))){
       try{ const tr=await fetch(`${MP3Q_API}/recitations/${code}/surahs/${surah}/ayah-timings`); if(tr.ok){ const td=(await tr.json()).data||{}; if(Array.isArray(td.ayahs)) timings=td.ayahs; } }catch(e){}
     }
     timings=normTimings(timings);
@@ -1549,7 +1565,8 @@ function maybeRiwayaNote(rec){
     toast(`رواية ${st}: الصفحة المكتوبة مصحف حفص وترقيم الآيات فيه ممكن يختلف عن الرواية — التظليل والتنقّل على ترقيم حفص`);
   }catch(e){}
 }
-function stopAudio(clearTag){ clearFade(); state.playSeq++; audioEl.pause(); state.audioMode="idle"; state.pendingSeekSec=null; state.pendingSeekAyah=null; if(clearTag) $("offlineTag").classList.remove("show"); $("audioProgFill").style.width="0%"; updateAudioButtons(); updateMediaSession(); updateResumeStrip(); }
+function releasePreload(){ try{ preloadAudio.pause(); preloadAudio.removeAttribute("src"); }catch(e){} }
+function stopAudio(clearTag){ clearFade(); state.playSeq++; releasePreload(); audioEl.pause(); state.audioMode="idle"; state.pendingSeekSec=null; state.pendingSeekAyah=null; if(clearTag) $("offlineTag").classList.remove("show"); $("audioProgFill").style.width="0%"; updateAudioButtons(); updateMediaSession(); updateResumeStrip(); }
 /* الميكروفون: بنوقف التلاوة وقفة كاملة قبل ما يفتح، وبنرجّعها بعد ما يقفل لو كانت شغالة */
 let micAudioPause=null;
 function micStopPlayback(){
@@ -3116,7 +3133,7 @@ const ASST_HINT_DEFAULT="قل أي آية أو طلب طبيعي — ولن يخ
    قبل ما توصل للمحرّك، وبنشغّل autoGainControl بس عشان المستوى يبقى ثابت.
    لو جربت على جهاز فيه ضوضاء عالية وطلع أسوأ، غيّر الـfalse دي لـtrue وبس. */
 const VM_MIC_CONSTRAINTS={channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true};
-let voiceRec=null;
+let voiceRec=null, legacyRec=null, vmSttBusy=false;
 
 function aiWorkerBase(){
   const u=(state.aiProxy||"").trim().replace(/\/+$/,"");
@@ -3200,7 +3217,7 @@ let vmMicStarting=false;
    حوالي ٥ ميجا، وده مش مقبول لطلب واحد. */
 const VM_REC_MAX_MS=25000;
 async function startVoiceRecorder(btnEl,hintEl,base){
-  if(vmMicStarting||(voiceRec&&voiceRec.active)) return;
+  if(vmMicStarting||vmSttBusy||(voiceRec&&voiceRec.active)) return;
   vmMicStarting=true;
   let stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:VM_MIC_CONSTRAINTS}); }
@@ -3227,6 +3244,9 @@ async function startVoiceRecorder(btnEl,hintEl,base){
   mr.onerror=()=>{ recCleanup(); voiceBusyUi(false,btnEl,hintEl); toast("تعذّر تسجيل الصوت"); micRestorePlayback(); };
   mr.onstop=async()=>{
    let ran=false;
+   /* من هنا لحد ما الأمر يتنفّذ إحنا مش جاهزين لتسجيل تاني: ضغطة تانية في الوقت ده
+      كانت بتفتح طلب تحويل تاني بالتوازي والنتايج بتتقلب. */
+   vmSttBusy=true;
    try{
     voiceBusyUi(false,btnEl,hintEl);
     const blob=new Blob(rec.chunks,{type:rec.mime});
@@ -3267,7 +3287,7 @@ async function startVoiceRecorder(btnEl,hintEl,base){
       const _m=String((err&&err.message)||err);
       toast(_m==="offline" ? "تحويل الصوت محتاج إنترنت" : _m==="gemini_only" ? "تعذّر تحويل الصوت على Gemini — راجع المفتاح في ⚙ AI" : ("تعذّر تحويل الصوت على الـWorker — "+_m.slice(0,60)));
     }
-   }finally{ recCleanup(); if(!ran) micRestorePlayback(); }
+   }finally{ recCleanup(); vmSttBusy=false; if(!ran) micRestorePlayback(); }
   };
   mr.start();
   voiceBusyUi(true,btnEl,hintEl);
@@ -3291,6 +3311,7 @@ function startLegacyRecognition(btnEl,hintEl,retried,lang){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast("تحويل الصوت في المتصفح غير مدعوم هنا — فعّل رابط الـWorker في ⚙ AI"); micRestorePlayback(); return; }
   const r=new SR(); r.lang=lang||"ar-EG"; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
+  legacyRec=r;
   let fin="", failed=false;
   if(btnEl) btnEl.classList.add("listening"); if(hintEl) hintEl.textContent="أسمعك — دوس تاني لما تخلص"; setMicMsg("أسمعك…");
   r.onresult=e=>{ let tmp=""; for(let i=(e.resultIndex||0);i<e.results.length;i++){ if(e.results[i].isFinal) fin+=" "+e.results[i][0].transcript; else tmp+=" "+e.results[i][0].transcript; } const sh=(fin+tmp).trim(); if(sh&&$("asstInput")) $("asstInput").value=sh; if(sh) setMicMsg(sh.slice(-30)); };
@@ -3307,11 +3328,17 @@ function startLegacyRecognition(btnEl,hintEl,retried,lang){
     const m=(e2 in map)?map[e2]:("تعذّر التحويل الصوتي"+(e2?` (${e2})`:""));
     if(m) toast(m);
   };
-  r.onend=()=>{ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; if(!failed&&fin.trim()) Promise.resolve(runCommand(fin.trim())).catch(()=>{}); setTimeout(micRestorePlayback,400); };
+  /* التلاوة ترجع بعد ما الأمر يخلص، مش بعد ٤٠٠ مللي ثابتة — قبل كده كانت بترجع
+     فوق أمر لسه بيتنفّذ وبتقطع الصوت الجديد. */
+  r.onend=()=>{ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); if(hintEl) hintEl.textContent=ASST_HINT_DEFAULT; if(legacyRec===r) legacyRec=null;
+    if(!failed&&fin.trim()){ Promise.resolve(runCommand(fin.trim())).catch(()=>{}).then(()=>micRestorePlayback()); }
+    else micRestorePlayback(); };
   try{ r.start(); }catch(e){ if(btnEl) btnEl.classList.remove("listening"); setMicMsg(""); toast("تعذّر بدء الميكروفون"); micRestorePlayback(); }
 }
 async function listenVoiceCommand(btnEl,hintEl){
   if(voiceRec&&voiceRec.active){ stopVoiceRecorder(); return; }   /* ضغطة تانية = إيقاف */
+  if(legacyRec){ try{ legacyRec.abort(); }catch(e){} legacyRec=null; return; }   /* تحويل المتصفح شغال: الضغطة التانية بتقفله */
+  if(vmSttBusy){ toast("لسه بحوّل اللي قلته — استنى ثانية"); return; }
   micStopPlayback();   /* مفيش تلاوة شغالة والميك مفتوح */
   const base=aiWorkerBase();
   /* مفتاح Gemini لوحده كفاية: الصوت بيتبعت لجوجل مباشرة من غير Worker */
@@ -3346,11 +3373,14 @@ async function downloadSurahOffline(surahNum, silentUI){
     const res=await fetch(meta.url); if(!res.ok) throw new Error("dl_http");
     const total=parseInt(res.headers.get("content-length")||"0",10);
     let blob;
-    if(res.body&&res.body.getReader&&!silentUI){
+    /* ملف كبير: بنسيب المتصفح يجمّعه بنفسه بدل ما نجمع نسختين في الرام (chunks + Blob) */
+    const tooBig=total>80*1024*1024;
+    if(res.body&&res.body.getReader&&!silentUI&&!tooBig){
       const rd=res.body.getReader(), chunks=[]; let got=0;
       while(true){ const {done,value}=await rd.read(); if(done) break; chunks.push(value); got+=value.length;
         if(total>0){ const pct=Math.min(100,Math.round((got/total)*100)); pctEl.textContent=`${toAr(pct)}٪`; fill.style.width=pct+"%"; lbl.textContent=`${sInfo[1]} (${fmtMB(got)} / ${fmtMB(total)})`; } else lbl.textContent=`${sInfo[1]} (${fmtMB(got)})`; }
       blob=new Blob(chunks,{type:res.headers.get("content-type")||"audio/mpeg"});
+      chunks.length=0;   /* بنفضّي الأجزاء على طول: الـBlob خد نسخته */
     } else blob=await res.blob();
     const _ts=Date.now(), _key=`${rec.id}:${surahNum}`;
     const _ok=await idbPutAudioWithMeta(
@@ -3369,6 +3399,8 @@ function clearFullConfirm(){
 async function measureFullQuranSize(rec){
   const code=await resolveMp3qCode(rec); if(!code) return null;
   const status=$("fullRecStatus"), btn=$("btnDlFullRec"); if(btn) btn.disabled=true;
+  /* زرار الإيقاف لازم يبان وإحنا بنقيس كمان، مش بس وإحنا بنحمّل */
+  const cbtn=$("btnCancelFull"); if(cbtn) cbtn.classList.remove("hidden");
   const myTok=state.fullMeasureTok=(state.fullMeasureTok||0)+1;
   const have=new Set(state.offlineMeta.filter(x=>x.recId===rec.id).map(x=>x.surah));
   const queue=[]; for(let s=1;s<=114;s++) if(!have.has(s)) queue.push(s);
@@ -3380,7 +3412,7 @@ async function measureFullQuranSize(rec){
       try{
         /* نفس الدالة اللي التحميل بيستخدمها — فالرقم هو اللي هيتحمّل بالظبط */
         const lite=!!($("offQuality")&&$("offQuality").value==="lite");
-        const m=await fetchContinuousSurahMeta(rec,s,lite);
+        const m=await fetchContinuousSurahMeta(rec,s,lite,true);
         const u=(m&&m.url)||"";
         let len=0;
         if(u){
@@ -3392,6 +3424,7 @@ async function measureFullQuranSize(rec){
       done++; if(done%3===0||done===queue.length) status.textContent=`قياس الحجم… ${toAr(done)} / ${toAr(queue.length)}`;
     }
   }));
+  if(cbtn) cbtn.classList.add("hidden");
   if(state.fullMeasureTok!==myTok){ if(btn) btn.disabled=false; return null; }
   if(btn) btn.disabled=false;
   return {bytes:total, unknown, missing:queue.length};
@@ -3435,9 +3468,16 @@ async function downloadFullQuranForReciter(){
   toast(state.fullRecCancel?`توقف عند ${toAr(done)}/١١٤`:(left<=0?`✓ تم تحميل القرآن كاملًا بصوت ${rec.shortName}!`:`تم تحميل ${toAr(done)} من ١١٤ — ${toAr(left)} سورة فشلت. جرّب تاني.`));
 }
 async function refreshOfflineMeta(){ state.offlineMeta=await idbAllAudioMeta(); }
+/* الشاشات اللي بتسأل «أنهي سورة؟» تاخد السورة اللي على الشاشة:
+   لو الصوت واقف، اللي المستخدم شايفه هو الصح؛ لو شغال، الصوت هو الصح. */
+function currentScreenVK(){
+  const idle=audioEl.paused&&state.audioMode==="idle";
+  if(idle){ const sg=surahByPage(state.page); if(sg&&sg[0]) return `${sg[0]}:1`; }
+  return state.curVK;
+}
 function renderOfflineSheet(){
   updatePagesOfflineStats();
-  const curS=parseVK(state.curVK)[0], rec=getReciter(), sInfo=getSurah(curS);
+  const curS=parseVK(currentScreenVK())[0], rec=getReciter(), sInfo=getSurah(curS);
   $("offRecNameShow").value=`${rec.shortName} · ${rec.style}`; $("offCurTitle").textContent=`سورة ${sInfo[1]}`; $("offCurRec").textContent=`${rec.shortName} · ${rec.style}`;
   $("offDlBtn").textContent=state.offlineMeta.some(x=>x.key===`${rec.id}:${curS}`)?"✓ محمّلة":"⤓ تحميل";
   $("fullRecStatus").textContent=`محمّل: ${toAr(state.offlineMeta.filter(x=>x.recId===rec.id).length)} / ١١٤`;
@@ -3492,6 +3532,10 @@ function buildLinesHTML(data){
       return `<span class="qq" style="font-family:'${f}',var(--font-quran)">${esc(String(w.char||""))}</span>`;
     }).join("")}</div>`;
   }).join("");
+}
+/* تفسير سورة كامل ممكن يبقى ميجا: بنسيب آخر ٥ سور بس في الذاكرة */
+function trimTafsirCache(){
+  try{ const ks=Object.keys(state.tafsirCache); while(ks.length>=5){ delete state.tafsirCache[ks.shift()]; } }catch(e){}
 }
 function updateTopMeta(pages){
   const fp=pages[0], lp=pages[pages.length-1], dL=state.pageCache[lp];
@@ -3594,15 +3638,15 @@ async function renderReciters(){
 async function fetchTafsir(s,bId){
   const k=`${s}_${bId}`; if(state.tafsirCache[k]) return state.tafsirCache[k];
   const b=TAFSIR_BOOKS.find(x=>x.id===bId)||TAFSIR_BOOKS[0];
-  if(b.src==="alquran"){ const j=await fetch(`https://api.alquran.cloud/v1/surah/${s}/${bId}`).then(r=>r.json()), m={}; j.data.ayahs.forEach(a=>{ m[a.numberInSurah]=a.text; }); state.tafsirCache[k]=m; return m; }
-  const j=await fetch(`https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/${bId}/${s}.json`).then(r=>r.json()), m={}; (j.ayahs||[]).forEach(a=>{ m[a.ayah]=a.text; }); state.tafsirCache[k]=m; return m;
+  if(b.src==="alquran"){ const j=await fetch(`https://api.alquran.cloud/v1/surah/${s}/${bId}`).then(r=>r.json()), m={}; j.data.ayahs.forEach(a=>{ m[a.numberInSurah]=a.text; }); trimTafsirCache(); state.tafsirCache[k]=m; return m; }
+  const j=await fetch(`https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/${bId}/${s}.json`).then(r=>r.json()), m={}; (j.ayahs||[]).forEach(a=>{ m[a.ayah]=a.text; }); trimTafsirCache(); state.tafsirCache[k]=m; return m;
 }
 function openSheet(id){
   document.querySelectorAll(".sheet-bg.open").forEach(x=>x.classList.remove("open")); $(`sheet-${id}`).classList.add("open");
   if(id==="jump"){ renderSurahs(); renderJuzs(); renderHizbs(); renderBms(); $("jumpPageIn").value=state.page; }
   if(id==="reciters") renderReciters();
   if(id==="offline") refreshOfflineMeta().then(renderOfflineSheet);
-  if(id==="timer"){ updateTimerUI(); const cs=parseVK(state.curVK)[0]; $("tmFromS").value=cs; $("tmToS").value=Math.min(114,cs+1); }
+  if(id==="timer"){ updateTimerUI(); const cs=parseVK(currentScreenVK())[0]; $("tmFromS").value=cs; $("tmToS").value=Math.min(114,cs+1); }
   if(id==="khatmah") renderKhatmah(); if(id==="memPlan") renderMemPlan();
   if(id==="assistant"){ updateAIBadge(); renderAsstLog(); setTimeout(()=>{ try{$("asstInput").focus();}catch(e){} },120); }
 }
@@ -3808,7 +3852,7 @@ document.addEventListener("keydown",e=>{
 /* ================== تسميع على الصفحة (Tilawa ASR) ================== */
 /* المقطع = الصفحة اللي قدامه. مفيش اختيار سورة/آية: بنخمّن مكانه من أول كلمتين-تلاتة على الصفحة. */
 const T3_KEY="samee3_tasmee3_cfg";
-let T3_CFG={}; try{ T3_CFG=JSON.parse(store.get(T3_KEY)||"{}"); }catch(e){}
+let T3_CFG=parseObj(store.get(T3_KEY));
 const T3={mod:null,modP:null,refReady:false,ready:false,session:null,mic:null,
   words:[],widx:new Map(),ord:new Map(),marks:new Map(),
   running:false,busy:false,aborted:false,ended:false,
