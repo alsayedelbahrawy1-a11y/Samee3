@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-+VOAavr6d2LFkPXaiDHLaFao8ieoTALMeBRqtcgTcnE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-DjKTki2agXyxZJepDbOgLpqIdvxQ0Vd4dP3s4Aomp+8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1203,11 +1203,16 @@ function editDist1(a,b){
 }
 function parseArabicNum(str){
   const n=normAr(str), dm=n.match(/\b(\d{1,3})\b/); if(dm) return parseInt(dm[1],10);
-  const u={"واحد":1,"اول":1,"اولي":1,"الاولي":1,"اثنين":2,"اتنين":2,"ثاني":2,"ثانيه":2,"الثانيه":2,"تاني":2,"تانيه":2,"ثلاثه":3,"تلاته":3,"ثالثه":3,"تالته":3,"الثالثه":3,"اربعه":4,"رابع":4,"رابعه":4,"الرابعه":4,"خمسه":5,"خامسه":5,"الخامسه":5,"سته":6,"سادسه":6,"السادسه":6,"سبعه":7,"سابعه":7,"السابعه":7,"ثمانيه":8,"تمانيه":8,"ثامنه":8,"الثامنه":8,"تسعه":9,"تاسعه":9,"التاسعه":9,"عشره":10,"عاشره":10,"العاشره":10};
+  const u={"واحد":1,"احد":1,"اول":1,"الاول":1,"اولي":1,"الاولي":1,"اثنين":2,"اتنين":2,"ثاني":2,"الثاني":2,"ثانيه":2,"الثانيه":2,"تاني":2,"تانيه":2,"ثلاثه":3,"تلاته":3,"ثالث":3,"الثالث":3,"ثالثه":3,"تالته":3,"الثالثه":3,"اربعه":4,"رابع":4,"الرابع":4,"رابعه":4,"الرابعه":4,"خمسه":5,"خامس":5,"الخامس":5,"خامسه":5,"الخامسه":5,"سته":6,"سادس":6,"السادس":6,"سادسه":6,"السادسه":6,"سبعه":7,"سابع":7,"السابع":7,"سابعه":7,"السابعه":7,"ثمانيه":8,"تمانيه":8,"ثامن":8,"الثامن":8,"ثامنه":8,"الثامنه":8,"تسعه":9,"تاسع":9,"التاسع":9,"تاسعه":9,"التاسعه":9,"عشره":10,"عاشر":10,"العاشر":10,"عاشره":10,"العاشره":10};
   const te={"حداشر":11,"احدعشر":11,"اتناشر":12,"اثناعشر":12,"تلتاشر":13,"ثلاثهعشر":13,"اربعتاشر":14,"اربعهعشر":14,"خمستاشر":15,"خمسهعشر":15,"ستاشر":16,"ستهعشر":16,"سبعتاشر":17,"سبعهعشر":17,"تمنتاشر":18,"ثمانيهعشر":18,"تسعتاشر":19,"تسعهعشر":19};
   const tn={"عشرين":20,"ثلاثين":30,"تلاتين":30,"اربعين":40,"خمسين":50,"ستين":60,"سبعين":70,"ثمانين":80,"تمانين":80,"تسعين":90};
   const hu={"ميه":100,"مايه":100,"مئه":100,"مائه":100,"ميتين":200,"مئتين":200,"مائتين":200};
-  const toks=n.replace(/([وفب]?)(احد|اثنا|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه)\s+عشر/g,"$2عشر").split(" ").map(t=>t.replace(/^و/,""));
+  /* «واحد» كانت بتتحوّل «احد» بالشيل الأعمى لحرف الواو، فترجع null. بنشيل الواو
+     بس لو الباقي كلمة معروفة («وعشرين» ← «عشرين»)، وإلا بنسيبها. */
+  const toks=n.replace(/([وفب]?)(احد|اثنا|ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه)\s+عشر/g,"$2عشر").split(" ").map(t=>{
+    if(t.length>1&&t[0]==="و"){ const rest=t.slice(1); if(hu[rest]||te[rest]||tn[rest]||u[rest]) return rest; }
+    return t;
+  });
   let total=0, ok=false;
   for(const t of toks){ if(hu[t]){total+=hu[t];ok=true;}else if(te[t]){total+=te[t];ok=true;}else if(tn[t]){total+=tn[t];ok=true;}else if(u[t]){total+=u[t];ok=true;} }
   return ok&&total>0?total:null;
@@ -1460,7 +1465,8 @@ async function findAndSelectReciter(nameQuery, styleHint){
   let rec = null;
   for(const r of allKnownReciters()){
     const rn = normAr(r.name), sn = normAr(r.shortName);
-    if(rn.includes(nq) || nq.includes(sn) || (r.keys||[]).some(k => nq.includes(normAr(k)) || normAr(k).includes(nq))){
+    /* مفيش مطابقة عكسية على كلمة قصيرة: الاسم لازم يبقى ٣ حروف على الأقل */
+    if(rn.includes(nq) || (nq.length>=3&&nq.includes(sn)) || (r.keys||[]).some(k => nq.includes(normAr(k)))){
       if(!style || r.style === style){ rec = r; break; }
       if(!rec) rec = r;
     }
@@ -1768,9 +1774,17 @@ async function searchQuranPhrase(phrase, surahFilter){
   const clean = fixQuranSttSpelling(phrase);
   if(!clean || clean.length < 3) return [];
   const scope = surahFilter ? String(surahFilter) : "all";
+  /* سقف للطلبات: البحث ده كان بيعمل سلاسل طويلة على شبكة بطيئة ويعلّق الواجهة */
+  let budget=6;
   const hit = async (q, sc) => {
+    if(budget<=0) return [];
+    budget--;
     try{
-      const r = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/${sc}/quran-simple-clean`);
+      const ac=(typeof AbortController!=="undefined")?new AbortController():null;
+      const to=ac?setTimeout(()=>{ try{ ac.abort(); }catch(e){} },6000):null;
+      let r;
+      try{ r = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/${sc}/quran-simple-clean`, ac?{signal:ac.signal}:undefined); }
+      finally{ if(to) clearTimeout(to); }
       if(!r.ok) return [];
       const j = await r.json();
       return (j.data && Array.isArray(j.data.matches)) ? j.data.matches : [];
@@ -1867,14 +1881,23 @@ function buildSystemInstruction(){
 - القارئ الحالي: ${r.name} (${r.style}) | المظهر: ${state.theme} | التخطيط: ${state.spreadPref}`;
 }
 
+/* رقم سورة جاي من الموديل: لو جاي وغير صحيح بنرفض، مش بنشغّل الفاتحة بالغلط */
+function toolSurahNum(v, dflt){
+  if(v===undefined||v===null||v==="") return dflt;
+  const n=parseInt(v,10);
+  return (n>=1&&n<=114)?n:null;
+}
 async function execAITool(name, args){
   args = args || {};
   switch(name){
     case "play_ayah": {
-      if(args.reciter_name || args.style) await findAndSelectReciter(args.reciter_name || getReciter().name, args.style);
-      cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
+      if(args.reciter_name){
+        const picked=await findAndSelectReciter(args.reciter_name, args.style);
+        if(!picked) return { ok:false, error:`القارئ «${args.reciter_name}» مش موجود في القائمة — مفيش تشغيل`, reciter_not_found:true };
+      } else if(args.style) await findAndSelectReciter(getReciter().name, args.style);
+      cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true; clearPlayRange(true);
       if(state.mode!=="listen") setMode("listen", true);
-      const s=Math.max(1,Math.min(114,Number(args.surah)||1));
+      const s=toolSurahNum(args.surah,1); if(s===null) return { ok:false, error:"رقم السورة مش صحيح" };
       const a=Math.max(1,Math.min(getSurah(s)[2],Number(args.ayah)||1));
       await playVK(`${s}:${a}`);
       return { ok:true, playing:`${getSurah(s)[1]}:${a}`, reciter:`${getReciter().shortName} (${getReciter().style})` };
@@ -1884,15 +1907,18 @@ async function execAITool(name, args){
         const picked=await findAndSelectReciter(args.reciter_name, args.style);
         if(!picked) return { ok:false, error:`القارئ «${args.reciter_name}» مش موجود في القائمة — مفيش تشغيل`, reciter_not_found:true };
       } else if(args.style){ await findAndSelectReciter(getReciter().name, args.style); }
-      cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
+      cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true; clearPlayRange(true);
       if(state.mode!=="listen") setMode("listen", true);
-      const s=Math.max(1,Math.min(114,Number(args.surah)||1));
+      const s=toolSurahNum(args.surah,1); if(s===null) return { ok:false, error:"رقم السورة مش صحيح" };
       await playVK(`${s}:1`);
       return { ok:true, playing:`سورة ${getSurah(s)[1]}`, reciter:`${getReciter().shortName} (${getReciter().style})` };
     }
     case "play_range": {
-      if(args.reciter_name || args.style) await findAndSelectReciter(args.reciter_name || getReciter().name, args.style);
-      const s=Math.max(1,Math.min(114,Number(args.surah)||1));
+      if(args.reciter_name){
+        const picked=await findAndSelectReciter(args.reciter_name, args.style);
+        if(!picked) return { ok:false, error:`القارئ «${args.reciter_name}» مش موجود في القائمة — مفيش تشغيل`, reciter_not_found:true };
+      } else if(args.style) await findAndSelectReciter(getReciter().name, args.style);
+      const s=toolSurahNum(args.surah,1); if(s===null) return { ok:false, error:"رقم السورة مش صحيح" };
       const last=getSurah(s)[2];
       let f=Math.max(1,Math.min(last,Number(args.from_ayah)||1));
       let t=Math.max(1,Math.min(last,Number(args.to_ayah)||last));
@@ -1905,11 +1931,14 @@ async function execAITool(name, args){
       return { ok:true, playing:`سورة ${getSurah(s)[1]} من ${f} إلى ${t}`, from:f, to:t, stops_after:`${getSurah(s)[1]}:${t}`, reciter:`${getReciter().shortName} (${getReciter().style})` };
     }
     case "search_and_play_verse": {
-      if(args.reciter_name || args.style) await findAndSelectReciter(args.reciter_name || getReciter().name, args.style);
+      if(args.reciter_name){
+        const picked=await findAndSelectReciter(args.reciter_name, args.style);
+        if(!picked) return { ok:false, error:`القارئ «${args.reciter_name}» مش موجود في القائمة — مفيش تشغيل`, reciter_not_found:true };
+      } else if(args.style) await findAndSelectReciter(getReciter().name, args.style);
       const matches=await searchQuranPhrase(args.phrase||"", args.surah_filter||null);
       if(!matches.length) return { ok:false, error:"لم تُوجد مطابقة دقيقة للنص" };
       const best=matches[0];
-      cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true;
+      cancelSleepTimer(true); state.repeatOne=false; state.autoPage=true; clearPlayRange(true);
       if(state.mode!=="listen") setMode("listen", true);
       await playVK(`${best.surah.number}:${best.numberInSurah}`);
       return {
@@ -1947,7 +1976,8 @@ async function execAITool(name, args){
     }
     case "open_tafsir": {
       const [cs,ca]=parseVK(state.curVK);
-      if(args.book) state.tafsirBook=args.book;
+      /* كتاب التفسير لازم يكون من القائمة، مش أي نص جاي من الموديل */
+      if(args.book&&TAFSIR_BOOKS.some(b=>b.id===args.book)) state.tafsirBook=args.book;
       await openTafsir(`${args.surah||cs}:${args.ayah||ca}`);
       return { ok:true };
     }
@@ -1965,7 +1995,7 @@ async function execAITool(name, args){
     case "set_layout": state.spreadPref=args.spread; save(); lastSpread=isSpreadNow(); renderPages(0); return { ok:true, spread:args.spread };
     case "hifz_action": {
       if(state.mode!=="hifz") setMode("hifz");
-      if(args.action==="start_mic"){ t3StartSession(); }
+      if(args.action==="start_mic"){ await t3StartSession(); try{ await t3StartMic(); }catch(e){} }
       else if(args.action==="stop_mic"){ t3Stop(); }
       else if(args.action==="reveal_all"){ state.hifzAllShown=false; toggleRevealAll(); }
       else if(args.action==="hide_all"){ state.hifzAllShown=true; toggleRevealAll(); }
@@ -1990,12 +2020,24 @@ async function execAITool(name, args){
   return { ok:false, error:"unknown_tool" };
 }
 
+/* موديلات Gemini 3.x بترفض/تتجاهل درجة الحرارة، فبنبعتها للموديلات الأقدم بس */
+function genCfg(maxTok, temp){
+  const g={ maxOutputTokens:maxTok };
+  if(!/^gemini-3/i.test(String(state.aiModel||""))) g.temperature=(temp===undefined?0:temp);
+  return g;
+}
+/* تاريخ المحادثة لازم يبدأ بدور مستخدم نصّي، وإلا جوجل بيرفض الطلب (400) */
+function trimAIHistory(arr){
+  let h=(arr||[]).slice(-6);
+  while(h.length&&!(h[0]&&h[0].role==="user"&&Array.isArray(h[0].parts)&&h[0].parts.length&&h[0].parts.every(p=>p.text))) h=h.slice(1);
+  return h;
+}
 async function callAI(contents){
   const body = {
     system_instruction: { parts: [{ text: buildSystemInstruction() }] },
     contents,
     tools: GEMINI_TOOLS,
-    generationConfig: { temperature: 0.2, maxOutputTokens: 500 }
+    generationConfig: genCfg(500,0.2)
   };
   let url, headers = { "Content-Type": "application/json" };
   if(state.aiProxy){
@@ -2018,7 +2060,7 @@ async function runAIAssistant(userText){
   const sendBtn = $("asstSendBtn");
   sendBtn.disabled = true; sendBtn.textContent = "…";
   $("asstHint").textContent = "يفهم طلبك بالذكاء الاصطناعي…";
-  const contents = [...state.aiHistory.slice(-6), { role:"user", parts:[{ text:userText }] }];
+  const contents = [...trimAIHistory(state.aiHistory), { role:"user", parts:[{ text:userText }] }];
   try{
     const data = await callAI(contents);
     const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
@@ -2039,14 +2081,14 @@ async function runAIAssistant(userText){
         const data2 = await callAI(secondContents).catch(()=>null);
         const p2 = (data2 && data2.candidates && data2.candidates[0] && data2.candidates[0].content && data2.candidates[0].content.parts) || [];
         replyText = p2.filter(p=>p.text).map(p=>p.text).join(" ").trim();
-        state.aiHistory = secondContents.slice(-6);
+        state.aiHistory = trimAIHistory(secondContents);
         if(replyText) state.aiHistory.push({ role:"model", parts:[{text:replyText}] });
       } else {
-        state.aiHistory = [...contents, { role:"model", parts:[{text:replyText}] }].slice(-6);
+        state.aiHistory = trimAIHistory([...contents, { role:"model", parts:[{text:replyText}] }]);
       }
       if(!replyText) replyText = "تم تنفيذ طلبك ✓";
     } else if(replyText){
-      state.aiHistory = [...contents, { role:"model", parts:[{text:replyText}] }].slice(-6);
+      state.aiHistory = trimAIHistory([...contents, { role:"model", parts:[{text:replyText}] }]);
     } else {
       throw new Error("empty_ai");
     }
@@ -2076,15 +2118,23 @@ async function tryLocalRange(clean,n){
   const withWord=n.match(/(?:سوره|سورة)\s+([^\d]+)/);
   if(withWord){
     const q=normAr(withWord[1]).trim(), q0=q.split(" ")[0];
-    for(const su of sorted){ const sn=normAr(su[1]); if(q.includes(sn)||(q0&&sn.includes(q0)&&q0.length>=3)){ s=su[0]; break; } }
+    for(const su of sorted){ const sn=normAr(su[1]); if(q.includes(sn)||(q0&&(q0===sn||(sn.includes(q0)&&q0.length>=3)))){ s=su[0]; break; } }
   }
-  if(!s){ for(const su of sorted){ const sn=normAr(su[1]); if(sn.length>=3&&n.includes(sn)){ s=su[0]; break; } } }
+  if(!s){
+    /* «سورة يس» و«سورة طه» أسماء قصيرة: لازم تتطابق ككلمة كاملة، مش أي جزئية في الجملة */
+    const toks=n.split(" ").filter(Boolean);
+    for(const su of sorted){ const sn=normAr(su[1]); if(sn.length>=3&&n.includes(sn)){ s=su[0]; break; } }
+    if(!s){ for(const su of sorted){ const sn=normAr(su[1]); if(sn.length<3&&toks.includes(sn)){ s=su[0]; break; } } }
+  }
   if(!s) return false;
   const last=getSurah(s)[2];
   let f=Math.max(1,Math.min(last,parseInt(m[1],10)||1)), t=Math.max(1,Math.min(last,parseInt(m[2],10)||last));
   if(t<f){ const z=f; f=t; t=z; }
   closeSheet("sheet-assistant");
   await execAITool("play_range",{surah:s,from_ayah:f,to_ayah:t});
+  /* مؤقت النوم اللي في نفس الجملة («… لمدة ١٠ دقايق») كان بيتجاهل تمامًا */
+  const tm=clean.match(/(?:لمده|لمدة|مؤقت|نام بعد|اقفل بعد|وقف بعد)\s*(\d{1,3}|[^\d\s]{2,10})/);
+  if(tm){ const mins=parseInt(tm[1],10)||parseArabicNum(tm[1]); if(mins&&mins>0) startTimeSleep(Math.min(600,mins)); }
   logAsst(clean,`▶ من ${getSurah(s)[1]} آية ${toAr(f)} إلى ${toAr(t)} — ${getReciter().shortName} · يتوقف تلقائيًا بعد الآية ${toAr(t)}.`);
   toast(`▶ ${getSurah(s)[1]}: ${toAr(f)}–${toAr(t)}`);
   return true;
@@ -2368,7 +2418,7 @@ const VM_REC_EXTRA=[
   ["متولي",["الشعراوي","الشعراوي محمد متولي"]],
   ["عبد الباسط",["عبدالباسط","عبدالصمد","عبد الباسط عبد الصمد"]],
   ["حصري",["محمود خليل","محمود خليل الحصري"]],
-  ["مصطفي اسماعيل",["مصطفي","اسماعيل"]],
+  ["مصطفي اسماعيل",["اسماعيل"]],
   ["رفعت",["محمد رفعت","رفعت"]],
   ["شاطري",["الشاطري","شاطر","ابو بكر الشاطري"]],
   ["حذيفي",["الحذيفي","حذيفه"]],
@@ -2540,6 +2590,9 @@ function vmNumAfter(nb,words){
   for(const w of words){
     const m=nb.match(new RegExp(w+"\\s*([0-9]{1,3})"));
     if(m) return parseInt(m[1],10);
+    /* أرقام بالكلام: «صفحة مية»، «الجزء الأول»، «آية خمسة» */
+    const wm=nb.match(new RegExp(w+"\\s+(\\S+(?:\\s+\\S+)?)"));
+    if(wm){ const num=parseArabicNum(wm[1]); if(num) return num; }
   }
   return null;
 }
@@ -2616,7 +2669,8 @@ function vmResolve(text){
   if(out.action) out.signal=true;
   const am=nb.match(/(?:ايه|الايه|ايه رقم|رقم)\s*([0-9]{1,3})/);
   if(am) out.ayah=parseInt(am[1],10);
-  else if(out.surah && !out.ayah){
+  else { const am2=nb.match(/(?:ايه|الايه)\s+(\S+(?:\s+\S+)?)/); if(am2){ const n2=parseArabicNum(am2[1]); if(n2) out.ayah=n2; } }
+  if(!out.ayah && out.surah){
     const tail=nb.match(/([0-9]{1,3})\s*$/);
     if(tail && !/صفحه|جزء|حزب/.test(nb)) out.ayah=parseInt(tail[1],10);
   }
@@ -2918,7 +2972,7 @@ async function vmModel(text){
   try{
     /* نداء مباشر للـWorker بدون أدوات: أسرع وأرخص، والناتج JSON نصّي نثبّته بنفسنا */
     const body={ model:state.aiModel, contents:[{role:"user",parts:[{text:vmCatalogPrompt()+"\n\nالجملة: "+text}]}],
-      generationConfig:{temperature:0,maxOutputTokens:220} };
+      generationConfig:genCfg(220,0) };
     let data;
     if(state.aiProxy){
       const r=await fetch(aiWorkerBase()+"/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -4487,8 +4541,8 @@ function t3OpenRes(){
 
 /* ---------- فتح الجلسة على الصفحة ---------- */
 function t3StartSession(){
-  if(state.tasmee3){ t3OpenRes(); return; }
-  t3Begin();
+  if(state.tasmee3){ t3OpenRes(); return Promise.resolve(); }
+  return t3Begin();
 }
 /* صفحة فيها أكتر من سورة: بنسأله يختار سورة واحدة.
    السبب مقيس: بدء جلسة جديدة في نص التلاوة بيخلي أول ٣-٤ كلمات في السورة الجديدة
