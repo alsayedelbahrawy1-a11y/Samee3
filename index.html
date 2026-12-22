@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-lqgUizlR3ZDrmDGOjOowqgLP7EEXitu43d8tFPLFlms='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-VCR5IcwzYVANW3YbPZpedz+A8FpFpS/A0cTP6s1v6yU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -271,6 +271,8 @@ body.mode-tasmee3 .t3bar{display:flex}
 .t3-loc{color:var(--muted);font-size:.8rem;white-space:nowrap}
 .t3-ok{color:var(--primary);font-weight:700}
 .t3-bad{color:var(--danger);font-weight:700}
+.t3-om{color:var(--gold);font-weight:700}
+.t3-om-h{font-size:.82rem;color:var(--muted);padding:10px 2px 2px;border-top:1px dashed var(--border);margin-top:6px}
 .t3-empty{font-size:.86rem;color:var(--muted);padding:4px 2px}
 .t3-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
 .t3-sum-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
@@ -1532,6 +1534,21 @@ async function fetchContinuousSurahMeta(rec, surah, preferLite){
 }
 
 function audioAllowed(){ return state.mode==="listen"||state.mode==="hifz"; }
+/* الروايات غير حفص: النص اللي على الصفحة مصحف حفص بترقيم آياته، وورش/قالون/الدوري
+   بيفرقوا في الترقيم في سور كتير — فالتظليل والتنقّل بيمشوا على ترقيم حفص.
+   بنقولها مرة واحدة لكل رواية بدل ما نتظاهر إن الترقيم واحد. */
+const RIWAYA_NOTE_KEY="samee3_riwaya_note_v1";
+function maybeRiwayaNote(rec){
+  try{
+    const st=rec&&rec.style;
+    if(!st||["مرتل","مجود","المعلم","حفص","شعبة"].includes(st)) return;
+    let seen={};
+    try{ const j=JSON.parse(store.get(RIWAYA_NOTE_KEY)||"{}"); if(j&&typeof j==="object"&&!Array.isArray(j)) seen=j; }catch(e){}
+    if(seen[st]) return;
+    seen[st]=Date.now(); try{ store.set(RIWAYA_NOTE_KEY,JSON.stringify(seen)); }catch(e){}
+    toast(`رواية ${st}: الصفحة المكتوبة مصحف حفص وترقيم الآيات فيه ممكن يختلف عن الرواية — التظليل والتنقّل على ترقيم حفص`);
+  }catch(e){}
+}
 function stopAudio(clearTag){ clearFade(); state.playSeq++; audioEl.pause(); state.audioMode="idle"; state.pendingSeekSec=null; state.pendingSeekAyah=null; if(clearTag) $("offlineTag").classList.remove("show"); $("audioProgFill").style.width="0%"; updateAudioButtons(); updateMediaSession(); updateResumeStrip(); }
 /* الميكروفون: بنوقف التلاوة وقفة كاملة قبل ما يفتح، وبنرجّعها بعد ما يقفل لو كانت شغالة */
 let micAudioPause=null;
@@ -1588,6 +1605,7 @@ async function playVK(vk, exactSec){
   let [s,a]=parseVK(vk); a=Math.max(1,Math.min(getSurah(s)[2],a)); state.curVK=`${s}:${a}`;
   if(state.playRange&&!vkInPlayRange(s,a)){ state.playRange=null; updateRangePill(); }
   const rec=getReciter(), seq=++state.playSeq;
+  maybeRiwayaNote(rec);
   const targetSec=(exactSec!==undefined&&exactSec!==null&&isFinite(exactSec)&&exactSec>0)?exactSec:null;
 
   if(state.audioMode==="continuous"&&state.activeSurah===s&&state.activeRecId===rec.id&&audioEl.src){
@@ -2518,7 +2536,7 @@ function vmResolve(text){
   /* كل الأفعال بكلمات كاملة: «إسماعيل» مش «سماع»، و«أكمل» مش «كمل» */
   const W=(w)=>"(^|\\s)"+w+"(\\s|$)";
   const hasSurahWord=/(^|\s)(سوره|صوره)(\s|$)/.test(nb);
-  const playVerb=/(^|\s)(شغل|شغلي|شغلولي|ابدا|سمع|اسمع|اقرا|اقرالي|تلاوه|هات|هاتلي|وريني|افتح|عايز اسمع|نفسي اسمع)(\s|$)/.test(nb);
+  const playVerb=/(^|\s)(شغل|شغلي|شغلولي|ابدا|سمع|اسمع|استمع|استماع|الاستماع|اقرا|اقرالي|تلاوه|هات|هاتلي|وريني|افتح|عايز اسمع|نفسي اسمع)(\s|$)/.test(nb);
   const toks=nb.split(" ").filter(Boolean);
   const isQuestion=/(^|\s)(كم|هل|ازاي|ازاى|مين|ايه|ايه\?|امتى|امتي|فين|ليه|بتقول|طالعه|طالعة)(\s|$)/.test(nb);
   const themeCue=/(^|\s)(الوضع|الشكل|المظهر|لون|خلي|اعمل|غير)(\s|$)/.test(nb);
@@ -2617,6 +2635,19 @@ function vmResolve(text){
   return out;
 }
 
+/* منين نكمّل بعد تبديل القارئ؟
+   القارئ القديم هو اللي يعرف مكانه: بنقرا الآية من توقيتاته، وبعدين القارئ الجديد
+   يروح لنفس الآية بتوقيته هو. الثواني الخام بتتستخدم بس لما مفيش توقيتات لأي منهم. */
+function vmResumeTarget(vk, at, mode, timings){
+  const [cs,ca]=parseVK(vk);
+  /* آية آية: الـcurrentTime ده موضع جوه الآية نفسها، مش موضع في السورة */
+  if(mode==="fallback_ea") return {s:cs,ayah:ca,sec:null,by:"ayah"};
+  if(timings&&timings.length){
+    const ms=(at||0)*1000, hit=timings.find(t=>ms>=t[1]&&ms<=t[2]);
+    return {s:cs,ayah:hit?hit[0]:ca,sec:null,by:"ayah"};
+  }
+  return {s:cs,ayah:ca,sec:(at>1?at:null),by:"seconds"};
+}
 /* ---- تنفيذ الأمر عبر نفس أدوات التطبيق ---- */
 async function vmExec(c, heard, viaModel){
   const tag=viaModel?(typeof viaModel==="string"?" · ("+viaModel+")":" · (موديل)"):"";
@@ -2636,7 +2667,21 @@ async function vmExec(c, heard, viaModel){
   }
   try{
     if(c.action==="play"){
-      if(c.phrase){ closeSheet("sheet-assistant"); try{ await searchQuranPhrase(c.phrase,null); }catch(e){} logAsst(heard,`بدوّر على «${esc(c.phrase)}»${tag}.`); return true; }
+      if(c.phrase){
+        /* نفس مسار الأداة اللي بيشغّل فعلًا — قبل كده كنا بنرمي نتيجة البحث ونقول «بدوّر» ومانشغّلش حاجة */
+        closeSheet("sheet-assistant");
+        let pres=null;
+        try{ pres=await execAITool("search_and_play_verse",{phrase:c.phrase}); }catch(e){}
+        if(pres&&pres.ok){
+          /* مفيش esc هنا: renderAsstLog بيعمل escape بنفسه */
+          logAsst(heard,`▶ ${pres.played} · ${pres.reciter}${tag}.`);
+          toast(`▶ ${pres.played}`);
+          return true;
+        }
+        logAsst(heard,`دوّرت على «${c.phrase}» ومالقيتش آية مطابقة${tag}.`);
+        toast("مالقيتش الآية دي");
+        return true;
+      }
       /* النمط: لو القارئ ليه نمط مطابق في القائمة نستخدمه */
       if(c.style&&c.reciter){
         const fam=RECITERS.find(r=>vmFlat(r.name)===vmFlat(c.reciter.name)&&r.style===c.style);
@@ -2708,10 +2753,13 @@ async function vmExec(c, heard, viaModel){
         return true;
       }
       const wasPlaying=!audioEl.paused&&!!audioEl.src;
-      const vk=state.curVK, at=audioEl.currentTime||0;
+      const rt=vmResumeTarget(state.curVK, audioEl.currentTime||0, state.audioMode, state.activeTimings);
       clearFullConfirm(); state.reciterId=c.reciter.id; state.activeRecId=null; save(); updateAudioButtons();
-      if(wasPlaying){ try{ await playVK(vk, at>1?at:null); }catch(e){} }
-      logAsst(heard,`بقى ${c.reciter.shortName} (${c.reciter.style})${wasPlaying?" — نفس السورة من نفس المكان":""}.`);
+      if(wasPlaying){ try{ await playVK(`${rt.s}:${rt.ayah}`, rt.sec); }catch(e){} }
+      /* بنقول «نفس المكان» بس لو القارئ الجديد عنده طريقة يوصل لنفس الآية فعلًا */
+      const reached=!wasPlaying||rt.sec!==null||state.audioMode==="fallback_ea"||((state.activeTimings||[]).length>0);
+      const suffix=!wasPlaying?"":(reached?" — نفس السورة من نفس المكان":` — نفس السورة، بس القارئ ده مفيهوش توقيتات فمش قادر أوصلك لآية ${toAr(rt.ayah)} (${getSurah(rt.s)[1]})`);
+      logAsst(heard,`بقى ${c.reciter.shortName} (${c.reciter.style})${suffix}.`);
       toast(`▶ ${c.reciter.shortName}`);
       return true;
     }
@@ -2777,7 +2825,7 @@ function vmCatalogPrompt(){
 {"action":"play|stop|next_ayah|prev_ayah|resume|tasmee3|tafsir|page|juz|hizb|theme|change_reciter|none","surah":رقم أو null,"ayah":رقم أو null,"reciter_id":"معرّف أو null","style":"مرتل|مجود|المعلم|ورش|قالون|الدوري|حفص|شعبة|null","page":رقم أو null,"juz":رقم أو null,"hizb":رقم أو null,"theme":"dark|light|sepia|null","confidence":0..1}
 السور (رقم:الاسم): ${suras}
 القرّاء (معرّف=الاسم): ${recs}
-قواعد: «تسميع» و«استماع» نفس الشيء = tasmee3. سورة بدون أمر صريح = play. سؤال عام مش أمر = none. تبديل القارئ = change_reciter مع reciter_id، وتبديل النمط لنفس القارئ = change_reciter مع style.`;
+قواعد: «تسميع» أو «اختبرني» = tasmee3 (فحص الحفظ). «استماع» أو «اسمع» أو «شغّل» = play (تلاوة)، ومش tasmee3 أبدًا. سورة بدون أمر صريح = play. سؤال عام مش أمر = none. تبديل القارئ = change_reciter مع reciter_id، وتبديل النمط لنفس القارئ = change_reciter مع style.`;
   return vmPromptCache;
 }
 /* تحويل رد الموديل (JSON) لأمر متحقَّق منه ضد الكتالوج — مفيش تنفيذ من غير التحقق ده */
@@ -3768,7 +3816,7 @@ const T3={mod:null,modP:null,refReady:false,ready:false,session:null,mic:null,
   tick:null,t0:0,
   passage:null,range:null,
   start:null,startInfo:null,posIdx:-1,lastState:"",curKey:null,
-  mistakes:new Map(),lastStrict:null,log:[],
+  mistakes:new Map(),omissions:new Map(),lastStrict:null,log:[],
   followT:0,lastVK:null,atEnd:false};
 
 function t3CfgSave(){ T3_CFG={tier:T3.tier,thr:T3.thr}; store.set(T3_KEY,JSON.stringify(T3_CFG)); }
@@ -4205,7 +4253,18 @@ function t3OnChecker(ev){
   }
   if(st!=="confirmed"&&!ev.due) return;
 
-  if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage") return;  /* مفيش توقّف على التخطّي */
+  if(ev.errorClass==="omitted_word"||ev.errorClass==="skipped_passage"){
+    /* التخطّي مش بيوقف التسميع، بس لازم يتعدّ ويظهر — مش معقول نقول «مفيش أخطاء»
+       لحد ساب آية كاملة. بنحسبه في خانة لوحده. */
+    if(!T3.omissions) T3.omissions=new Map();
+    const loc=ev.location||(T3.words[T3.cursor]?{surah:T3.words[T3.cursor].s,ayah:T3.words[T3.cursor].a,word:T3.words[T3.cursor].w}:null);
+    if(loc&&t3InRange(loc.surah,loc.ayah)){
+      const oid=ev.id||`om:${loc.surah}:${loc.ayah}:${loc.word}:${ev.errorClass}`;
+      T3.omissions.set(oid,{id:oid,errorClass:ev.errorClass,location:loc,expected:ev.expected||""});
+      t3RenderRes();
+    }
+    return;
+  }
   if(!ev.location||!t3InRange(ev.location.surah,ev.location.ayah)) return;
   /* الغلطة على كلام قُرأ قبل كده بمسافة؟ ده تكرار، مش غلط */
   const fc=(ev.id&&T3.errCursor.has(ev.id))?T3.errCursor.get(ev.id):T3.cursor;
@@ -4302,14 +4361,19 @@ function t3MistakeWords(){
 }
 function t3RenderRes(){
   const mis=[...t3MistakeWords().values()];
+  const om=[...((T3.omissions||new Map()).values())];
   if($("t3Count")) $("t3Count").textContent=toAr(mis.length);
   const box=$("t3Mistakes");
-  if(box) box.innerHTML=mis.length?mis.map(m=>{
+  if(box) box.innerHTML=(mis.length?mis.map(m=>{
     const l=m.location||{};
     const k=m.location?t3KeyRef(m.location):null, i=k?t3Idx(k):-1;
     const wt=(i>=0&&T3.words[i]&&T3.words[i].text)?T3.words[i].text:(m.expected||"");
     return `<div class="t3-row"><span class="t3-bad">«${esc(wt)}»</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)} · كلمة ${toAr(l.word)}</span></div>`;
-  }).join(""):`<div class="t3-empty">مفيش أخطاء كلمات.</div>`;
+  }).join(""):`<div class="t3-empty">مفيش أخطاء كلمات.</div>`)
+  + (om.length?`<div class="t3-om-h">كلمات وآيات متخطّاة (مش محسوبة كخطأ)</div>`+om.slice(0,6).map(o=>{
+      const l=o.location||{};
+      return `<div class="t3-row"><span class="t3-om">${o.errorClass==="skipped_passage"?"آية متخطّاة":"كلمة متخطّاة"}</span><span class="t3-loc">${toAr(l.surah)}:${toAr(l.ayah)}${o.errorClass==="skipped_passage"?"":" · كلمة "+toAr(l.word)}</span></div>`;
+    }).join(""):"");
   const cnt=$("t3ResCounts");
   if(cnt){
     const st=T3.startInfo;
@@ -4317,10 +4381,11 @@ function t3RenderRes(){
       <div class="t3-sum-row"><span>أخطاء الكلمات</span><strong class="${mis.length?"bad":""}">${toAr(mis.length)}</strong></div>
       <div class="t3-sum-row"><span>كلمات اتقرأت</span><strong>${toAr(t3WordsRead())}</strong></div>
       <div class="t3-sum-row"><span>بدأت من</span><strong>${st?("آية "+toAr(st.ayah)):"—"}</strong></div>
-      <div class="t3-sum-row"><span>الصفحة</span><strong>${toAr(state.page)}</strong></div>`;
+      <div class="t3-sum-row"><span>الصفحة</span><strong>${toAr(state.page)}</strong></div>
+      <div class="t3-sum-row"><span>كلمات/آيات متخطّاة</span><strong class="${om.length?"bad":""}">${toAr(om.length)}</strong></div>`;
   }
   const sm=$("t3Summary");
-  if(sm) sm.textContent=mis.length?`${toAr(mis.length)} خطأ`:"مفيش أخطاء";
+  if(sm) sm.textContent=(mis.length||om.length)?`${toAr(mis.length)} خطأ · ${toAr(om.length)} متخطّى`:"مفيش أخطاء";
   t3UpdateChip();
 }
 async function t3RunStrict(){
@@ -4467,7 +4532,7 @@ async function t3Begin(opts){
         let end=last; T3.words.forEach((w,i)=>{ if(w.s===sg.surah&&w.a>=sg.fromAyah&&w.a<=sg.toAyah) end=i; });
         T3.segEnds.push(end); last=end; }); }
     T3.segIdx=0; T3.sessions=[]; T3.swaps=0;
-    T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set();
+    T3.mistakes=new Map(); T3.omissions=new Map(); T3.lastStrict=null; T3.log=[]; T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0; T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0; T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set();
     t3MaskAll();
     t3EnterPage();
     renderPages(0);
@@ -4518,7 +4583,7 @@ function t3FreshSession(){
   if(!T3.mod||!seg) return null;
   try{ if(T3.session&&T3.session.dispose) T3.session.dispose(); }catch(e){}
   if($("sheet-t3res")) closeSheet("sheet-t3res");
-  T3.marks=new Map(); T3.mistakes=new Map(); T3.lastStrict=null; T3.log=[];
+  T3.marks=new Map(); T3.mistakes=new Map(); T3.omissions=new Map(); T3.lastStrict=null; T3.log=[];
   T3.atEnd=false; T3.t0=0; T3.endFrame=0; T3.startMs=0; T3.cursor=null; T3.jumps=0;
   T3.timers=[]; T3.hinted=[]; T3.repeats=0; T3.lastJumpKey=null; T3.repUntil=0;
   T3.errCursor=new Map(); T3.shownTo=-1; T3.wdSet=new Set(); T3.sessions=[]; T3.segIdx=0;
@@ -4580,7 +4645,9 @@ async function t3Finish(){
   t3RenderRes();
   t3UpdateChip();
   t3OpenRes();
-  if(!t3MistakeCount()) toast("خلصنا — مفيش أخطاء");
+  { const _om=(T3.omissions&&T3.omissions.size)||0, _mi=t3MistakeCount();
+    if(!_mi&&!_om) toast("خلصنا — مفيش أخطاء");
+    else if(_om) toast(`خلصنا — ${toAr(_mi)} خطأ و${toAr(_om)} كلمة/آية متخطّاة`); }
 }
 function t3State(){
   const masked=document.querySelectorAll("#spreadWrap .qw.t3w.masked").length;
@@ -4591,6 +4658,7 @@ function t3State(){
     cur:document.querySelectorAll("#spreadWrap .qw.t3-cur").length,
     wrong:document.querySelectorAll("#spreadWrap .qw.t3-wrong").length,
     mistakes:[...T3.mistakes.values()].map(m=>({cls:m.errorClass,loc:m.location?`${m.location.surah}:${m.location.ayah}:${m.location.word}`:"",exp:m.expected||""})),
+    omissions:[...((T3.omissions||new Map()).values())].map(o=>({cls:o.errorClass,loc:o.location?`${o.location.surah}:${o.location.ayah}:${o.location.word}`:""})),
     note:$("t3Note")?$("t3Note").textContent:"",
     summary:$("t3ResCounts")?$("t3ResCounts").textContent.replace(/\s+/g," ").trim():"",
     strictText:$("t3Strict")?$("t3Strict").textContent.trim():"",
