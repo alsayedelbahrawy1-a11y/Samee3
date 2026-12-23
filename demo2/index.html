@@ -128,7 +128,7 @@ input{font:inherit}
 .pAyahText{
   font-family:'Amiri Quran','IBM Plex Sans Arabic',serif;
   font-size:19px;line-height:1.95;text-align:center;color:var(--ink);
-  margin:10px 0 8px;min-height:64px;max-height:118px;overflow:hidden;
+  margin:10px 0 8px;height:96px;overflow:hidden;display:flex;align-items:center;justify-content:center;
 }
 .pAyahText.loading{color:var(--muted);font-family:'IBM Plex Sans Arabic';font-size:13px;line-height:2.2}
 .pFoot{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
@@ -368,6 +368,9 @@ input{font:inherit}
   display:grid;place-items:center;font-size:10px;color:var(--gold);padding:0 3px;
 }
 .recHead em{font-style:normal;font-weight:500;font-size:9.5px;color:var(--muted)}
+.recHead.fam{background:linear-gradient(to left,var(--gold-soft),rgba(246,236,216,.5));height:26px;border-radius:6px}
+.recHead.fam span{color:var(--gold);border-color:#EEDFBE;background:#fff}
+.recHead.fam em{color:#8A6A22;font-weight:600}
 
 /* scrubber */
 #scrubHost{position:absolute;top:200px;bottom:70px;left:2px;width:22px;z-index:8;display:none}
@@ -638,16 +641,18 @@ input{font:inherit}
           <div class="pTimes"><span id="pCur">٠:٠٠</span><span id="pDur">٠:٣٤</span></div>
 
           <div class="pControls">
-            <button class="pCtrl" id="btnPrev" aria-label="الآية السابقة">
+            <!-- الزر الأيمن (أول عنصر في RTL) = الآية التالية -->
+            <button class="pCtrl" id="btnPrev" aria-label="الآية التالية">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>
-              <span class="pCtrlLbl">السابقة</span>
+              <span class="pCtrlLbl">التالية</span>
             </button>
             <button class="pPlay" id="btnPlay" aria-label="تشغيل">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19 12 7 19.5z"/></svg>
             </button>
-            <button class="pCtrl" id="btnNext" aria-label="الآية التالية">
+            <!-- الزر الأيسر = الآية السابقة -->
+            <button class="pCtrl" id="btnNext" aria-label="الآية السابقة">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>
-              <span class="pCtrlLbl">التالية</span>
+              <span class="pCtrlLbl">السابقة</span>
             </button>
           </div>
         </section>
@@ -783,25 +788,38 @@ const JUZ_NAMES = {
 JUZ.forEach(j => { j.name = JUZ_NAMES[j.juz] || ("الجزء " + j.juz); });
 
 /* آيات مشهورة داخل سورها */
+/* آيات ومقاطع مشهورة: [رقم الآية, اسم متعارف عليه أو مطلعها] */
 const FAMOUS = {
   1:[[1,"الفاتحة"]],
-  2:[[1,"بداية البقرة"],[255,"آية الكرسي"],[282,"آية الدَّين"],[285,"أواخر البقرة"]],
-  3:[[1,"بداية آل عمران"],[190,"آل عمران ١٩٠"]],
-  4:[[1,"بداية النساء"]],
-  5:[[3,"المائدة ٣"]],
+  2:[[1,"بداية البقرة"],[187,"آية الصيام"],[255,"آية الكرسي"],[282,"آية الدَّين"],[285,"خواتيم البقرة"]],
+  3:[[1,"بداية آل عمران"],[190,"إن في خلق السماوات والأرض"]],
+  4:[[1,"بداية النساء"],[11,"آية المواريث"]],
+  5:[[3,"اليوم أكملت لكم دينكم"],[6,"آية الوضوء"],[32,"من قتل نفسًا"]],
   6:[[1,"بداية الأنعام"]],
-  9:[[128,"آخر التوبة"]],
-  12:[[1,"بداية يوسف"],[4,"يوسف ٤"]],
-  17:[[1,"الإسراء ١"]],
-  18:[[1,"البداية"],[10,"أصحاب الكهف"]],
+  7:[[1,"بداية الأعراف"]],
+  9:[[5,"آية السيف"],[128,"آخر التوبة"]],
+  12:[[4,"رؤيا يوسف"]],
+  13:[[11,"له معقبات من بين يديه"]],
+  14:[[7,"لئن شكرتم لأزيدنكم"]],
+  17:[[1,"الإسراء ١"],[23,"وقضى ربك"],[82,"وننزل من القرآن ما هو شفاء"]],
+  18:[[1,"بداية الكهف"],[10,"أصحاب الكهف"],[60,"موسى والخضر"],[83,"ذو القرنين"]],
   19:[[1,"بداية مريم"]],
-  24:[[35,"آية النور"]],
-  36:[[1,"قلب القرآن"]],
-  55:[[1,"الرحمن"]],
+  20:[[1,"بداية طه"]],
+  21:[[87,"لا إله إلا أنت سبحانك"]],
+  24:[[31,"وقل للمؤمنات"],[35,"آية النور"]],
+  33:[[40,"ما كان محمد أبا أحد"]],
+  36:[[1,"أوائل يس"],[78,"من يحيي العظام"]],
+  39:[[53,"قل يا عبادي الذين أسرفوا"]],
+  40:[[60,"ادعوني أستجب لكم"]],
+  48:[[1,"إنا فتحنا لك"]],
+  55:[[1,"الرحمن"],[13,"فبأي آلاء ربكما تكذبان"]],
   56:[[1,"الواقعة"]],
-  59:[[22,"أسماء الله الحسنى"]],
+  59:[[22,"خواتيم الحشر"]],
+  65:[[2,"ومن يتق الله يجعل له مخرجًا"]],
   67:[[1,"تبارك"]],
-  112:[[1,"التوحيد"]],
+  78:[[1,"عمّ يتساءلون"]],
+  94:[[5,"فإن مع العسر يسرًا"]],
+  112:[[1,"قل هو الله أحد"]],
   113:[[1,"الفلق"]],
   114:[[1,"الناس"]]
 };
@@ -1262,7 +1280,7 @@ function setModeUI(mode){
   renderSheet();
 }
 
-const EDIT_TABS = ["reciters","surah"];
+const EDIT_TABS = ["reciters","surah","juz","ayah"];
 function renderSheet(){
   if(!ui.open) return;
   el("modeEdit").classList.toggle("on", ui.mode === "edit");
@@ -1355,8 +1373,15 @@ let listItems = [], listOffsets = [], presentLetters = new Set();
 
 function buildListModel(list){
   const sorted = list.slice().sort((a,b)=> a.sortKey.localeCompare(b.sortKey, "ar"));
-  const items = []; let cur = null;
-  for(const r of sorted){
+  const items = [];
+  const wellKnown = sorted.filter(r => r.id.charAt(0) === "r");
+  const others = sorted.filter(r => r.id.charAt(0) !== "r");
+  if(wellKnown.length){
+    items.push({t:"head", letter:"★", label:"القرّاء المشهورون", n:wellKnown.length});
+    wellKnown.forEach(r => items.push({t:"row", rec:r}));
+  }
+  let cur = null;
+  for(const r of others){
     const L = r.sortKey.charAt(0);
     if(L !== cur){ items.push({t:"head", letter:L}); cur = L; }
     items.push({t:"row", rec:r});
@@ -1372,7 +1397,7 @@ function rowHtml(r){
   if(r.riwayah === "ورش") tags.push('<span class="tag w">ورش</span>');
   if(!r.hasAyahSync) tags.push('<span class="tag n">بدون مزامنة</span>');
   return '<button class="recRow'+(isCur?" cur":"")+(isSel?" sel":"")+'" data-rec="'+r.id+'">'+
-    '<span class="avatar">'+esc(r.sortKey.charAt(0))+'</span>'+
+    '<span class="avatar">'+esc(r.shortName.replace(/^ال/,"").charAt(0))+'</span>'+
     '<span class="rInfo"><span class="rName">'+esc(r.name)+'</span>'+
     '<span class="rMeta">'+esc(r.style+" · "+r.riwayah+" · "+r.country)+'</span></span>'+
     '<span class="rTags">'+tags.join("")+'</span></button>';
@@ -1385,9 +1410,16 @@ function renderReciterList(list){
   presentLetters = new Set();
   for(const it of listItems){
     listOffsets.push(y);
-    if(it.t === "head"){ y += 30; presentLetters.add(it.letter);
-      const n = list.filter(r=>r.sortKey.charAt(0) === it.letter).length;
-      html += '<div class="recHead"><span>'+esc(it.letter)+'</span><em>'+toAr(n)+' قارئ</em></div>'; }
+    if(it.t === "head"){
+      y += 30;
+      if(it.label){
+        html += '<div class="recHead fam"><span>'+esc(it.letter)+'</span><em>'+esc(it.label)+' · '+toAr(it.n)+'</em></div>';
+      } else {
+        presentLetters.add(it.letter);
+        const n = list.filter(r=>r.sortKey.charAt(0) === it.letter).length;
+        html += '<div class="recHead"><span>'+esc(it.letter)+'</span><em>'+toAr(n)+' قارئ</em></div>';
+      }
+    }
     else { y += 54; html += rowHtml(it.rec); }
   }
   const wrap = el("listWrap");
@@ -1759,6 +1791,26 @@ function matchReciterWord(w){
 }
 
 const JUZ_ALIAS = {"عم":30,"العم":30,"جزء عم":30,"تبارك":29,"التبارك":29};
+const JUZ_ORD = {
+ "الاول":1,"الثاني":2,"الثالث":3,"الرابع":4,"الخامس":5,"السادس":6,"السابع":7,"الثامن":8,"التاسع":9,"العاشر":10,
+ "الحادي عشر":11,"الثاني عشر":12,"الثالث عشر":13,"الرابع عشر":14,"الخامس عشر":15,"السادس عشر":16,
+ "السابع عشر":17,"الثامن عشر":18,"التاسع عشر":19,"العشرون":20,"الحادي والعشرون":21,"الثاني والعشرون":22,
+ "الثالث والعشرون":23,"الرابع والعشرون":24,"الخامس والعشرون":25,"السادس والعشرون":26,"السابع والعشرون":27,
+ "الثامن والعشرون":28,"التاسع والعشرون":29,"الثلاثون":30
+};
+/* «جزء ٣٠» أو «الجزء الثاني»: الكلمة هي التي تحدد الجزء، وترجع الأرقام التي استهلكتها */
+function juzPhrase(words){
+  for(let i=0;i<words.length;i++){
+    if(words[i] !== "جزء" && words[i] !== "الجزء") continue;
+    const a = words[i+1], b = words[i+2];
+    if(a && /^\d+$/.test(a)) return { juz:+a, take:[i,i+1] };
+    if(a && b && JUZ_ORD[a+" "+b]) return { juz:JUZ_ORD[a+" "+b], take:[i,i+1,i+2] };
+    if(a && JUZ_ORD[a]) return { juz:JUZ_ORD[a], take:[i,i+1] };
+    return { juz:null, take:[i] };
+  }
+  return null;
+}
+
 function parseQuery(raw){
   const n = norm(raw);
   if(!n) return {kind:"none"};
@@ -1770,69 +1822,68 @@ function parseQuery(raw){
   let s = n;
   let surahNo = null, ayahNo = null, juzNo = null, surahHit = null, recHit = null, ayahKey = false;
 
-  /* 1) 2:255 */
-  let m = s.match(/(\d{1,3})\s*:\s*(\d{1,3})/);
+  /* ١) 2:255 — أوضح إشارة، وتُستهلك أولًا */
+  const m = s.match(/(\d{1,3})\s*:\s*(\d{1,3})/);
   if(m){ surahNo = +m[1]; ayahNo = +m[2]; s = s.replace(m[0], " "); }
 
-  /* 2) جزء 30 */
-  let jm = s.match(/(?:جزء|الجزء)\s*(\d{1,2})/);
-  if(jm){ juzNo = +jm[1]; s = s.replace(jm[0], " "); }
-  else {
-    jm = s.match(/(\d{1,2})\s*(?:جزء|الجزء)/);
-    if(jm){ juzNo = +jm[1]; s = s.replace(jm[0], " "); }
-  }
-
-  /* 3) كلمات */
+  /* ٢) عبارة الجزء (بالرقم أو بالكلمة)، ولا نسمح لرقم آية أن يُقرأ كجزء */
   const words = s.split(/\s+/).filter(Boolean);
+  const jz = juzPhrase(words);
+  const taken = new Set(jz ? jz.take : []);
+  if(jz && jz.juz !== null) juzNo = jz.juz;
+  const rest = words.filter((w,i)=>!taken.has(i));
+
+  /* ٣) بقية الكلمات */
   const nums = [];
-  for(const w of words){
+  for(const w of rest){
     if(/^\d+$/.test(w)){ nums.push(+w); continue; }
     if(w === "ايه" || w === "الايه"){ ayahKey = true; continue; }
-    if(w === "جزء" || w === "الجزء") continue;
     const sm = matchSurahWord(w);
     if(sm && sm.score >= 56 && (!surahHit || sm.score > surahHit.score)){ surahHit = sm; continue; }
     const rm = matchReciterWord(w);
     if(rm && (!recHit || rm.score > recHit.score)){ recHit = rm; }
   }
 
-  /* 4) أرقام */
+  /* ٤) الأرقام المتبقية */
   if(surahNo === null && nums.length >= 2){ surahNo = nums[0]; ayahNo = nums[1]; }
   else if(surahNo === null && nums.length === 1){
     const v = nums[0];
-    if(ayahKey){ ayahNo = v; }
-    else if(surahHit){ ayahNo = v; }
-    else if(juzNo !== null){ /* الرقم كان للجزء */ }
-    else if(v >= 1 && v <= 114){ surahNo = v; }
-    else { ayahNo = v; }
+    if(ayahKey || surahHit) ayahNo = v;
+    else if(v >= 1 && v <= 114) surahNo = v;
+    else ayahNo = v;
   }
 
   const curSurah = SURAH_BY_ID[draft.surahId || live.surahId];
+  const picked = recHit ? recHit.reciter : reciter();
+  /* لا ندمج موضعين متناقضين: السورة/الآية الصريحة تتقدّم، ونقول إن الجزء اتجاهَل */
+  const ignored = (juzNo !== null && (surahNo !== null || surahHit || ayahNo !== null))
+    ? { type:"juz", juz:juzNo } : null;
 
-  /* 5) تركيب */
-  if(juzNo !== null && juzNo >= 1 && juzNo <= 30){
-    const j = JUZ[juzNo-1];
-    return { kind:"full", juz:j, surah:SURAH_BY_ID[j.surah], ayah:j.ayah,
-             reciter: recHit ? recHit.reciter : reciter(), label:"الجزء "+toAr(juzNo)+" ("+j.name+")" };
-  }
+  /* ٥) التركيب: سورة+آية صريحة > سورة > جزء */
   if(surahNo !== null){
     if(surahNo < 1 || surahNo > 114) return { kind:"none" };
     const s2 = SURAH_BY_ID[surahNo];
-    let a = ayahNo === null ? 1 : ayahNo;
+    const a = ayahNo === null ? 1 : ayahNo;
     if(a < 1 || a > s2.ayahs) return { kind:"none", reason:"ayah-out-of-range", surah:s2, max:s2.ayahs };
-    return { kind:"full", surah:s2, ayah:a, reciter: recHit ? recHit.reciter : reciter() };
-  }
-  if(ayahNo !== null){
-    const s2 = surahHit ? surahHit.surah : curSurah;
-    if(ayahNo >= 1 && ayahNo <= s2.ayahs){
-      return { kind:"full", surah:s2, ayah:ayahNo, reciter: recHit ? recHit.reciter : reciter() };
-    }
-    return { kind:"none", reason:"ayah-out-of-range", surah:s2, max:s2.ayahs };
+    return { kind:"full", surah:s2, ayah:a, reciter:picked, ignored };
   }
   if(surahHit){
-    return { kind:"full", surah:surahHit.surah, ayah:1, reciter: recHit ? recHit.reciter : reciter() };
+    const a = ayahNo === null ? 1 : ayahNo;
+    if(a < 1 || a > surahHit.surah.ayahs) return { kind:"none", reason:"ayah-out-of-range", surah:surahHit.surah, max:surahHit.surah.ayahs };
+    return { kind:"full", surah:surahHit.surah, ayah:a, reciter:picked, ignored };
+  }
+  if(ayahNo !== null){
+    const s2 = curSurah;
+    if(ayahNo >= 1 && ayahNo <= s2.ayahs) return { kind:"full", surah:s2, ayah:ayahNo, reciter:picked };
+    return { kind:"none", reason:"ayah-out-of-range", surah:s2, max:s2.ayahs };
+  }
+  if(juzNo !== null && juzNo >= 1 && juzNo <= 30){
+    const j = JUZ[juzNo-1];
+    return { kind:"full", juz:j, surah:SURAH_BY_ID[j.surah], ayah:j.ayah, reciter:picked,
+             label:"الجزء "+toAr(juzNo)+" ("+j.name+")" };
   }
   if(recHit){
-    const words2 = n.split(/\s+/).filter(w=>w && !/^\d+$/.test(w) && w !== "جزء" && w !== "الجزء" && w !== "ايه");
+    const words2 = rest.filter(w=>w && !/^\d+$/.test(w) && w !== "ايه");
     if(words2.length >= 2 && recHit.score < 58) return { kind:"none" };
     return { kind:"reciter", reciter:recHit.reciter };
   }
@@ -1903,6 +1954,7 @@ function parsedFootHtml(q){
   let sub = toAr(s.ayahs) + " آية · الجزء " + toAr(juzOf(s.id, p.ayah).juz);
   if(p.juz) sub = "يبدأ من " + s.name + " " + toAr(p.ayah) + " · " + toAr(s.ayahs) + " آية";
   if(fam) sub = fam + " · " + sub;
+  if(p.ignored && p.ignored.type === "juz") sub = sub + " · تجاهلنا الجزء " + toAr(p.ignored.juz);
   return actCardHtml(title, sub, "runParsed", true);
 }
 function bindParsedFoot(){
@@ -2178,13 +2230,14 @@ function bindApp(){
 
   el("pillPlay").addEventListener("click", playPause);
   el("btnPlay").addEventListener("click", playPause);
-  el("btnNext").addEventListener("click", ()=>{ nextAyah(1); setMode(meter.mode, "التالي → " + surah().name + " " + toAr(live.ayahId)); });
-  el("btnPrev").addEventListener("click", ()=>{ nextAyah(-1); setMode(meter.mode, "السابق → " + surah().name + " " + toAr(live.ayahId)); });
+  /* الأيمن = التالية، الأيسر = السابقة (طلب صريح) */
+  el("btnPrev").addEventListener("click", ()=>{ nextAyah(1); setMode(meter.mode, "التالية → " + surah().name + " " + toAr(live.ayahId)); });
+  el("btnNext").addEventListener("click", ()=>{ nextAyah(-1); setMode(meter.mode, "السابقة → " + surah().name + " " + toAr(live.ayahId)); });
 
   el("segReciterBtn").addEventListener("click", ()=>openSheet("edit","reciters"));
   el("segSurahBtn").addEventListener("click", ()=>openSheet("edit","surah"));
   /* في التعديل السريع مفيش منتقي آية: الضغط عليه يفتح الأمر الجديد على تبويب الآية */
-  el("segAyahBtn").addEventListener("click", ()=>openSheet("new","ayah"));
+  el("segAyahBtn").addEventListener("click", ()=>openSheet("edit","ayah"));
   el("quickBar").addEventListener("click", ()=>openSheet("new","reciters"));
 
   el("pFav").addEventListener("click", ()=>{
