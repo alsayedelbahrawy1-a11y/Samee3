@@ -368,8 +368,9 @@ html,body{overflow-x:hidden}
 .sel-tag.w{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
 .sel-tag.n{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
 
-.rec-name{display:flex;align-items:baseline;gap:4px;background:none;border:0;padding:5px 6px;border-radius:9px;
-  font-family:inherit;line-height:1.1;max-width:132px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rec-name{display:flex;flex-direction:column;align-items:flex-end;gap:0;background:none;border:0;padding:4px 6px;border-radius:9px;
+  font-family:inherit;line-height:1.15;max-width:132px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rec-name .rn-top{display:flex;align-items:center;gap:3px;max-width:100%}
 .rec-name strong{font-size:.95rem;font-weight:700;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
 .rec-name span{font-size:.7rem;color:var(--muted);white-space:nowrap}
 .rec-name i{font-style:normal;font-size:.62rem;color:var(--primary);opacity:.75}
@@ -468,9 +469,8 @@ html,body{overflow-x:hidden}
   <div class="bottom-inner hidden" id="bar-listen">
     <div class="b-right">
       <button type="button" class="rec-name" id="recNameBtn" aria-haspopup="dialog" title="تغيير القارئ أو السورة">
-        <strong id="lblRecName">الحصري</strong>
+        <span class="rn-top"><strong id="lblRecName">الحصري</strong><i aria-hidden="true">▾</i></span>
         <span id="lblRecStyle">مرتّل</span>
-        <i aria-hidden="true">▾</i>
       </button>
       <button type="button" class="ico-btn fav-btn" id="btnFavRec" title="أضف القارئ للمفضلة" aria-label="المفضلة" aria-pressed="false">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
