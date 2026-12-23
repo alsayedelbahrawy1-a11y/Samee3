@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<title>سميع · تجربة تفاعل</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230d6b46%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-size=%2718%27 text-anchor=%27middle%27 fill=%27%23fffdf7%27%3E%D8%B3%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fffdf7;--edge-1:#f3eee0;--edge-2:#e5dcc6;--surface:#f8f4ea;--surface-2:#eee7d7;
+  --ink:#181e1a;--muted:#6d6e65;--primary:#0d6b46;--primary-soft:#dff1e8;
+  --ayah-play:rgba(13,107,70,.17);--ayah-select:rgba(196,76,76,.16);
+  --gold:#a87f24;--gold-soft:rgba(168,127,36,.15);--border:rgba(130,115,82,.2);
+  --danger:#be3c2d;--danger-soft:rgba(190,60,45,.13);
+  --shadow-lg:0 18px 46px rgba(0,0,0,.22);
+  --shadow-sm:0 4px 14px rgba(70,55,20,.09);
+  --font-ui:'Amiri','Noto Naskh Arabic','Traditional Arabic',Georgia,serif;
+  --font-quran:'Amiri Quran','Amiri','Traditional Arabic',serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--paper);color:var(--ink);font-family:var(--font-ui)}
+body{min-height:100dvh;padding:0 0 calc(28px + env(safe-area-inset-bottom));font-size:16px;line-height:1.6}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{width:100%;max-width:560px;margin:0 auto;padding:0 12px}
+
+/* ===== شريط التنبيه: دي تجربة ===== */
+.demo-note{
+  background:var(--gold-soft);border:1px solid rgba(168,127,36,.4);border-radius:0 0 14px 14px;
+  padding:calc(8px + env(safe-area-inset-top)) 14px 9px;font-size:.84rem;line-height:1.55;color:#5c4a17;
+}
+.demo-note strong{color:var(--gold);font-weight:700}
+.demo-note .dot{color:var(--muted)}
+
+/* ===== الهيدر ===== */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 2px 10px}
+.brand{font-size:1.35rem;font-weight:700;color:var(--primary);letter-spacing:.2px}
+.hdr-badge{font-size:.76rem;font-weight:700;color:var(--gold);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:2px 10px}
+
+/* ===== الكروت ===== */
+.card{background:var(--paper);border:1px solid var(--border);border-radius:18px;padding:12px 12px 14px;margin:0 0 14px;box-shadow:var(--shadow-sm)}
+.card-head{display:flex;align-items:flex-start;gap:9px;margin-bottom:10px}
+.card-num{flex:0 0 auto;width:26px;height:26px;border-radius:9px;background:var(--primary);color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-size:.92rem}
+.card-head h2{font-size:1.08rem;font-weight:700;line-height:1.35}
+.card-sub{font-size:.79rem;color:var(--muted);line-height:1.5;margin-top:1px}
+.tap-count{flex:0 0 auto;margin-inline-start:auto;font-size:.72rem;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.tap-count b{color:var(--primary)}
+
+/* ===== بيان القارئ ===== */
+.rec-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.rec-pill{display:inline-flex;align-items:center;gap:6px;background:var(--primary-soft);color:var(--primary);border:1px solid rgba(13,107,70,.28);border-radius:999px;padding:3px 11px;font-size:.84rem;font-weight:700}
+.rec-pill .k{color:var(--muted);font-weight:400;font-size:.78rem}
+.rec-hint{font-size:.75rem;color:var(--muted)}
+
+/* ===== صفحة المصحف ===== */
+.mushaf{background:var(--paper);border:1px solid var(--border);border-radius:15px;padding:12px 11px 14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.basmala{font-family:var(--font-quran);text-align:center;color:var(--gold);font-size:1rem;line-height:1.8;margin-bottom:5px}
+.surah-band{
+  font-family:var(--font-ui);text-align:center;font-weight:700;color:var(--gold);font-size:.95rem;
+  background:linear-gradient(to left,var(--primary-soft),var(--gold-soft),var(--primary-soft));
+  border:1.4px solid var(--gold);border-radius:9px;padding:1px 14px;width:max-content;margin:0 auto 10px;
+}
+.qtext{font-family:var(--font-quran);font-size:clamp(22px,6.6vw,29px);line-height:2.2;text-align:justify;color:var(--ink)}
+.ay{padding:1px 0;border-radius:7px;cursor:pointer;transition:background .15s ease,box-shadow .15s ease}
+.ay:active{background:var(--gold-soft)}
+.ay.tap{background:rgba(13,107,70,.24);border-radius:6px}
+.ay.inrange{background:rgba(13,107,70,.13);border-radius:6px}
+.ayn{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;margin:0 4px;border:1.4px solid var(--gold);border-radius:50%;font-family:var(--font-ui);font-size:.54em;color:var(--gold);vertical-align:middle;line-height:1}
+
+/* ===== الشريط اللي تحت الآية ===== */
+.ayah-bar{
+  display:block;margin:9px 0 11px;padding:8px 9px 9px;background:var(--surface);
+  border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-sm);
+  font-family:var(--font-ui);font-size:.9rem;line-height:1.4;text-align:start;animation:barIn .16s ease;
+}
+@keyframes barIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ab-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ab-label{font-weight:700;color:var(--gold);font-size:.82rem}
+.ab-x{font-size:.76rem;color:var(--muted);text-decoration:underline;padding:0 2px}
+.ab-btns{display:flex;flex-wrap:wrap;gap:6px}
+.abtn{border:1px solid var(--border);background:var(--paper);border-radius:10px;padding:6px 10px;font-size:.85rem;font-weight:700;color:var(--ink);transition:.15s}
+.abtn:hover{background:var(--surface-2)}
+.abtn.on,.abtn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.abtn.ghost{background:transparent;color:var(--gold);border-color:rgba(168,127,36,.45)}
+.abtn:disabled{opacity:.42;cursor:default;background:var(--paper);color:var(--muted);border-color:var(--border)}
+.ab-note{margin-top:6px;font-size:.75rem;color:var(--muted);line-height:1.45}
+
+/* ===== شريحة النطاق ===== */
+.range-holder{margin-top:10px}
+.range-chip{
+  display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--primary);
+  border-radius:999px;padding:5px 6px 5px 12px;box-shadow:var(--shadow-sm);animation:barIn .16s ease;
+}
+.rc-text{font-weight:700;font-size:.95rem;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-text .sep{color:var(--muted);font-weight:400}
+.rc-go{margin-inline-start:auto;background:var(--primary);color:#fff;border-radius:999px;padding:5px 14px;font-weight:700;font-size:.86rem;white-space:nowrap}
+.rc-x{color:var(--muted);font-size:1rem;padding:2px 6px;line-height:1}
+
+/* ===== صندوق الأمر ===== */
+.cmd-in{
+  width:100%;font-family:var(--font-ui);font-size:1rem;color:var(--ink);background:var(--surface);
+  border:1px solid var(--border);border-radius:13px;padding:10px 12px;line-height:1.5;
+}
+.cmd-in:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);background:var(--paper)}
+.cmd-in::placeholder{color:#a9a496}
+.chip-holder{margin-top:9px;min-height:0}
+.chip{
+  display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--border);
+  border-radius:999px;padding:5px 6px 5px 13px;box-shadow:var(--shadow-sm);animation:barIn .14s ease;
+}
+.chip-text{font-weight:700;font-size:.92rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.chip-text .dim{color:var(--muted);font-weight:400}
+.chip-text .play{color:var(--primary)}
+.chip-run{margin-inline-start:auto;background:var(--primary);color:#fff;border-radius:999px;padding:5px 14px;font-weight:700;font-size:.86rem;white-space:nowrap}
+.chip-fail{background:var(--danger-soft);border-color:rgba(190,60,45,.4);border-radius:14px;padding:8px 12px;display:block}
+.chip-fail .chip-text{color:var(--danger);font-size:.9rem;display:block;line-height:1.5}
+.chip-fail .chip-text .ex{color:var(--ink);font-weight:400}
+.chip-reason{margin-top:5px;font-size:.74rem;color:var(--muted);line-height:1.45}
+.pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.pill{padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:.8rem;font-weight:700;color:var(--muted);line-height:1.5}
+.pill:active{background:var(--primary-soft);color:var(--primary);border-color:var(--primary)}
+
+/* ===== الشيت ===== */
+.sheet-bg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 0 0;box-shadow:var(--shadow-lg);animation:sheetIn .18s ease;padding-bottom:env(safe-area-inset-bottom)}
+@keyframes sheetIn{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-head{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-head strong{font-size:1.05rem;font-weight:700}
+.sheet-close{width:30px;height:30px;border-radius:9px;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+.sheet-body{padding:8px 10px 16px}
+.rec-item{display:flex;align-items:center;gap:9px;width:100%;text-align:start;padding:10px 11px;border-radius:12px;border:1px solid transparent}
+.rec-item+.rec-item{margin-top:2px}
+.rec-item:active{background:var(--surface-2)}
+.rec-item.on{background:var(--primary-soft);border-color:rgba(13,107,70,.3)}
+.rec-name{font-weight:700;font-size:.98rem}
+.rec-full{font-size:.76rem;color:var(--muted);margin-inline-start:auto}
+.rec-check{color:var(--primary);font-weight:700;font-size:.95rem;width:1em}
+
+/* ===== التوست ===== */
+.toast{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-8px);z-index:120;background:#1c231f;color:#fff;padding:8px 16px;border-radius:14px;font-size:.86rem;font-weight:700;opacity:0;pointer-events:none;transition:.2s;max-width:92vw;text-align:center;box-shadow:var(--shadow-lg);line-height:1.5}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{text-align:center;font-size:.74rem;color:var(--muted);padding:4px 0 0}
+</style>
+</head>
+<body>
+
+<div class="demo-note">
+  <strong>دي صفحة تجربة.</strong> مفيش صوت بيتشغل هنا ومفيش حاجة بتتحفظ.
+  <span class="dot">اللي بتحكم عليه: كام لمسة، وهل نيتك واضحة قبل ما أي حاجة تحصل.</span>
+</div>
+
+<div class="wrap">
+  <header class="hdr">
+    <span class="brand">سميع</span>
+    <span class="hdr-badge">تجربة تفاعل · مش التطبيق</span>
+  </header>
+
+  <!-- ================= تجربة أ ================= -->
+  <section class="card" aria-labelledby="tA">
+    <div class="card-head">
+      <span class="card-num">أ</span>
+      <div>
+        <h2 id="tA">دوس على آية</h2>
+        <p class="card-sub">آية تحدد البداية، وآية تانية تحدد النهاية</p>
+      </div>
+      <span class="tap-count">لمسات <b id="tapsA">٠</b></span>
+    </div>
+
+    <div class="rec-row">
+      <span class="rec-pill" id="recPill">القارئ: <span id="recName">الحصري</span></span>
+      <span class="rec-hint" id="recHint">محمود خليل الحصري</span>
+    </div>
+
+    <div class="mushaf">
+      <div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+      <div class="surah-band">سُورَةُ الفَلَق</div>
+      <div class="qtext" id="qtext"></div>
+    </div>
+
+    <div class="range-holder" id="rangeHolder"></div>
+  </section>
+
+  <!-- ================= تجربة ب ================= -->
+  <section class="card" aria-labelledby="tB">
+    <div class="card-head">
+      <span class="card-num">ب</span>
+      <div>
+        <h2 id="tB">الأمر قبل التنفيذ</h2>
+        <p class="card-sub">اكتب الأمر، وشوف هيحصل إيه بالظبط قبل ما تدوس</p>
+      </div>
+      <span class="tap-count">لمسات <b id="tapsB">٠</b></span>
+    </div>
+
+    <input id="cmdIn" class="cmd-in" type="text" autocomplete="off" autocorrect="off" spellcheck="false"
+           placeholder="اكتب: شغل سورة الفلق" aria-label="صندوق الأمر">
+    <div class="chip-holder" id="chipHolder" aria-live="polite"></div>
+    <div class="pills" id="examples"></div>
+  </section>
+
+  <p class="foot">تجربة تفاعل · مفيش صوت · مش جزء من التطبيق</p>
+</div>
+
+<div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <div class="sheet-head"><strong id="sheetTitle">غيّر القارئ</strong><button class="sheet-close" id="sheetClose" aria-label="قفل">✕</button></div>
+    <div class="sheet-body" id="recList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+/* ====== بيانات ====== */
+const AYAHS = [{"n": 1, "text": "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ"}, {"n": 2, "text": "مِن شَرِّ مَا خَلَقَ"}, {"n": 3, "text": "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ"}, {"n": 4, "text": "وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ"}, {"n": 5, "text": "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ"}];            /* [{n, text}] سورة الفلق برسم عثماني */
+const SURAH_NAME = "الفلق";
+const SURAHS = [[1, "الفاتحة", 7], [2, "البقرة", 286], [3, "آل عمران", 200], [4, "النساء", 176], [5, "المائدة", 120], [6, "الأنعام", 165], [7, "الأعراف", 206], [8, "الأنفال", 75], [9, "التوبة", 129], [10, "يونس", 109], [11, "هود", 123], [12, "يوسف", 111], [13, "الرعد", 43], [14, "إبراهيم", 52], [15, "الحجر", 99], [16, "النحل", 128], [17, "الإسراء", 111], [18, "الكهف", 110], [19, "مريم", 98], [20, "طه", 135], [21, "الأنبياء", 112], [22, "الحج", 78], [23, "المؤمنون", 118], [24, "النور", 64], [25, "الفرقان", 77], [26, "الشعراء", 227], [27, "النمل", 93], [28, "القصص", 88], [29, "العنكبوت", 69], [30, "الروم", 60], [31, "لقمان", 34], [32, "السجدة", 30], [33, "الأحزاب", 73], [34, "سبأ", 54], [35, "فاطر", 45], [36, "يس", 83], [37, "الصافات", 182], [38, "ص", 88], [39, "الزمر", 75], [40, "غافر", 85], [41, "فصلت", 54], [42, "الشورى", 53], [43, "الزخرف", 89], [44, "الدخان", 59], [45, "الجاثية", 37], [46, "الأحقاف", 35], [47, "محمد", 38], [48, "الفتح", 29], [49, "الحجرات", 18], [50, "ق", 45], [51, "الذاريات", 60], [52, "الطور", 49], [53, "النجم", 62], [54, "القمر", 55], [55, "الرحمن", 78], [56, "الواقعة", 96], [57, "الحديد", 29], [58, "المجادلة", 22], [59, "الحشر", 24], [60, "الممتحنة", 13], [61, "الصف", 14], [62, "الجمعة", 11], [63, "المنافقون", 11], [64, "التغابن", 18], [65, "الطلاق", 12], [66, "التحريم", 12], [67, "الملك", 30], [68, "القلم", 52], [69, "الحاقة", 52], [70, "المعارج", 44], [71, "نوح", 28], [72, "الجن", 28], [73, "المزمل", 20], [74, "المدثر", 56], [75, "القيامة", 40], [76, "الإنسان", 31], [77, "المرسلات", 50], [78, "النبأ", 40], [79, "النازعات", 46], [80, "عبس", 42], [81, "التكوير", 29], [82, "الانفطار", 19], [83, "المطففين", 36], [84, "الانشقاق", 25], [85, "البروج", 22], [86, "الطارق", 17], [87, "الأعلى", 19], [88, "الغاشية", 26], [89, "الفجر", 30], [90, "البلد", 20], [91, "الشمس", 15], [92, "الليل", 21], [93, "الضحى", 11], [94, "الشرح", 8], [95, "التين", 8], [96, "العلق", 19], [97, "القدر", 5], [98, "البينة", 8], [99, "الزلزلة", 8], [100, "العاديات", 11], [101, "القارعة", 11], [102, "التكاثر", 8], [103, "العصر", 3], [104, "الهمزة", 9], [105, "الفيل", 5], [106, "قريش", 4], [107, "الماعون", 7], [108, "الكوثر", 3], [109, "الكافرون", 6], [110, "النصر", 3], [111, "المسد", 5], [112, "الإخلاص", 4], [113, "الفلق", 5], [114, "الناس", 6]];          /* [[رقم, "الاسم", عدد الآيات], ...] من نفس جدول التطبيق */
+
+const RECITERS = [
+  {name:"الحصري",        full:"محمود خليل الحصري", keys:["حصري","الحصري","محمود خليل الحصري"]},
+  {name:"المنشاوي",      full:"محمد صديق المنشاوي", keys:["منشاوي","المنشاوي","المنشاوى","محمد صديق المنشاوي"]},
+  {name:"عبد الباسط",    full:"عبد الباسط عبد الصمد", keys:["عبد الباسط","عبدالباسط","باسط","عبد الباسط عبد الصمد"]},
+  {name:"مصطفى إسماعيل", full:"مصطفى إسماعيل", keys:["مصطفى إسماعيل","مصطفى اسماعيل","مصطفي اسماعيل"]},
+  {name:"المعيقلي",      full:"ماهر المعيقلي", keys:["معيقلي","المعيقلي","ماهر","ماهر المعيقلي"]}
+];
+
+const AR_D = "٠١٢٣٤٥٦٧٨٩";
+const ar = n => String(n).replace(/\d/g, d => AR_D[+d]);
+const $ = id => document.getElementById(id);
+
+/* ====== تطبيع النص العربي ====== */
+const stripDiac = s => (s||"")
+  .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"")
+  .replace(/\s+/g," ").trim();
+
+function norm(s){
+  return stripDiac(s)
+    .replace(/[أإآٱ]/g,"ا")
+    .replace(/ى/g,"ي").replace(/ئ/g,"ي").replace(/ؤ/g,"و").replace(/ة/g,"ه")
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/\s+/g," ").trim();
+}
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function hasPhrase(nt, key){
+  const k = escRe(key);
+  return new RegExp("(^|\\s)" + k + "(\\s|$)").test(nt);
+}
+
+/* ====== فهرس السور من جدول التطبيق ====== */
+const SURAH_INDEX = SURAHS.map(([num,name,count]) => {
+  const n = norm(name);
+  const keys = [n];
+  if(n.startsWith("ال")) keys.push(n.slice(2));
+  return {num, name, count, keys: keys.filter(Boolean)};
+});
+
+function findSurah(nt){
+  let best = null;
+  for(const s of SURAH_INDEX){
+    for(const k of s.keys){
+      /* أسماء من حرف أو حرفين (ق، ص، ن) لازم تتسبق بكلمة «سورة» عشان ما تتلخبطش */
+      if(k.length <= 2 && !hasPhrase(nt, "سوره " + k) && !nt.includes("سوره " + k)) continue;
+      if(hasPhrase(nt, k) && (!best || k.length > best.key.length)) best = {num:s.num, name:s.name, count:s.count, key:k};
+    }
+  }
+  return best;
+}
+
+function findReciter(nt){
+  let best = null;
+  for(const r of RECITERS){
+    for(const k of r.keys){
+      const kn = norm(k);
+      if(hasPhrase(nt, kn) && (!best || kn.length > best.key.length)) best = {name:r.name, full:r.full, key:kn};
+    }
+  }
+  return best;
+}
+
+/* ====== الحالة ====== */
+const st = { reciter:"الحصري", sel:null, start:null, tapsA:0, tapsB:0 };
+
+/* ====== توست ====== */
+let toastT = null;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function bumpA(){ st.tapsA++; $("tapsA").textContent = ar(st.tapsA); }
+function bumpB(){ st.tapsB++; $("tapsB").textContent = ar(st.tapsB); }
+
+/* ============================================================
+   تجربة أ: دوس على آية
+   ============================================================ */
+function renderMushaf(){
+  const q = $("qtext");
+  q.textContent = "";
+  AYAHS.forEach(a => {
+    const sp = document.createElement("span");
+    sp.className = "ay";
+    sp.dataset.n = String(a.n);
+    sp.setAttribute("role","button");
+    sp.setAttribute("tabindex","0");
+    sp.setAttribute("aria-label","آية " + ar(a.n));
+    sp.appendChild(document.createTextNode(a.text + " "));
+    const num = document.createElement("span");
+    num.className = "ayn";
+    num.textContent = ar(a.n);
+    sp.appendChild(num);
+    q.appendChild(sp);
+  });
+}
+
+function paintA(){
+  document.querySelectorAll(".ayah-bar").forEach(b => b.remove());
+  document.querySelectorAll(".ay").forEach(sp => {
+    const n = +sp.dataset.n;
+    const lo = st.start != null && st.sel != null ? Math.min(st.start, st.sel) : null;
+    const hi = st.start != null && st.sel != null ? Math.max(st.start, st.sel) : null;
+    sp.classList.toggle("tap", st.sel === n || st.start === n);
+    sp.classList.toggle("inrange", lo != null && n > lo && n < hi);
+  });
+  if(st.sel == null) return;
+  const span = document.querySelector('.ay[data-n="' + st.sel + '"]');
+  if(span) span.after(buildBar(st.sel));
+}
+
+function buildBar(n){
+  const bar = document.createElement("div");
+  bar.className = "ayah-bar";
+
+  const hasStart = st.start != null;
+  const top = document.createElement("div");
+  top.className = "ab-top";
+  const label = document.createElement("span");
+  label.className = "ab-label";
+  label.textContent = hasStart ? ("البداية: آية " + ar(st.start) + " ← النهاية؟") : ("آية " + ar(n));
+  top.appendChild(label);
+  if(hasStart){
+    const x = document.createElement("button");
+    x.className = "ab-x";
+    x.type = "button";
+    x.textContent = "إلغاء";
+    x.onclick = () => { bumpA(); st.start = null; st.sel = null; hideRange(); paintA(); };
+    top.appendChild(x);
+  }
+  bar.appendChild(top);
+
+  const row = document.createElement("div");
+  row.className = "ab-btns";
+
+  const bFrom = document.createElement("button");
+  bFrom.type = "button";
+  bFrom.className = "abtn" + (st.start === n ? " on" : "");
+  bFrom.textContent = "تشغيل من هنا";
+  bFrom.onclick = () => {
+    bumpA();
+    st.start = n; st.sel = n;
+    hideRange(); paintA();
+    toast("البداية آية " + ar(n) + " — دوس على آية النهاية وبعدين «إلى هنا»");
+  };
+
+  const bTo = document.createElement("button");
+  bTo.type = "button";
+  bTo.className = "abtn" + (hasStart ? " primary" : "");
+  bTo.textContent = "إلى هنا";
+  if(!hasStart) bTo.disabled = true;
+  bTo.onclick = () => {
+    if(st.start == null) return;
+    bumpA();
+    if(n < st.start){
+      toast("النهاية لازم تكون بعد البداية (آية " + ar(st.start) + ")");
+      return;
+    }
+    showRange(st.start, n);
+  };
+
+  const bRec = document.createElement("button");
+  bRec.type = "button";
+  bRec.className = "abtn ghost";
+  bRec.textContent = "غيّر القارئ";
+  bRec.onclick = () => { bumpA(); openSheet(); };
+
+  row.appendChild(bFrom); row.appendChild(bTo); row.appendChild(bRec);
+  bar.appendChild(row);
+
+  const note = document.createElement("div");
+  note.className = "ab-note";
+  note.textContent = hasStart
+    ? "من " + ar(st.start) + " لـ " + ar(n) + " — دوس «إلى هنا» يظهرلك النطاق."
+    : "«تشغيل من هنا» يحدد البداية · «إلى هنا» بعدها يحدد النهاية.";
+  bar.appendChild(note);
+
+  return bar;
+}
+
+function showRange(a, b){
+  const holder = $("rangeHolder");
+  holder.textContent = "";
+  const chip = document.createElement("div");
+  chip.className = "range-chip";
+
+  const txt = document.createElement("span");
+  txt.className = "rc-text";
+  txt.innerHTML = SURAH_NAME + " <span class=\"sep\">·</span> " + ar(a) + "–" + ar(b);
+  chip.appendChild(txt);
+
+  const go = document.createElement("button");
+  go.type = "button";
+  go.className = "rc-go";
+  go.textContent = "شغّل";
+  go.onclick = () => {
+    bumpA();
+    toast("كان هيشغّل: " + SURAH_NAME + " " + ar(a) + "–" + ar(b) + " · " + st.reciter);
+    hideRange();
+    st.start = null; st.sel = null;
+    paintA();
+  };
+  chip.appendChild(go);
+
+  const x = document.createElement("button");
+  x.type = "button";
+  x.className = "rc-x";
+  x.setAttribute("aria-label","إلغاء النطاق");
+  x.textContent = "✕";
+  x.onclick = () => { bumpA(); hideRange(); st.start = null; st.sel = null; paintA(); };
+  chip.appendChild(x);
+
+  holder.appendChild(chip);
+}
+
+function hideRange(){ $("rangeHolder").textContent = ""; }
+
+/* ====== الشيت ====== */
+function openSheet(){
+  const list = $("recList");
+  list.textContent = "";
+  RECITERS.forEach(r => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "rec-item" + (r.name === st.reciter ? " on" : "");
+    const nm = document.createElement("span"); nm.className = "rec-name"; nm.textContent = r.name;
+    const fl = document.createElement("span"); fl.className = "rec-full"; fl.textContent = r.full;
+    const ck = document.createElement("span"); ck.className = "rec-check"; ck.textContent = r.name === st.reciter ? "✓" : "";
+    b.appendChild(nm); b.appendChild(fl); b.appendChild(ck);
+    b.onclick = () => {
+      bumpA();
+      st.reciter = r.name;
+      $("recName").textContent = r.name;
+      $("recHint").textContent = r.full;
+      closeSheet();
+      paintA();
+      toast("القارئ بقى: " + r.name);
+    };
+    list.appendChild(b);
+  });
+  $("sheetBg").classList.add("open");
+}
+function closeSheet(){ $("sheetBg").classList.remove("open"); }
+
+/* ============================================================
+   تجربة ب: الأمر قبل التنفيذ
+   ============================================================ */
+const PLAY_VERB = /(^|\s)(شغل|شغلي|شغلولي|اسمع|سمع|استمع|اقرا|اقرالي|ابدا|هات|هاتلي|وريني|نفسي اسمع|عايز اسمع)(\s|$)/;
+const CHANGE_INTENT = /(بدل|غير|خلي|خلى|حول)\s*(ال)?(قاري|شيخ)/;
+
+function parseCommand(raw){
+  const nt = norm(raw);
+  if(!nt) return {ok:false, empty:true};
+
+  /* ١) «الآية اللي فيها <كلام>» — بنعيد الكلام زي ما هو، مش بنخمّن آية */
+  const i = nt.indexOf("فيها");
+  if(i > 0 && /ايه/.test(nt.slice(0, i))){
+    const phrase = stripDiac(raw).split("فيها").slice(1).join("فيها").trim();
+    if(!phrase){
+      return {ok:false, reason:"مفيش كلام بعد «فيها».", example:"الآية اللي فيها ومن يتق الله"};
+    }
+    return {ok:true, kind:"phrase", phrase, reciter:st.reciter};
+  }
+
+  /* ٢) «بدل القارئ لـ X» */
+  if(CHANGE_INTENT.test(nt)){
+    const r = findReciter(nt);
+    if(!r){
+      return {ok:false, reason:"معرفتش القارئ الجديد في الجملة.", example:"بدل القارئ لـ المنشاوي"};
+    }
+    return {ok:true, kind:"reciter", reciter:r.name};
+  }
+
+  /* ٣) تشغيل سورة أو نطاق */
+  const surah = findSurah(nt);
+  const wantsPlay = PLAY_VERB.test(nt) || !!surah;
+  if(!wantsPlay) return {ok:false, reason:"مفيش أمر واضح في الكلام.", example:"شغل سورة الفلق"};
+
+  if(!surah){
+    const hasNum = /\d/.test(nt);
+    return {
+      ok:false,
+      reason: hasNum ? "لقيت أرقام بس مش لاقي اسم سورة أعرفه." : "مش لاقي اسم سورة أعرفه في الكلام.",
+      example: hasNum ? "شغل البقرة من آية ٢ لآية ٥" : "شغل سورة الفلق"
+    };
+  }
+
+  const mFrom = nt.match(/(?:^|\s)من\s*(?:الايه|ايه)?\s*(\d{1,3})(?=\s|$)/);
+  const mTo = nt.match(/(?:الي|ل|لحد|لحدي|حتي)\s*(?:الايه|ايه)?\s*(\d{1,3})(?=\s|$)/);
+  const reciterInText = findReciter(nt.replace(surah.key," "));
+  const rec = reciterInText ? reciterInText.name : st.reciter;
+
+  if(mFrom && mTo){
+    const a = +mFrom[1], b = +mTo[1];
+    if(a < 1 || b < 1) return {ok:false, reason:"أرقام الآيات لازم تبدأ من ١.", example:"شغل " + surah.name + " من آية ١ لآية ٣"};
+    if(a > surah.count || b > surah.count){
+      return {ok:false, reason:"سورة " + surah.name + " فيها " + ar(surah.count) + " آية بس.", example:"شغل " + surah.name + " من آية ١ لآية ٣"};
+    }
+    if(a > b) return {ok:false, reason:"النطاق مقلوب: البداية " + ar(a) + " بعد النهاية " + ar(b) + ".", example:"شغل " + surah.name + " من آية " + ar(b) + " لآية " + ar(a)};
+    return {ok:true, kind:"play", surah:surah.name, from:a, to:b, reciter:rec};
+  }
+
+  if(mFrom && !mTo){
+    return {ok:false, reason:"محتاج النهاية كمان — مش هخمّن لحد فين.", example:"شغل " + surah.name + " من آية " + ar(+mFrom[1]) + " لآية ٥"};
+  }
+  if(mTo && !mFrom){
+    return {ok:false, reason:"محتاج البداية كمان.", example:"شغل " + surah.name + " من آية ١ لآية " + ar(+mTo[1])};
+  }
+
+  return {ok:true, kind:"play", surah:surah.name, from:null, to:null, count:surah.count, reciter:rec};
+}
+
+function chipLabel(c){
+  if(c.kind === "play"){
+    const range = c.from != null ? (ar(c.from) + "–" + ar(c.to)) : "كاملة";
+    return {icon:true, text: c.surah + " " + range, dim:" · " + c.reciter};
+  }
+  if(c.kind === "reciter") return {icon:true, text:"القارئ: " + c.reciter, dim:""};
+  return {icon:true, text:"آية فيها «" + c.phrase + "»", dim:" · " + c.reciter};
+}
+
+let currentCmd = null;
+
+function renderChip(){
+  const holder = $("chipHolder");
+  holder.textContent = "";
+  const raw = $("cmdIn").value;
+  const res = parseCommand(raw);
+  currentCmd = res;
+
+  if(res.empty) return;
+
+  if(!res.ok){
+    const box = document.createElement("div");
+    box.className = "chip-fail";
+    const t = document.createElement("span");
+    t.className = "chip-text";
+    t.innerHTML = "مش فاهم — جرب: <span class=\"ex\">«" + res.example + "»</span>";
+    box.appendChild(t);
+    const why = document.createElement("div");
+    why.className = "chip-reason";
+    why.textContent = res.reason || "";
+    box.appendChild(why);
+    holder.appendChild(box);
+    return;
+  }
+
+  const chip = document.createElement("div");
+  chip.className = "chip";
+  const lab = chipLabel(res);
+  const t = document.createElement("span");
+  t.className = "chip-text";
+  const p = document.createElement("span");
+  p.className = "play";
+  p.textContent = "▶ ";
+  t.appendChild(p);
+  t.appendChild(document.createTextNode(lab.text));
+  if(lab.dim){
+    const d = document.createElement("span");
+    d.className = "dim";
+    d.textContent = lab.dim;
+    t.appendChild(d);
+  }
+  chip.appendChild(t);
+
+  const run = document.createElement("button");
+  run.type = "button";
+  run.className = "chip-run";
+  run.textContent = "شغّل";
+  run.onclick = () => {
+    bumpB();
+    if(res.kind === "play"){
+      const range = res.from != null ? (ar(res.from) + "–" + ar(res.to)) : "كاملة";
+      toast("كان هيشغّل: " + res.surah + " " + range + " · " + res.reciter);
+    } else if(res.kind === "reciter"){
+      st.reciter = res.reciter;
+      $("recName").textContent = res.reciter;
+      const f = RECITERS.find(r => r.name === res.reciter);
+      $("recHint").textContent = f ? f.full : "";
+      paintA();
+      toast("كان هيغيّر القارئ لـ " + res.reciter);
+    } else {
+      toast("كان هيشغّل آية فيها «" + res.phrase + "» · " + res.reciter);
+    }
+  };
+  chip.appendChild(run);
+  holder.appendChild(chip);
+}
+
+/* ====== أمثلة جاهزة ====== */
+const EXAMPLES = [
+  "شغل سورة الفلق",
+  "شغل البقرة من آية ٢ لآية ٥",
+  "بدل القارئ لـ المنشاوي",
+  "الآية اللي فيها ومن يتق الله"
+];
+function renderExamples(){
+  const box = $("examples");
+  box.textContent = "";
+  EXAMPLES.forEach(txt => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pill";
+    b.textContent = txt;
+    b.onclick = () => { bumpB(); $("cmdIn").value = txt; renderChip(); $("cmdIn").focus(); };
+    box.appendChild(b);
+  });
+}
+
+/* ====== ربط الأحداث ====== */
+$("qtext").addEventListener("click", e => {
+  const sp = e.target.closest(".ay");
+  if(!sp) return;
+  bumpA();
+  st.sel = +sp.dataset.n;
+  hideRange();
+  paintA();
+});
+$("qtext").addEventListener("keydown", e => {
+  if(e.key !== "Enter" && e.key !== " ") return;
+  const sp = e.target.closest(".ay");
+  if(!sp) return;
+  e.preventDefault();
+  bumpA();
+  st.sel = +sp.dataset.n;
+  hideRange();
+  paintA();
+});
+$("sheetClose").onclick = () => { bumpA(); closeSheet(); };
+$("sheetBg").addEventListener("click", e => { if(e.target === $("sheetBg")) { bumpA(); closeSheet(); } });
+$("cmdIn").addEventListener("input", renderChip);
+
+renderMushaf();
+renderExamples();
+renderChip();
+</script>
+</body>
+</html>
