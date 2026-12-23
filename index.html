@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-x3CNoYpXLHNMnxFo4UNvxWgE0u11P0Ppd1VLMq2OL1Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-tufuuguC4CbrARjtXnmdXPQ2U5IL4WMtGUgKc2H3KLM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -368,6 +368,9 @@ html,body{overflow-x:hidden}
 .sel-tag.w{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
 .sel-tag.n{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
 
+.fav-btn.on{color:var(--gold);border-color:var(--gold);background:var(--gold-soft)}
+.fav-btn.on svg{fill:currentColor}
+.sel-seg{flex:0 0 auto;color:var(--gold);border-bottom-color:transparent!important}
 /* صفوف القرّاء: نفس شكل .pick-item في التطبيق، لكن مضبوطة هنا */
 #sheet-selector .pick-item{display:flex;align-items:center;gap:8px;padding:8px 11px;min-height:0}
 #sheet-selector .pick-item>div{flex:1 1 auto;min-width:0}
@@ -460,9 +463,8 @@ html,body{overflow-x:hidden}
   <!-- 2. Listener -->
   <div class="bottom-inner hidden" id="bar-listen">
     <div class="b-right">
-      <button type="button" class="reciter-pill" data-open="reciters" title="تغيير القارئ">
-        <strong id="lblRecName">الحصري</strong>
-        <span id="lblRecStyle">مرتل</span>
+      <button type="button" class="ico-btn fav-btn" id="btnFavRec" title="أضف القارئ للمفضلة" aria-label="المفضلة" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
       </button>
     </div>
     <div class="b-center">
@@ -726,6 +728,7 @@ html,body{overflow-x:hidden}
         <button type="button" class="sel-tab" data-sel-tab="surah">سور</button>
         <button type="button" class="sel-tab" data-sel-tab="juz">أجزاء</button>
         <button type="button" class="sel-tab" data-sel-tab="ayah">آية</button>
+        <button type="button" class="sel-tab sel-seg" id="selAyahSeg" style="display:none">آية</button>
       </div>
     </div>
     <div class="sel-body" id="selBody"></div>
@@ -1135,8 +1138,15 @@ function markTimingVerified(id){ try{ const m=timingMap(); if(!m[id]){ m[id]=1; 
 
 /* ===== ٩٢ قارئًا من بحث المستخدم، متحققون على مصدر mp3quran ===== */
 const REC_EXTRA = [{"id":"ext_haitham-dukhain","name":"هيثم الدخين","shortName":"هيثم","c":"اليمن","style":"مرتل","mp3q":"haitham-dukhain/r1","q":"","ea":null,"keys":["هيثم الدخين"],"nat":"اليمن","riwayat":"حفص","a":0,"s":1},{"id":"ext_mansour-salimi","name":"منصور السالمي","shortName":"منصور","c":"السعودية","style":"مرتل","mp3q":"mansour-salimi/r1","q":"","ea":null,"keys":["منصور السالمي"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_bandar-baleela","name":"بندر بليلة","shortName":"بندر","c":"السعودية","style":"مرتل","mp3q":"bandar-baleela/r1","q":"","ea":null,"keys":["بندر بليله"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_ibrahim-akhdar","name":"إبراهيم الأخضر","shortName":"إبراهيم","c":"السعودية","style":"مرتل","mp3q":"ibrahim-akhdar/r1","q":"","ea":null,"keys":["إبراهيم الأخضر"],"nat":"السعودية","riwayat":"حفص","a":1,"s":1},{"id":"ext_khalid-qahtani","name":"خالد القحطاني","shortName":"خالد","c":"السعودية","style":"مرتل","mp3q":"khalid-qahtani/r1","q":"","ea":null,"keys":["خالد القحطاني"],"nat":"السعودية","riwayat":"حفص","a":1,"s":1},{"id":"ext_adel-kalbani","name":"عادل الكلباني","shortName":"عادل","c":"السعودية","style":"مرتل","mp3q":"adel-kalbani/r1","q":"","ea":null,"keys":["عادل الكلباني"],"nat":"السعودية","riwayat":"حفص، شعبة (متفرق IW)","a":0,"s":1},{"id":"ext_tawfeeq-sayegh","name":"توفيق الصايغ","shortName":"توفيق","c":"السعودية/مقيم","style":"مرتل","mp3q":"tawfeeq-sayegh/r1","q":"","ea":null,"keys":["توفيق الصايغ"],"nat":"السعودية/مقيم","riwayat":"حفص","a":0,"s":1},{"id":"ext_ahmad-humaid","name":"أحمد طالب بن حميد","shortName":"أحمد طالب","c":"السعودية","style":"مرتل","mp3q":"ahmad-humaid/r1","q":"","ea":null,"keys":["أحمد طالب بن حميد"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_saleh-talib","name":"صالح آل طالب","shortName":"صالح آل","c":"السعودية","style":"مرتل","mp3q":"saleh-talib/r1","q":"","ea":null,"keys":["صالح آل طالب"],"nat":"السعودية","riwayat":"حفص","a":0,"s":0},{"id":"ext_khalid-mohanna","name":"خالد المهنا","shortName":"خالد","c":"السعودية","style":"مرتل","mp3q":"khalid-mohanna/r1","q":"","ea":null,"keys":["خالد المهنا"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_imad-hafez","name":"عماد زهير حافظ","shortName":"عماد زهير","c":"السعودية","style":"مرتل","mp3q":"imad-hafez/r1","q":"","ea":null,"keys":["عماد زهير حافظ"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_ibrahim-jibreen","name":"إبراهيم الجبرين","shortName":"إبراهيم","c":"السعودية","style":"مرتل","mp3q":"ibrahim-jibreen/r1","q":"","ea":null,"keys":["إبراهيم الجبرين"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_saleh-habdan","name":"صالح الهبدان","shortName":"صالح","c":"السعودية","style":"مرتل","mp3q":"saleh-habdan/r1","q":"","ea":null,"keys":["صالح الهبدان"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_zaki-daghistani","name":"زكي داغستاني","shortName":"زكي","c":"السعودية","style":"مرتل","mp3q":"zaki-daghistani/r1","q":"","ea":null,"keys":["زكي داغستاني"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_moeedh-harthi","name":"معيض الحارثي","shortName":"معيض","c":"السعودية","style":"مرتل","mp3q":"moeedh-harthi/r1","q":"","ea":null,"keys":["معيض الحارثي"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_mustafa-lahouni","name":"مصطفى اللاهوني","shortName":"مصطفى","c":"مصر","style":"مرتل","mp3q":"mustafa-lahouni/r1","q":"","ea":null,"keys":["مصطفى اللاهوني"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_ahmad-saber","name":"أحمد صابر","shortName":"أحمد","c":"مصر","style":"مرتل","mp3q":"ahmad-saber/r1","q":"","ea":null,"keys":["أحمد صابر"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_hatem-waer","name":"حاتم فريد الواعر","shortName":"حاتم فريد","c":"مصر","style":"مرتل","mp3q":"hatem-waer/r1","q":"","ea":null,"keys":["حاتم فريد الواعر"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_husayni-azazi","name":"الحسيني العزازي","shortName":"الحسيني","c":"مصر","style":"مرتل","mp3q":"husayni-azazi/r1","q":"","ea":null,"keys":["الحسيني العزازي"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_ahmad-shaheen","name":"أحمد خليل شاهين","shortName":"أحمد خليل","c":"مصر","style":"مرتل","mp3q":"ahmad-shaheen/r1","q":"","ea":null,"keys":["أحمد خليل شاهين"],"nat":"مصر","riwayat":"حفص + متفرقات (IW)","a":0,"s":1},{"id":"ext_ashri-omran","name":"العشري عمران","shortName":"العشري","c":"مصر","style":"مرتل","mp3q":"ashri-omran/r1","q":"","ea":null,"keys":["العشري عمران"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_sayed-ramadan","name":"سيد رمضان","shortName":"سيد","c":"مصر","style":"مرتل","mp3q":"sayed-ramadan/r1","q":"","ea":null,"keys":["سيد رمضان"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_dawood-hamza","name":"داود حمزة","shortName":"داود","c":"مصر","style":"مرتل","mp3q":"dawood-hamza/r1","q":"","ea":null,"keys":["داود حمزة"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_mahmoud-rifai","name":"محمود الرفاعي","shortName":"محمود","c":"مصر/سوريا **","style":"مرتل","mp3q":"mahmoud-rifai/r1","q":"","ea":null,"keys":["محمود الرفاعي"],"nat":"مصر/سوريا **","riwayat":"حفص","a":0,"s":1},{"id":"ext_ahmad-deeban","name":"أحمد ديبان","shortName":"أحمد","c":"السعودية","style":"مرتل","mp3q":"ahmad-deeban/r1","q":"","ea":null,"keys":["أحمد ديبان"],"nat":"السعودية","riwayat":"حفص، ورش (الأزرق)، قالون، شعبة، البزي، قنبل، الدوري عن أبي عمرو (كاملة) + هشام/ابن ذكوان/السوسي/ابن جماز/خلف (جزئية)","a":0,"s":1},{"id":"ext_ahmad-masarawi","name":"أحمد عيسى المعصراوي","shortName":"أحمد عيسى","c":"مصر","style":"مرتل","mp3q":"ahmad-masarawi/r1","q":"","ea":null,"keys":["أحمد عيسى المعصراوي"],"nat":"مصر","riwayat":"حفص، رويس وروح عن يعقوب + متفرقات بالعشر","a":0,"s":1},{"id":"ext_yousef-ahmad","name":"يوسف بن نوح أحمد","shortName":"يوسف بن","c":"غير موثّقة بدقة","style":"مرتل","mp3q":"yousef-ahmad/r1","q":"","ea":null,"keys":["يوسف بن نوح أحمد"],"nat":"غير موثّقة بدقة","riwayat":"حفص + روايات العشر (IW/ASB)","a":0,"s":1},{"id":"ext_yasser-mazrouei","name":"ياسر المزروعي","shortName":"ياسر","c":"الكويت","style":"مرتل","mp3q":"yasser-mazrouei/r1","q":"","ea":null,"keys":["ياسر المزروعي"],"nat":"الكويت","riwayat":"رويس وروح عن يعقوب الحضرمي (كامل)","a":0,"s":1},{"id":"ext_ayman-rushdi-swaid","name":"أيمن رشدي سويد","shortName":"أيمن رشدي","c":"سوريا","style":"مرتل","mp3q":"ayman-rushdi-swaid/r1","q":"","ea":null,"keys":["أيمن رشدي سويد"],"nat":"سوريا","riwayat":"حفص","a":1,"s":1},{"id":"ext_fouad-khamiri","name":"فؤاد الخامري","shortName":"فؤاد","c":"اليمن","style":"مرتل","mp3q":"fouad-khamiri/r1","q":"","ea":null,"keys":["فؤاد الخامري"],"nat":"اليمن","riwayat":"حفص، شعبة (كامل IW)","a":0,"s":1},{"id":"ext_okasha-kameny","name":"عكاشة كميني","shortName":"عكاشة","c":"غانا/أمريكا **","style":"مرتل","mp3q":"okasha-kameny/r1","q":"","ea":null,"keys":["عكاشة كميني"],"nat":"غانا/أمريكا **","riwayat":"الدوري عن الكسائي","a":0,"s":1},{"id":"ext_waleed-naehi","name":"وليد النائحي","shortName":"وليد","c":"ليبيا","style":"مرتل","mp3q":"waleed-naehi/r1","q":"","ea":null,"keys":["وليد النائحي"],"nat":"ليبيا","riwayat":"قالون عن نافع (أبو نشيط)","a":0,"s":1},{"id":"ext_laayoun-kouchi","name":"العيون الكوشي","shortName":"العيون","c":"المغرب","style":"مرتل","mp3q":"laayoun-kouchi/r1","q":"","ea":null,"keys":["العيون الكوشي"],"nat":"المغرب","riwayat":"ورش عن نافع","a":0,"s":1},{"id":"ext_younes-souilass","name":"يونس اسويلص","shortName":"يونس","c":"المغرب","style":"مرتل","mp3q":"younes-souilass/r1","q":"","ea":null,"keys":["يونس اسويلص"],"nat":"المغرب","riwayat":"ورش عن نافع","a":0,"s":0},{"id":"ext_hicham-lharraz","name":"هشام الهراز","shortName":"هشام","c":"المغرب","style":"مرتل","mp3q":"hicham-lharraz/r1","q":"","ea":null,"keys":["هشام الهراز"],"nat":"المغرب","riwayat":"ورش عن نافع","a":0,"s":1},{"id":"ext_rachid-belalia","name":"رشيد بلعالية","shortName":"رشيد","c":"الجزائر","style":"مرتل","mp3q":"rachid-belalia/r1","q":"","ea":null,"keys":["رشيد بلعالية"],"nat":"الجزائر","riwayat":"ورش عن نافع (الأزرق/الأصبهاني IW)","a":0,"s":1},{"id":"ext_mustapha-gharbi","name":"مصطفى غربي","shortName":"مصطفى","c":"المغرب","style":"مرتل","mp3q":"mustapha-gharbi/r1","q":"","ea":null,"keys":["مصطفى غربي"],"nat":"المغرب","riwayat":"ورش عن نافع","a":0,"s":0},{"id":"ext_muhammad-iraoui","name":"محمد الأيراوي","shortName":"محمد","c":"المغرب","style":"مرتل","mp3q":"muhammad-iraoui/r1","q":"","ea":null,"keys":["محمد الأيراوي"],"nat":"المغرب","riwayat":"ورش (الأزرق)","a":0,"s":1},{"id":"ext_muhammad-saayed","name":"محمد سايد","shortName":"محمد","c":"المغرب","style":"مرتل","mp3q":"muhammad-saayed/r1","q":"","ea":null,"keys":["محمد سايد"],"nat":"المغرب","riwayat":"ورش عن نافع","a":0,"s":1},{"id":"ext_ibrahim-kshidan","name":"إبراهيم كشيدان","shortName":"إبراهيم","c":"ليبيا/مُدرج بالمغرب في W2Q","style":"مرتل","mp3q":"ibrahim-kshidan/r1","q":"","ea":null,"keys":["إبراهيم كشيدان"],"nat":"ليبيا/مُدرج بالمغرب في W2Q","riwayat":"قالون عن نافع","a":0,"s":1},{"id":"ext_muhammad-abusnaina","name":"محمد أبو سنينة","shortName":"محمد أبو","c":"ليبيا","style":"مرتل","mp3q":"muhammad-abusnaina/r1","q":"","ea":null,"keys":["محمد أبو سنينة"],"nat":"ليبيا","riwayat":"قالون عن نافع","a":0,"s":1},{"id":"ext_marwan-akri","name":"مروان العكري","shortName":"مروان","c":"تونس","style":"مرتل","mp3q":"marwan-akri/r1","q":"","ea":null,"keys":["مروان العكري"],"nat":"تونس","riwayat":"قالون عن نافع","a":0,"s":1},{"id":"ext_abdelmoujib-benkirane","name":"عبد المجيب بنكيران","shortName":"عبد المجيب","c":"المغرب","style":"مرتل","mp3q":"abdelmoujib-benkirane/r1","q":"","ea":null,"keys":["عبد المجيب بنكيران"],"nat":"المغرب","riwayat":"ورش عن نافع","a":0,"s":0},{"id":"ext_rachid-ifrad","name":"رشيد إفراد","shortName":"رشيد","c":"الجزائر","style":"مرتل","mp3q":"rachid-ifrad/r1","q":"","ea":null,"keys":["رشيد إفراد"],"nat":"الجزائر","riwayat":"ورش (الأصبهاني IW)","a":0,"s":0},{"id":"ext_ahmad-nufais","name":"أحمد النفيس","shortName":"أحمد","c":"الكويت","style":"مرتل","mp3q":"ahmad-nufais/r1","q":"","ea":null,"keys":["أحمد النفيس"],"nat":"الكويت","riwayat":"حفص","a":1,"s":1},{"id":"ext_khalifa-tunaiji","name":"خليفة الطنيجي","shortName":"خليفة","c":"الإمارات","style":"مرتل","mp3q":"khalifa-tunaiji/r1","q":"","ea":null,"keys":["خليفة الطنيجي"],"nat":"الإمارات","riwayat":"حفص","a":1,"s":1},{"id":"ext_ahmad-saud","name":"أحمد سعود","shortName":"أحمد","c":"البحرين **","style":"مرتل","mp3q":"ahmad-saud/r1","q":"","ea":null,"keys":["أحمد سعود"],"nat":"البحرين **","riwayat":"حفص","a":0,"s":0},{"id":"ext_salah-hashim","name":"صلاح الهاشم","shortName":"صلاح","c":"الكويت","style":"مرتل","mp3q":"salah-hashim/r1","q":"","ea":null,"keys":["صلاح الهاشم"],"nat":"الكويت","riwayat":"حفص + السوسي/ابن وردان (IW)","a":0,"s":1},{"id":"ext_muhammad-barrak","name":"محمد البراك","shortName":"محمد","c":"الكويت","style":"مرتل","mp3q":"muhammad-barrak/r1","q":"","ea":null,"keys":["محمد البراك"],"nat":"الكويت","riwayat":"حفص","a":0,"s":1},{"id":"ext_lafi-oni","name":"لافي العوني","shortName":"لافي","c":"الكويت","style":"مرتل","mp3q":"lafi-oni/r1","q":"","ea":null,"keys":["لافي العوني"],"nat":"الكويت","riwayat":"حفص","a":0,"s":1},{"id":"ext_faisal-hajri","name":"فيصل الهاجري","shortName":"فيصل","c":"الكويت","style":"مرتل","mp3q":"faisal-hajri/r1","q":"","ea":null,"keys":["فيصل الهاجري"],"nat":"الكويت","riwayat":"حفص","a":0,"s":1},{"id":"ext_yasser-faylakawi","name":"ياسر الفيلكاوي","shortName":"ياسر","c":"الكويت","style":"مرتل","mp3q":"yasser-faylakawi/r1","q":"","ea":null,"keys":["ياسر الفيلكاوي"],"nat":"الكويت","riwayat":"حفص","a":0,"s":0},{"id":"ext_fawaz-kaabi","name":"فواز الكعبي","shortName":"فواز","c":"الكويت","style":"مرتل","mp3q":"fawaz-kaabi/r1","q":"","ea":null,"keys":["فواز الكعبي"],"nat":"الكويت","riwayat":"حفص","a":0,"s":1},{"id":"ext_anas-emadi","name":"أنس العمادي","shortName":"أنس","c":"البحرين **","style":"مرتل","mp3q":"anas-emadi/r1","q":"","ea":null,"keys":["أنس العمادي"],"nat":"البحرين **","riwayat":"حفص + شعبة/السوسي/الدوري (متفرق IW)","a":0,"s":1},{"id":"ext_othman-ansari","name":"عثمان الأنصاري","shortName":"عثمان","c":"البحرين/الخليج","style":"مرتل","mp3q":"othman-ansari/r1","q":"","ea":null,"keys":["عثمان الأنصاري"],"nat":"البحرين/الخليج","riwayat":"حفص","a":0,"s":1},{"id":"ext_yousef-shoaey","name":"يوسف الشويعي","shortName":"يوسف","c":"الكويت/السعودية","style":"مرتل","mp3q":"yousef-shoaey/r1","q":"","ea":null,"keys":["يوسف الشويعي"],"nat":"الكويت/السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_fateh-zubair","name":"الفاتح محمد الزبير","shortName":"الفاتح محمد","c":"السودان","style":"مرتل","mp3q":"fateh-zubair/r1","q":"","ea":null,"keys":["الفاتح محمد الزبير"],"nat":"السودان","riwayat":"الدوري عن أبي عمرو","a":0,"s":1},{"id":"ext_muhammad-faqih","name":"محمد الفقيه","shortName":"محمد","c":"اليمن","style":"مرتل","mp3q":"muhammad-faqih/r1","q":"","ea":null,"keys":["محمد الفقيه"],"nat":"اليمن","riwayat":"حفص","a":0,"s":0},{"id":"ext_muhammad-zubaidi","name":"محمد الزبيدي","shortName":"محمد","c":"اليمن","style":"مرتل","mp3q":"muhammad-zubaidi/r1","q":"","ea":null,"keys":["محمد الزبيدي"],"nat":"اليمن","riwayat":"حفص","a":0,"s":0},{"id":"ext_jamaluddin-zailai","name":"جمال الدين الزيلعي","shortName":"جمال الدين","c":"الصومال/اليمن","style":"مرتل","mp3q":"jamaluddin-zailai/r1","q":"","ea":null,"keys":["جمال الدين الزيلعي"],"nat":"الصومال/اليمن","riwayat":"حفص","a":0,"s":0},{"id":"ext_muhammad-anuar","name":"محمد خير النور","shortName":"محمد خير","c":"السودان **","style":"مرتل","mp3q":"muhammad-anuar/r1","q":"","ea":null,"keys":["محمد خير النور"],"nat":"السودان **","riwayat":"حفص","a":0,"s":0},{"id":"ext_neama-hassan","name":"نعمة الحسان","shortName":"نعمة","c":"العراق","style":"مرتل","mp3q":"neama-hassan/r1","q":"","ea":null,"keys":["نعمة الحسان"],"nat":"العراق","riwayat":"حفص","a":0,"s":1},{"id":"ext_mustafa-azzawi","name":"مصطفى رعد العزاوي","shortName":"مصطفى رعد","c":"العراق","style":"مرتل","mp3q":"mustafa-azzawi/r1","q":"","ea":null,"keys":["مصطفى رعد العزاوي"],"nat":"العراق","riwayat":"حفص","a":0,"s":1},{"id":"ext_peshawa-kurdi","name":"بيشه وا قادر الكردي","shortName":"بيشه وا","c":"العراق","style":"مرتل","mp3q":"peshawa-kurdi/r1","q":"","ea":null,"keys":["بيشه وا قادر الكردي"],"nat":"العراق","riwayat":"حفص","a":0,"s":1},{"id":"ext_waleed-dulaimi","name":"وليد الدليمي","shortName":"وليد","c":"العراق","style":"مرتل","mp3q":"waleed-dulaimi/r1","q":"","ea":null,"keys":["وليد الدليمي"],"nat":"العراق","riwayat":"حفص","a":0,"s":1},{"id":"ext_muhammad-shareef","name":"محمد رشاد الشريف","shortName":"محمد رشاد","c":"فلسطين/الأردن","style":"مرتل","mp3q":"muhammad-shareef/r1","q":"","ea":null,"keys":["محمد رشاد الشريف"],"nat":"فلسطين/الأردن","riwayat":"حفص","a":0,"s":1},{"id":"ext_maher-shakhashiro","name":"ماهر شخاشيرو","shortName":"ماهر","c":"سوريا","style":"مرتل","mp3q":"maher-shakhashiro/r1","q":"","ea":null,"keys":["ماهر شخاشيرو"],"nat":"سوريا","riwayat":"حفص","a":0,"s":1},{"id":"ext_muhammad-monshed","name":"محمد المنشد","shortName":"محمد","c":"سوريا","style":"مرتل","mp3q":"muhammad-monshed/r1","q":"","ea":null,"keys":["محمد المنشد"],"nat":"سوريا","riwayat":"حفص + السوسي/خلف (متفرق IW)","a":0,"s":1},{"id":"ext_ibrahim-jormy","name":"إبراهيم الجرمي","shortName":"إبراهيم","c":"الأردن/فلسطين","style":"مرتل","mp3q":"ibrahim-jormy/r1","q":"","ea":null,"keys":["إبراهيم الجرمي"],"nat":"الأردن/فلسطين","riwayat":"حفص + متفرقات بالعشر (IW)","a":0,"s":1},{"id":"ext_muhammad-shah","name":"محمد صالح عالم شاه","shortName":"محمد صالح","c":"باكستان","style":"مرتل","mp3q":"muhammad-shah/r1","q":"","ea":null,"keys":["محمد صالح عالم شاه"],"nat":"باكستان","riwayat":"حفص","a":0,"s":1},{"id":"ext_muhammad-khan","name":"محمد عثمان خان","shortName":"محمد عثمان","c":"الهند","style":"مرتل","mp3q":"muhammad-khan/r1","q":"","ea":null,"keys":["محمد عثمان خان"],"nat":"الهند","riwayat":"حفص","a":0,"s":1},{"id":"ext_muammar-za","name":"معمر الإندونيسي","shortName":"معمر","c":"إندونيسيا","style":"مجود","mp3q":"muammar-za/r1","q":"","ea":null,"keys":["معمر الأندونيسي"],"nat":"إندونيسيا","riwayat":"حفص","a":0,"s":0},{"id":"ext_zamri-abdullah","name":"أستاذ زامري","shortName":"أستاذ","c":"ماليزيا","style":"مرتل","mp3q":"zamri-abdullah/r1","q":"","ea":null,"keys":["أستاذ زامري"],"nat":"ماليزيا","riwayat":"حفص","a":0,"s":1},{"id":"ext_youssef-edghouch","name":"يوسف الدغوش","shortName":"يوسف","c":"غير موثّقة بدقة","style":"مرتل","mp3q":"youssef-edghouch/r1","q":"","ea":null,"keys":["يوسف الدغوش"],"nat":"غير موثّقة بدقة","riwayat":"حفص","a":0,"s":1},{"id":"ext_rami-duais","name":"رامي الدعيس","shortName":"رامي","c":"اليمن/غير موثّقة","style":"مرتل","mp3q":"rami-duais/r1","q":"","ea":null,"keys":["رامي الدعيس"],"nat":"اليمن/غير موثّقة","riwayat":"حفص","a":0,"s":1},{"id":"ext_khalid-shuraimi","name":"خالد الشريمي","shortName":"خالد","c":"السعودية","style":"مرتل","mp3q":"khalid-shuraimi/r1","q":"","ea":null,"keys":["خالد الشريمي"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_fahad-otaibi","name":"فهد العتيبي","shortName":"فهد","c":"السعودية","style":"مرتل","mp3q":"fahad-otaibi/r1","q":"","ea":null,"keys":["فهد العتيبي"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_jamaan-osaimi","name":"جمعان العصيمي","shortName":"جمعان","c":"السعودية","style":"مرتل","mp3q":"jamaan-osaimi/r1","q":"","ea":null,"keys":["جمعان العصيمي"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_muhammad-muhaisni","name":"محمد بن سليمان المحيسني","shortName":"محمد بن","c":"السعودية","style":"مرتل","mp3q":"muhammad-muhaisni/r1","q":"","ea":null,"keys":["محمد المحيسني"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_ahmad-hawashi","name":"أحمد بن محمد الحواشي","shortName":"أحمد بن","c":"السعودية","style":"مرتل","mp3q":"ahmad-hawashi/r1","q":"","ea":null,"keys":["أحمد الحواشي"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_hassan-saleh","name":"حسن محمد صالح","shortName":"حسن محمد","c":"مصر","style":"مرتل","mp3q":"hassan-saleh/r1","q":"","ea":null,"keys":["حسن صالح"],"nat":"مصر","riwayat":"حفص + روايات متفرقة (IW/SQ)","a":0,"s":1},{"id":"ext_ahmad-amer","name":"أحمد محمد عامر","shortName":"أحمد محمد","c":"مصر","style":"مرتل","mp3q":"ahmad-amer/r1","q":"","ea":null,"keys":["أحمد عامر"],"nat":"مصر","riwayat":"حفص","a":0,"s":1},{"id":"ext_muftah-saltani","name":"مفتاح محمد السلطني","shortName":"مفتاح محمد","c":"ليبيا","style":"مرتل","mp3q":"muftah-saltani/r1","q":"","ea":null,"keys":["مفتاح السلطني"],"nat":"ليبيا","riwayat":"حفص، قالون، الدوريان، ابن ذكوان، شعبة، ابن جماز، ابن وردان، رويس، روح، وغيرها","a":0,"s":1},{"id":"ext_muhammad-abdullah","name":"محمد عبد الحكيم سعيد العبدالله","shortName":"محمد عبد","c":"سوريا","style":"مرتل","mp3q":"muhammad-abdullah/r1","q":"","ea":null,"keys":["محمد عبدالحكيم سعيد العبدالله"],"nat":"سوريا","riwayat":"حفص، البزي وقنبل عن ابن كثير، الدوري عن الكسائي (كاملة)","a":0,"s":1},{"id":"ext_mahmoud-sheimy","name":"محمود محمد رشاد الشيمي","shortName":"محمود محمد","c":"مصر","style":"مرتل","mp3q":"mahmoud-sheimy/r1","q":"","ea":null,"keys":["محمود الشيمي"],"nat":"مصر","riwayat":"الدوري عن الكسائي (كامل)","a":0,"s":1},{"id":"ext_tareq-daawob","name":"طارق عبد الغني دعوب","shortName":"طارق عبد","c":"ليبيا","style":"مرتل","mp3q":"tareq-daawob/r1","q":"","ea":null,"keys":["طارق عبدالغني دعوب"],"nat":"ليبيا","riwayat":"قالون عن نافع","a":0,"s":1},{"id":"ext_muhammad-qeniwa","name":"الأمين محمد قنيوة","shortName":"الأمين محمد","c":"ليبيا","style":"مرتل","mp3q":"muhammad-qeniwa/r1","q":"","ea":null,"keys":["محمد الأمين قنيوة"],"nat":"ليبيا","riwayat":"قالون عن نافع","a":0,"s":1},{"id":"ext_malallah-jaber","name":"مال الله عبد الرحمن الجابر","shortName":"مال الله","c":"قطر","style":"مرتل","mp3q":"malallah-jaber/r1","q":"","ea":null,"keys":["مال الله عبدالرحمن الجابر"],"nat":"قطر","riwayat":"حفص","a":0,"s":1},{"id":"ext_hassan-saleh","name":"صالح أحمد صالح","shortName":"صالح أحمد","c":"اليمن","style":"مرتل","mp3q":"hassan-saleh/r1","q":"","ea":null,"keys":["حسن صالح"],"nat":"اليمن","riwayat":"الدوري عن أبي عمرو","a":0,"s":0},{"id":"ext_muhammad-ali","name":"محمد عثمان حاج علي","shortName":"محمد عثمان","c":"السودان","style":"مرتل","mp3q":"muhammad-ali/r1","q":"","ea":null,"keys":["محمد حفص علي"],"nat":"السودان","riwayat":"حفص/الدوري","a":0,"s":0},{"id":"ext_shirzad-taher","name":"شيرزاد عبد الرحمن طاهر","shortName":"شيرزاد عبد","c":"العراق","style":"مرتل","mp3q":"shirzad-taher/r1","q":"","ea":null,"keys":["شيرزاد عبدالرحمن طاهر"],"nat":"العراق","riwayat":"حفص","a":0,"s":1},{"id":"ext_akhil-rawa","name":"أخيل عبد الحي روا","shortName":"أخيل عبد","c":"ماليزيا","style":"مرتل","mp3q":"akhil-rawa/r1","q":"","ea":null,"keys":["أخيل عبدالحي روا"],"nat":"ماليزيا","riwayat":"حفص","a":0,"s":0},{"id":"ext_abdulmohsen-harthi","name":"عبد المحسن الحارثي","shortName":"عبد المحسن","c":"السعودية","style":"مرتل","mp3q":"abdulmohsen-harthi/r1","q":"","ea":null,"keys":["عبدالمحسن الحارثي"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_abdulwali-arkani","name":"عبد الولي الأركاني","shortName":"عبد الولي","c":"أركاني/مواليد مكة","style":"مرتل","mp3q":"abdulwali-arkani/r1","q":"","ea":null,"keys":["عبدالولي الأركاني"],"nat":"أركاني/مواليد مكة","riwayat":"حفص","a":0,"s":1},{"id":"ext_abdulrahman-majed","name":"عبد الرحمن الماجد","shortName":"عبد الرحمن","c":"السعودية","style":"مرتل","mp3q":"abdulrahman-majed/r1","q":"","ea":null,"keys":["عبدالرحمن الماجد"],"nat":"السعودية","riwayat":"حفص","a":0,"s":1},{"id":"ext_fahad-kandari","name":"فهد بن سالم الكندري","shortName":"فهد بن","c":"الكويت","style":"مرتل","mp3q":"fahad-kandari/r1","q":"","ea":null,"keys":["فهد الكندري"],"nat":"الكويت","riwayat":"حفص","a":0,"s":1},{"id":"ext_abdullah-kandari","name":"عبد الله الكندري","shortName":"عبد الله","c":"الكويت","style":"مرتل","mp3q":"abdullah-kandari/r1","q":"","ea":null,"keys":["عبدالله الكندري"],"nat":"الكويت","riwayat":"حفص","a":0,"s":1},{"id":"ext_abdullah-ghailan","name":"عبد الله غيلان","shortName":"عبد الله","c":"اليمن","style":"مرتل","mp3q":"abdullah-ghailan/r1","q":"","ea":null,"keys":["عبدالله غيلان"],"nat":"اليمن","riwayat":"حفص","a":0,"s":1}];
+/* بلد واحد واضح: أول جزء قبل الشرطة، ومن غير أي أكواد لاتينية */
+function cleanNat(v){
+  let s = String(v||"").split("/")[0].trim();
+  s = s.replace(/[A-Za-z][A-Za-z0-9\-]*/g,"").replace(/[\(\)\[\]]/g,"").replace(/\s+/g," ").trim();
+  return s;
+}
 for(const r of REC_EXTRA){
   if(RECITERS.some(x=>x.id===r.id)) continue;
+  r.c = cleanNat(r.c); r.nat = r.c;
   RECITERS.push({ id:r.id, egypt:(r.c==="مصر"), c:r.c, shortName:r.shortName, name:r.name, style:r.style,
                   mp3q:r.mp3q, q:r.q, ea:null, keys:r.keys||[],
                   nat:r.nat, riwayat:r.riwayat, ayahFiles:!!r.a, swapClaim:!!r.s,
@@ -1234,6 +1244,7 @@ const state={
   flipAnim:saved.flipAnim!==false, flipSound:saved.flipSound===true,
   reciterId:saved.reciterId||(initLL&&initLL.reciterId)||"husary_mur",
   customReciters:Array.isArray(saved.customReciters)?saved.customReciters:[],
+  favourites:Array.isArray(saved.favourites)?saved.favourites:[],
   tafsirBook:saved.tafsirBook||"ar.muyassar",
   speed:Number(saved.speed)||1, repeatOne:false, autoPage:true,
   bookmarks:Array.isArray(saved.bookmarks)?saved.bookmarks:[{page:1,label:"سورة الفاتحة"},{page:293,label:"سورة الكهف"},{page:303,label:"سورة الكهف · الحزب ٣١"}],
@@ -1266,7 +1277,7 @@ function save(){
     mode:state.mode, page:state.page, theme:state.theme, spreadPref:state.spreadPref,
     flipAnim:state.flipAnim, flipSound:state.flipSound, speed:state.speed,
     /* بنحافظ على القرّاء اللي ليهم تحميلات على الجهاز — قصّ ٢٠ كان بيحوّلهم للحصري */
-    reciterId:state.reciterId, customReciters:(()=>{
+    reciterId:state.reciterId, favourites:state.favourites, customReciters:(()=>{
       const keep=new Set((state.offlineMeta||[]).map(x=>x.recId));
       const mine=state.customReciters.filter(r=>keep.has(r.id));
       const rest=state.customReciters.filter(r=>!keep.has(r.id)).slice(-20);
@@ -1760,14 +1771,35 @@ function micRestorePlayback(){
   }catch(e){}
 }
 function releaseBlob(){ if(state.activeBlobUrl){ try{ URL.revokeObjectURL(state.activeBlobUrl); }catch(e){} state.activeBlobUrl=null; } }
+/* ===== المفضلة: نجمة على شريط التشغيل، محفوظة، وفلتر في قائمة القرّاء ===== */
+function isFavRec(id){ return (state.favourites||[]).indexOf(id)>=0; }
+function updateFavStar(){
+  const b=$("btnFavRec"); if(!b) return;
+  const on=isFavRec(state.reciterId);
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", on?"true":"false");
+  b.title = on ? "شيل القارئ من المفضلة" : "أضف القارئ للمفضلة";
+}
+function toggleFavRec(){
+  const id=state.reciterId;
+  const i=(state.favourites||[]).indexOf(id);
+  if(i>=0) state.favourites.splice(i,1); else state.favourites.push(id);
+  save(); updateFavStar();
+  const r=RECITERS.find(x=>x.id===id)||null;
+  toast(i>=0 ? ("شيلنا "+(r?r.shortName:"القارئ")+" من المفضلة") : ((r?r.shortName:"القارئ")+" في المفضلة"));
+}
 function updateAudioButtons(){
-  const r=getReciter(); $("lblRecName").textContent=r.shortName; $("lblRecStyle").textContent=r.style;
+  const r=getReciter();
+  const _ln=$("lblRecName"), _ls=$("lblRecStyle");
+  if(_ln) _ln.textContent=r.shortName;
+  if(_ls) _ls.textContent=r.style;
   $("mSpeedBtn").textContent=toAr(state.speed)+"×"; $("mRepBtn").classList.toggle("active",state.repeatOne); $("mAutoBtn").classList.toggle("active",state.autoPage);
   const playing=!audioEl.paused&&!!audioEl.src&&audioAllowed();
   $("icoPlay").classList.toggle("hidden",playing); $("icoPause").classList.toggle("hidden",!playing); $("btnPlayPause").classList.toggle("active",playing);
   $("hIcoPlay").classList.toggle("hidden",playing); $("hIcoPause").classList.toggle("hidden",!playing); $("btnHifzPlay").classList.toggle("on",playing);
   $("btnDlCurSurah").classList.toggle("on", state.offlineMeta.some(x=>x.key===`${state.reciterId}:${parseVK(state.curVK)[0]}`));
   updateResumeStrip();
+  try{ updateFavStar(); }catch(e){}
 }
 function applyExactSeek(){
   let t=state.pendingSeekSec;
@@ -3952,7 +3984,7 @@ function openSheet(id){
   if(id==="offline") refreshOfflineMeta().then(renderOfflineSheet);
   if(id==="timer"){ updateTimerUI(); const cs=parseVK(currentScreenVK())[0]; $("tmFromS").value=cs; $("tmToS").value=Math.min(114,cs+1); }
   if(id==="khatmah") renderKhatmah(); if(id==="memPlan") renderMemPlan();
-  if(id==="selector"){ SEL.open(); }
+  if(id==="selector"){ SEL.openQuick(); }
   if(id==="assistant"){ updateAIBadge(); renderAsstLog(); setTimeout(()=>{ try{$("asstInput").focus();}catch(e){} },120); }
 }
 function closeSheet(id){ $(id).classList.remove("open"); }
@@ -4147,6 +4179,8 @@ document.addEventListener("click", async e=>{
 $("juzBtn").addEventListener("click",()=>{ openSheet("jump"); switchJumpTab("juz"); });
 $("surahBtn").addEventListener("click",()=>{ openSheet("jump"); switchJumpTab("surah"); });
 $("topMicBtn").addEventListener("click",startTopMic);
+$("btnFavRec").addEventListener("click",(e)=>{ e.stopPropagation(); toggleFavRec(); });
+
 /* v60: مسار الأمر الصوتي اتشال — الميك للتسميع بس. اللوحة باقية لإعدادات AI والسجل */
 /* v60: نموذج الأمر في لوحة المساعد اتشال مع مسار الأمر */
 $("rangeFloatPill").addEventListener("click",()=>clearPlayRange(false));
@@ -5401,7 +5435,7 @@ const SEL = (function(){
 
   /* ---------- الحالة ---------- */
   const sst = { tab:"reciters", q:"", groups:{region:null,kind:null,riwaya:null},
-                pad:"", selRec:null, selSurah:null, selAyah:null, sug:null, open:false };
+                pad:"", selRec:null, selSurah:null, selAyah:null, sug:null, open:false, quick:false, favOnly:false };
 
   function seed(){
     rebuildPeople();
@@ -5423,15 +5457,27 @@ const SEL = (function(){
     }
     return true;
   }
+  function sortKeyOf(r){ return selStripAl(selNorm(r.name)).replace(/\s+/g," "); }
+  function orderedRecs(list){
+    /* المفضلة الأول، وبعدها أبجديًا على الاسم من غير «ال» */
+    return list.slice().sort((a,b)=>{
+      const fa = isFavRec(a.id)?0:1, fb = isFavRec(b.id)?0:1;
+      if(fa!==fb) return fa-fb;
+      const ka = sortKeyOf(a), kb = sortKeyOf(b);
+      const c = ka.localeCompare(kb, "ar");
+      return c !== 0 ? c : a.id.localeCompare(b.id);
+    });
+  }
   function filteredRecs(){
     const q = (sst.sug && sst.sug.kind === "full") ? "" : selNorm(sst.q);
-    return allRecs().filter(r=>{
+    return orderedRecs(allRecs().filter(r=>{
+      if(sst.favOnly && !isFavRec(r.id)) return false;
       if(!passGroups(r)) return false;
       if(!q) return true;
       const hay = [r.name, r.shortName, r.c, r.style].concat(r.keys||[]).map(selNorm).join(" ");
       if(hay.includes(q)) return true;
       return selNorm(r.name).split(" ").some(w=>w.length>=2 && w.startsWith(q));
-    });
+    }));
   }
   function optionCount(g, opt){
     return allRecs().filter(r=>g.hit(r,opt) && passGroups(r,g.key)).length;
@@ -5449,7 +5495,11 @@ const SEL = (function(){
       + '<span class="pill '+(sel?"active":"")+'">'+(sel?"✓":(cur?"الحالي":"اختيار"))+'</span></button>';
   }
   function chipsHtml(){
-    return FG.map(g=>{
+    const favN = allRecs().filter(r=>isFavRec(r.id)).length;
+    const favRow = '<div class="sel-fg"><b>المفضلة</b><div class="sel-chips">'
+      + '<button type="button" class="sel-chip '+(sst.favOnly?"on":"")+'" data-sel-fav="1">★ المفضلة فقط <b>'+toAr(favN)+'</b></button>'
+      + '</div></div>';
+    return favRow + FG.map(g=>{
       const chips = ['<button type="button" class="sel-chip '+(sst.groups[g.key]===null?"on":"")+'" data-sel-chip="'+g.key+'">الكل</button>']
         .concat(g.opts.filter(o=>optionCount(g,o)>0 || sst.groups[g.key]===o).map(o=>{
           const n = optionCount(g,o), on = sst.groups[g.key]===o;
@@ -5538,7 +5588,16 @@ const SEL = (function(){
     if(!sst.open) return;
     const q = $("selQ");
     if(q && q.value !== sst.q) q.value = sst.q;
-    [...document.querySelectorAll("#selTabs .sel-tab")].forEach(b=>b.classList.toggle("on", b.dataset.selTab === sst.tab));
+    [...document.querySelectorAll("#selTabs .sel-tab")].forEach(b=>{
+      const show = !sst.quick || b.dataset.selTab === "reciters" || b.dataset.selTab === "surah";
+      b.style.display = show ? "" : "none";
+      b.classList.toggle("on", b.dataset.selTab === sst.tab);
+    });
+    const seg=$("selAyahSeg");
+    if(seg){
+      seg.style.display = sst.quick ? "" : "none";
+      seg.textContent = "آية " + toAr(sst.selAyah || 1) + " ▾";
+    }
     $("selCur").innerHTML = curHtml();
     let html = sugHtml(sst.sug);
     if(sst.tab === "reciters") html += recsHtml();
@@ -5586,7 +5645,7 @@ const SEL = (function(){
     toast("▶ " + getSurah(s)[1] + " · آية " + toAr(a) + " · " + getReciter().shortName);
   }
   function onBody(ev){
-    const t = ev.target.closest("[data-sel-go],[data-sel-rec],[data-sel-sur],[data-sel-juz],[data-sel-ayah],[data-sel-chip],[data-sel-key],[data-sel-clear]");
+    const t = ev.target.closest("[data-sel-go],[data-sel-rec],[data-sel-sur],[data-sel-juz],[data-sel-ayah],[data-sel-chip],[data-sel-key],[data-sel-clear],[data-sel-fav]");
     if(!t) return;
     if(t.hasAttribute("data-sel-go")){ run(sst.sug); return; }
     if(t.hasAttribute("data-sel-clear")){ sst.groups = {region:null,kind:null,riwaya:null}; sst.q = ""; sst.sug = null; render(); return; }
@@ -5597,10 +5656,12 @@ const SEL = (function(){
       render(); return;
     }
     if(t.hasAttribute("data-sel-rec")){
+      if(sst.quick){ quickPickReciter(t.dataset.selRec); return; }
       sst.selRec = t.dataset.selRec;
       sst.sug = null;
       render(); return;
     }
+    if(t.hasAttribute("data-sel-fav")){ sst.favOnly = !sst.favOnly; render(); return; }
     if(t.hasAttribute("data-sel-sur")){
       sst.selSurah = +t.dataset.selSur; sst.selAyah = 1; sst.pad = ""; sst.tab = "ayah"; sst.sug = null;
       render(); return;
@@ -5624,10 +5685,32 @@ const SEL = (function(){
       render(); return;
     }
   }
+  function showSheet(){
+    document.querySelectorAll(".sheet-bg.open").forEach(s=>s.classList.remove("open"));
+    const el = $("sheet-selector"); if(el) el.classList.add("open");
+  }
   function open(){
-    sst.open = true;
+    sst.open = true; sst.quick = false; sst.favOnly = false;
+    showSheet();
     seed();
     render();
+  }
+  /* تبديل سريع: قارئ وسورة بس، والآية تفتح الأمر الجديد على تبويب الآية */
+  function openQuick(){
+    sst.open = true; sst.quick = true; sst.favOnly = false;
+    showSheet();
+    seed();
+    sst.tab = "reciters";
+    render();
+  }
+  /* في التبديل السريع: اختيار القارئ يتطبّق فورًا من غير ما يوقف التلاوة أو يضيّع الموضع */
+  function quickPickReciter(id){
+    const r = recById(id); if(!r) return;
+    const wasPlaying = audioAllowed() && !audioEl.paused;
+    clearFullConfirm(); state.reciterId = id; state.activeRecId = null; state.audioMode = "idle"; save(); updateAudioButtons();
+    closeSheet("sheet-selector");
+    if(wasPlaying) playVK(state.curVK);
+    toast((wasPlaying ? "▶ " : "") + r.shortName + " · " + (recStyleLabel(r.style)));
   }
   function bind(){
     $("selQ").addEventListener("input", e=>{
@@ -5637,13 +5720,15 @@ const SEL = (function(){
       render();
     });
     $("selTabs").addEventListener("click", e=>{
+      const seg = e.target.closest("#selAyahSeg");
+      if(seg){ sst.quick = false; sst.tab = "ayah"; render(); return; }
       const b = e.target.closest("[data-sel-tab]"); if(!b) return;
       sst.tab = b.dataset.selTab; render();
     });
     $("selBody").addEventListener("click", onBody);
     $("selRunBtn").addEventListener("click", ()=>run(null));
   }
-  const api = { open, bind, render, sst, parse:selParse, people:()=>PEOPLE,
+  const api = { open, openQuick, bind, render, sst, parse:selParse, people:()=>PEOPLE,
     recs:()=>allRecs().map(r=>({id:r.id,name:r.name,nat:r.nat,riw:r.riwayat,a:r.ayahFiles,s:r.swapCapable,c:r.c})),
     info:()=>({mode:state.mode, vk:state.curVK, rec:state.reciterId, src:(audioEl.currentSrc||"").slice(-44), paused:audioEl.paused}) };
   try{ window.__sel = api; }catch(e){}
