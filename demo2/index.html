@@ -1224,6 +1224,8 @@ function openSheet(mode, tab){
   el("sheet").setAttribute("aria-hidden","false");
   el("qClear").classList.remove("on");
   renderSheet();
+  const th = el("toastHost");
+  if(th.children.length) th.style.bottom = Math.round(el("sheet").getBoundingClientRect().height + 10) + "px";
   if(mode === "new") setTimeout(()=>{ try{ el("q").focus({preventScroll:true}); }catch(e){} }, 320);
 }
 function closeSheet(){
