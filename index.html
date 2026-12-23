@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-m/x3k7nXonDf+vAVX+7pA+/dvVyrKumLSLR2Dz62gIA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-2jGA1Nl8cp8N3p9TouaoEDf46fSSRGWz/5v8YxIRlII='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -3700,24 +3700,73 @@ function renderOfflineSheet(){
 }
 
 /* =============== PAGE RENDERING & MODES =============== */
+/* مقاس الصفحة بيتم في ممر واحد بس (v60):
+   - بنلغي أي ممر قديم قبل ما نبدأ، فمفيش ممر قديم بيكسب في الآخر.
+   - القياس مستني لحد ما خطوط الصفحة تبقى متحمّلة فعلاً (مش مجرد ما الطلب يخلص).
+   - عرض/طول الصندوق بيتقرأوا في لحظة القياس نفسها، مش قيمة اتخدت قبل كده.
+   - لو صندوق الصفحة اتغير مقاسه بعد كده (دوران/شريط بيظهر)، بنعيد القياس. */
+let fitSeq=0, fitRaf=0, fitT1=0, fitTries=0;
+function cancelFitPasses(){
+  fitSeq++;
+  if(fitRaf){ try{ cancelAnimationFrame(fitRaf); }catch(e){} fitRaf=0; }
+  if(fitT1){ clearTimeout(fitT1); fitT1=0; }
+}
+function pageFontsReady(){
+  if(!document.fonts||!document.fonts.forEach) return true;
+  const fams=new Set();
+  document.querySelectorAll(".page-col .qline span").forEach(s=>{
+    const f=(getComputedStyle(s).fontFamily||"").split(",")[0].replace(/["']/g,"").trim(); if(f) fams.add(f);
+  });
+  if(!fams.size) return true;
+  /* check() بتقول true للخط اللي مش موجود أصلاً، فبنشوف الخطوط المتحمّلة بالاسم */
+  const loaded=new Set();
+  try{ document.fonts.forEach(f=>{ if(f.status==="loaded") loaded.add(String(f.family||"").replace(/["']/g,"")); }); }catch(e){ return true; }
+  for(const f of fams){ if(!loaded.has(f)) return false; }
+  return true;
+}
+function scheduleFit(){
+  cancelFitPasses(); const my=fitSeq; fitTries=0;
+  fitRaf=requestAnimationFrame(()=>{ fitRaf=0; if(my!==fitSeq) return; if(pageFontsReady()) fitAllPages(); else waitFontsThenFit(my); });
+}
+function waitFontsThenFit(my){
+  if(my!==fitSeq) return;
+  if(fitTries++>=12){ fitAllPages(); return; }
+  if(fitT1) clearTimeout(fitT1);
+  fitT1=setTimeout(()=>{ fitT1=0; if(my!==fitSeq) return; if(pageFontsReady()) fitAllPages(); else waitFontsThenFit(my); },100);
+}
+let fitRO=null, fitROKey="";
+function watchFitBoxes(){
+  const sw=$("spreadWrap"); if(!sw||typeof ResizeObserver!=="function") return;
+  const boxes=[...sw.querySelectorAll(".page-lines")];
+  const key=boxes.map(w=>w.clientWidth+"x"+w.clientHeight).join("|");
+  if(fitRO){ fitRO.disconnect(); fitRO=null; }
+  fitRO=new ResizeObserver(()=>{
+    const k=[...sw.querySelectorAll(".page-lines")].map(w=>w.clientWidth+"x"+w.clientHeight).join("|");
+    if(k===fitROKey) return; fitROKey=k; scheduleFit();
+  });
+  boxes.forEach(w=>fitRO.observe(w));
+  fitROKey=key;
+}
 function fitAllPages(){
   const cols=[...document.querySelectorAll(".page-col")]; if(!cols.length) return; const ps=[];
   const textW=l=>{ try{ const r=document.createRange(); r.selectNodeContents(l); const w=r.getBoundingClientRect().width; return w||0; }catch(e){ return l.scrollWidth||0; } };
   const contentW=l=>{ const s=getComputedStyle(l); return Math.max(1,l.clientWidth-(parseFloat(s.paddingLeft)||0)-(parseFloat(s.paddingRight)||0)); };
   cols.forEach(col=>{
-    const wrap=col.querySelector(".page-lines"); if(!wrap) return; const maxW=wrap.clientWidth-4, maxH=wrap.clientHeight-4; if(maxW<90||maxH<90) return;
+    const wrap=col.querySelector(".page-lines"); if(!wrap) return;
     const lines=[...wrap.querySelectorAll(".qline")]; if(!lines.length) return; const p=Number(col.dataset.page||1), isOpen=p<=2, probe=48;
     const tgt=lines.filter(l=>!l.classList.contains("line-surah")&&!l.classList.contains("line-bismillah")), use=tgt.length?tgt:lines;
     use.forEach(l=>{ l.style.fontSize=probe+"px"; });
+    /* بعد ما الخط التحقيق اتطبق: الصندوق بيتقاس دلوقتي، مش قبل كده */
+    const maxW=wrap.clientWidth-4, maxH=wrap.clientHeight-4; if(maxW<90||maxH<90) return;
     const widest=Math.max(...use.map(l=>Math.max(textW(l),contentW(l))||1));
-    ps.push({wrap,lines,maxW,maxH,optimal:Math.min(isOpen?64:68,Math.max(10,Math.min(probe*(maxW/widest)*0.99,(maxH/Math.max(lines.length,isOpen?8:15))/(isOpen?1.55:1.44))))});
+    ps.push({wrap,lines,isOpen,optimal:Math.min(isOpen?64:68,Math.max(10,Math.min(probe*(maxW/widest)*0.99,(maxH/Math.max(lines.length,isOpen?8:15))/(isOpen?1.55:1.44))))});
   });
   if(!ps.length) return; const shared=Math.min(...ps.map(x=>x.optimal));
-  ps.forEach(({wrap,lines,maxW,maxH})=>{
+  ps.forEach(({wrap,lines})=>{
     const apply=px=>lines.forEach(l=>{ const h=l.classList.contains("line-surah"),b=l.classList.contains("line-bismillah"); l.style.fontSize=(h?px*0.9:b?px*0.95:px).toFixed(1)+"px"; });
     let px=shared; apply(px);
     const fitW=()=>{ for(let i=0;i<4;i++){ let worst=0; lines.forEach(l=>{ const box=contentW(l), tw=textW(l); if(tw>box+1) worst=Math.max(worst,tw/box); }); if(worst<=1.002) break; px=Math.max(9,px/worst*0.995); apply(px); } };
-    const fitH=()=>{ for(let i=0;i<3;i++){ if(wrap.scrollHeight<=maxH+3) break; px=Math.max(9,px*(maxH/wrap.scrollHeight)*0.99); apply(px); } };
+    const fitH=()=>{ for(let i=0;i<3;i++){ const mh=wrap.clientHeight-4; if(mh<90) break; if(wrap.scrollHeight<=mh+3) break; px=Math.max(9,px*(mh/wrap.scrollHeight)*0.99); apply(px); } };
     fitW(); fitH(); fitW();
   });
 }
@@ -3785,7 +3834,7 @@ async function renderPages(curlDir){
     if(hardFail) throw new Error("fh");
     state.hifzWords=[]; state.hifzIdx=0;
     pages.forEach((p,i)=>{ const c=sw.querySelector(`.page-col[data-page="${p}"] .page-lines`); if(c) c.innerHTML=buildLinesHTML(datas[i]); });
-    updateTopMeta(pages); requestAnimationFrame(()=>{ fitAllPages(); setTimeout(fitAllPages,80); setTimeout(fitAllPages,260); });
+    updateTopMeta(pages); watchFitBoxes(); scheduleFit();
     if(state.mode==="hifz"){ updateHifzPct(); updateHifzCursor(); } highlightVK(); updateAudioButtons(); if(typeof t3Repaint==="function") t3Repaint();
     prefetchPage(pages[pages.length-1]+1); if(spreadOn) prefetchPage(pages[pages.length-1]+2);
   }catch(e){
@@ -3977,7 +4026,7 @@ let tx=0,ty=0;
 $("mushafStage").addEventListener("touchstart",e=>{ if(e.touches.length===1){ tx=e.touches[0].clientX; ty=e.touches[0].clientY; } },{passive:true});
 $("mushafStage").addEventListener("touchend",e=>{ if(!tx) return; const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty; tx=0; if(Math.abs(dx)>52&&Math.abs(dx)>Math.abs(dy)*1.4){ if(dx>0) stepPages(1); else stepPages(-1); } },{passive:true});
 let lastSpread=isSpreadNow(), rszT=null;
-function onVP(){ clearTimeout(rszT); rszT=setTimeout(()=>{ const s=isSpreadNow(); updateBookStack(); if(s!==lastSpread){ lastSpread=s; renderPages(0); } else fitAllPages(); },90); }
+function onVP(){ clearTimeout(rszT); rszT=setTimeout(()=>{ const s=isSpreadNow(); updateBookStack(); if(s!==lastSpread){ lastSpread=s; renderPages(0); } else scheduleFit(); },90); }
 window.addEventListener("resize",onVP); window.addEventListener("orientationchange",onVP);
 
 /* CLICK DELEGATION */
