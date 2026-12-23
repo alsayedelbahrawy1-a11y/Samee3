@@ -138,7 +138,12 @@ input{font:inherit}
 .pTimes{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;padding:0 2px;letter-spacing:.3px}
 
 .pControls{display:flex;align-items:center;justify-content:center;gap:26px;margin:8px 0 4px}
-.pCtrl{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);transition:transform .14s,background .14s}
+.pCtrl{
+  width:52px;height:52px;border-radius:16px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;color:var(--ink-2);transition:transform .14s,background .14s;
+}
+.pCtrlLbl{font-size:8px;font-weight:600;color:var(--muted);line-height:1;letter-spacing:-.2px}
+.pCtrl:active .pCtrlLbl{color:var(--primary)}
 .pCtrl:active{transform:scale(.9);background:var(--sage)}
 .pPlay{
   width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;
@@ -633,14 +638,16 @@ input{font:inherit}
           <div class="pTimes"><span id="pCur">٠:٠٠</span><span id="pDur">٠:٣٤</span></div>
 
           <div class="pControls">
-            <button class="pCtrl" id="btnPrev" aria-label="السابق">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>
+            <button class="pCtrl" id="btnPrev" aria-label="الآية السابقة">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>
+              <span class="pCtrlLbl">السابقة</span>
             </button>
             <button class="pPlay" id="btnPlay" aria-label="تشغيل">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19 12 7 19.5z"/></svg>
             </button>
-            <button class="pCtrl" id="btnNext" aria-label="التالي">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>
+            <button class="pCtrl" id="btnNext" aria-label="الآية التالية">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>
+              <span class="pCtrlLbl">التالية</span>
             </button>
           </div>
         </section>
@@ -1958,11 +1965,20 @@ function bindEditFoot(){
 /* ============================================================
    M. ACTIONS
    ============================================================ */
+function clearQuery(){
+  ui.query = "";
+  ui.pendingReciter = null;
+  const q = el("q");
+  if(q) q.value = "";
+  const c = el("qClear");
+  if(c) c.classList.remove("on");
+}
 function chooseReciter(id){
   const r = BY_ID[id];
   if(!r) return;
   if(ui.mode === "new"){
     draft.reciterId = id;
+    clearQuery();
     setMode("Auto-Advance", "قارئ الأمر الجديد: " + r.shortName);
     if(toggles.autoAdvance) ui.tab = "surah";
     renderSheet();
@@ -1980,6 +1996,7 @@ function chooseSurah(id){
   if(ui.mode === "new"){
     draft.surahId = id;
     draft.ayahId = null;
+    clearQuery();
     setMode("Auto-Advance", "سورة الأمر الجديد: " + s.name);
     renderSheet();
     return;
