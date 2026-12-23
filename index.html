@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-Bbm3hRkxqDNKEl+/kiAj01Z/Qd6SP+5U96T0GmIZ+x4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://media.assabile.com https://media.way2quran.com https://www.mazameer.com https://mazameer.com https://eu2.contabostorage.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-B5KDqoTfA9/d3g3T5Z+45kPHEQoJOGefwJm3ki1LAXs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://media.assabile.com https://media.way2quran.com https://www.mazameer.com https://mazameer.com https://eu2.contabostorage.com; connect-src 'self' blob: https://api.misrquran.gov.eg https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1762,6 +1762,7 @@ function applyExactSeek(){
 }
 async function playVK(vk, exactSec){
   if(!audioAllowed()){ toast("وضع القارئ صامت"); return; }
+  try{ if(typeof hlsStop==="function") hlsStop(); }catch(e){}
   clearFade(); state.resumeDismissed=true;
   let [s,a]=parseVK(vk); a=Math.max(1,Math.min(getSurah(s)[2],a)); state.curVK=`${s}:${a}`;
   if(state.playRange&&!vkInPlayRange(s,a)){ state.playRange=null; updateRangePill(); }
@@ -5766,9 +5767,9 @@ function recRenderItems(){
   const list=recState.items.recordings.map((r,i)=>{
     const kind=REC_KIND[r.kind]||r.kind;
     const dur=r.durSec?recFmt(r.durSec):"";
-    const whole=(r.basis==="explicit")?'<span class="sel-tag">سورة كاملة</span>':"";
-    const playable=!!r.url;
-    const tag=playable?'<span class="pill">تشغيل</span>':'<span class="sel-tag w">مشغّل الإذاعة — لسه مش متاح</span>';
+    const whole=(r.complete===true)?'<span class="sel-tag">سورة كاملة</span>':"";
+    const playable=!!r.url||!!r.ref;
+    const tag=playable?'<span class="pill">'+(r.url?'تشغيل':'إذاعة')+'</span>':'<span class="sel-tag w">مفيش مصدر</span>';
     return '<button type="button" class="pick-item '+(playable?'':'dim')+'" data-rec-play="'+i+'" '+(playable?'':'disabled')+'><div><strong>'+recEsc(r.title)+'</strong><span class="sel-meta">'+kind+(dur?' · '+dur:'')+' · '+whole+'</span></div>'+tag+'</button>';
   }).join("");
   b.innerHTML='<div class="sel-note"><button type="button" class="tiny-btn" data-rec-back="1">‹ كل الشيخ</button> '+recEsc(recState.items.name)+' · '+toAr(recState.items.count)+' تسجيل</div>'+list;
@@ -5787,8 +5788,57 @@ async function recOpenReciter(slug){
   catch(e){ $("recBody").innerHTML='<div class="sel-note">تعذّر تحميل تسجيلات '+recEsc(it.name)+'.</div>'; return; }
   recRenderItems();
 }
+let hlsInst=null;
+function hlsLoad(){
+  if(window.Hls) return Promise.resolve();
+  return new Promise((res,rej)=>{
+    const s=document.createElement("script"); s.src="hls.light.min.js"; s.async=true;
+    s.onload=()=>res(); s.onerror=()=>rej(new Error("hls-load"));
+    document.head.appendChild(s);
+  });
+}
+function hlsStop(){ try{ if(hlsInst){ hlsInst.destroy(); hlsInst=null; } }catch(e){} }
+async function recPlayRadio(it){
+  const label=(REC_KIND[it.kind]||"تسجيل")+" · "+String(it.title||"").slice(0,26);
+  const wasSrc=audioEl.src, wasT=audioEl.currentTime||0, wasPlaying=!audioEl.paused;
+  toast("بنجهّز تسجيل الإذاعة…");
+  try{
+    const r=await fetch("https://api.misrquran.gov.eg/api/MediaService/GetVideoHlsUrl?videoRefno="+encodeURIComponent(it.ref));
+    if(!r.ok) throw new Error("resolve");
+    const j=await r.json();
+    const url=j&&j.response&&j.response.video_url;
+    if(!url) throw new Error("no-url");
+    hlsStop();
+    state.recLabel=label; state.audioMode="recording"; state.activeTimings=[]; state.activeSurah=null; state.activeRecId=null;
+    /* HLS أصلي على iOS بس — كروم بيرجّع "maybe" لـ m3u8 وهو مش بيشغّلها */
+    if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){
+      audioEl.src=url; await audioEl.play();
+    }else{
+      await hlsLoad();
+      hlsInst=new window.Hls({enableWorker:true});
+      hlsInst.loadSource(url); hlsInst.attachMedia(audioEl);
+      await new Promise((res,rej)=>{
+        const t=setTimeout(()=>rej(new Error("timeout")),20000);
+        hlsInst.on(window.Hls.Events.MANIFEST_PARSED,()=>{ clearTimeout(t); res(); });
+        hlsInst.on(window.Hls.Events.ERROR,(e,d)=>{ if(d&&d.fatal){ clearTimeout(t); rej(new Error(d.type||"hls")); } });
+      });
+      await audioEl.play();
+    }
+    document.querySelectorAll(".sheet-bg.open").forEach(s=>s.classList.remove("open"));
+    updateAudioButtons();
+    toast("تسجيل إذاعة — من غير توقيتات، مفيش تظليل آية");
+  }catch(e){
+    hlsStop();
+    try{ audioEl.pause(); }catch(_){}
+    if(wasSrc&&wasPlaying){ try{ audioEl.src=wasSrc; audioEl.currentTime=wasT; audioEl.play().catch(()=>{}); }catch(_){} }
+    toast("تعذّر تشغيل تسجيل الإذاعة ده — جرّب تسجيلًا تاني");
+    updateAudioButtons();
+  }
+}
 function recPlay(i){
-  const it=recState.items&&recState.items.recordings[i]; if(!it||!it.url) return;
+  const it=recState.items&&recState.items.recordings[i]; if(!it) return;
+  if(!it.url&&it.ref){ recPlayRadio(it); return; }
+  if(!it.url) return;
   clearFade(); state.recLabel=(REC_KIND[it.kind]||"")+" · "+(it.title||"").slice(0,28);
   state.audioMode="recording"; state.activeTimings=[]; state.activeSurah=null; state.activeRecId=null;
   audioEl.src=it.url; audioEl.volume=1; audioEl.playbackRate=1;
