@@ -1578,6 +1578,9 @@ function resultsHtml(q){
     .sort((a,b)=> b.sc-a.sc).slice(0,4);
   const p0 = parseQuery(q);
   const strong = (recs[0] && recs[0].sc >= 55) || (surs[0] && surs[0].sc >= 55);
+  if(!recs.length && !surs.length && (p0.kind === "full" || p0.kind === "reciter")){
+    return '<div class="secLabel">الأمر جاهز — اضغط Enter أو الزر تحت</div>';
+  }
   if((!recs.length && !surs.length) || (p0.kind === "none" && !strong && p0.reason !== "ayah-out-of-range")){
     const close = closestMatches(q);
     return '<div class="emptyState"><div class="emptyIco">⌕</div>'+
