@@ -1022,6 +1022,8 @@ function renderPanel(){
 function showToast(html, opts){
   opts = opts || {};
   const host = el("toastHost");
+  /* لا تغطِّ لوحة مفتوحة: ارفع التوست فوقها */
+  host.style.bottom = ui.open ? Math.round(el("sheet").getBoundingClientRect().height + 10) + "px" : "14px";
   toastTimers.forEach(clearTimeout); toastTimers = [];
   host.innerHTML = "";
   const t = document.createElement("div");
@@ -1227,6 +1229,7 @@ function openSheet(mode, tab){
 function closeSheet(){
   if(!ui.open) return;
   ui.open = false;
+  el("toastHost").style.bottom = "14px";
   el("scrim").classList.remove("on");
   el("sheet").classList.remove("on");
   el("sheet").setAttribute("aria-hidden","true");
