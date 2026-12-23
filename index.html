@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-gxTY+Y2go5v8OE74zhnwYMOJ3lqOFE+alTqIbWFgqhs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-QTFY+6Gq+d3tgjQJ8kE96M6h6TZ9hjGVKSMSDOwchSQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -320,6 +320,65 @@ html,body{overflow-x:hidden}
   .pill{padding:7px 11px;font-size:.8rem}
   .t3-chip{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+/* ===== الاختيار السريع (v59) ===== */
+#sheet-selector .sheet{max-height:93dvh}
+.sel-top{padding:10px 14px 0;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;flex:0 0 auto}
+.sel-top .search-in{width:100%;margin:0}
+.sel-tabs{display:flex;gap:2px;margin:0 -4px}
+.sel-tab{flex:1;padding:9px 2px 8px;font-size:.92rem;font-weight:700;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;font-family:inherit}
+.sel-tab.on{color:var(--primary);border-bottom-color:var(--primary)}
+.sel-body{padding:10px 14px 14px;overflow-y:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sel-fg{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.sel-fg>b{font-size:.76rem;color:var(--muted);min-width:42px;font-weight:700}
+.sel-chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.sel-chips::-webkit-scrollbar{display:none}
+.sel-chip{flex:0 0 auto;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--paper);font-size:.8rem;font-weight:700;color:var(--muted);font-family:inherit;white-space:nowrap}
+.sel-chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.sel-chip[disabled]{opacity:.32}
+.sel-sug{width:100%;text-align:right;border:1px solid var(--primary);background:var(--primary-soft);border-radius:12px;padding:9px 11px;margin-bottom:10px;display:block;font-family:inherit}
+.sel-sug strong{display:block;font-size:.95rem;color:var(--ink)}
+.sel-sug span{display:block;font-size:.76rem;color:var(--muted);margin-top:2px}
+.sel-sug.ign{background:var(--gold-soft);border-color:var(--gold)}
+.sel-sug.ign strong{color:var(--gold)}
+.sel-count{font-size:.76rem;color:var(--muted);margin:2px 0 8px}
+.sel-juz{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sel-jz{padding:11px 0;border-radius:10px;border:1px solid var(--border);background:var(--paper);font-weight:700;font-size:.9rem;font-family:inherit;color:var(--ink)}
+.sel-jz.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.sel-jz small{display:block;font-size:.62rem;color:var(--muted);font-weight:400;margin-top:2px}
+.sel-fam{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.sel-fam button{padding:6px 11px;border-radius:999px;border:1px solid var(--gold);background:var(--gold-soft);color:var(--gold);font-size:.82rem;font-weight:700;font-family:inherit}
+.sel-fam button.on{background:var(--gold);color:#fffdf7}
+.sel-padwrap{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:12px;background:var(--paper);padding:8px 12px;margin-bottom:8px}
+.sel-padval{font-size:1.5rem;font-weight:700;color:var(--primary);line-height:1}
+.sel-padval.empty{color:var(--muted)}
+.sel-padhint{font-size:.76rem;color:var(--muted)}
+.sel-padhint.bad{color:var(--danger)}
+.sel-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sel-key{padding:12px 0;border-radius:10px;border:1px solid var(--border);background:var(--paper);font-size:1.05rem;font-weight:700;font-family:inherit;color:var(--ink)}
+.sel-key.fn{background:var(--surface-2);font-size:.86rem}
+.sel-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
+.sel-num{padding:10px 0;border-radius:9px;border:1px solid var(--border);background:var(--paper);font-weight:700;font-size:.88rem;font-family:inherit;color:var(--ink)}
+.sel-num.on,.sel-key.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.sel-foot{flex:0 0 auto;position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:9px 14px calc(9px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:9px}
+.sel-cur{flex:1;min-width:0;font-size:.85rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel-cur b{color:var(--primary)}
+.sel-foot .tiny-btn{padding:9px 16px;font-size:.92rem}
+.sel-row2{display:flex;align-items:center;gap:6px;margin-top:2px;flex-wrap:wrap}
+.sel-tag{font-size:.68rem;padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:var(--muted);font-weight:700}
+.sel-tag.w{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+.sel-tag.n{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+
+/* صفوف القرّاء: نفس شكل .pick-item في التطبيق، لكن مضبوطة هنا */
+#sheet-selector .pick-item{display:flex;align-items:center;gap:8px;padding:8px 11px;min-height:0}
+#sheet-selector .pick-item>div{flex:1 1 auto;min-width:0}
+#sheet-selector .pick-item strong{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.93rem;font-weight:700;line-height:1.35}
+#sheet-selector .sel-ctry{display:inline-block;font-size:.64rem;padding:0 6px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);font-weight:700;white-space:nowrap}
+#sheet-selector .sel-meta{display:block;font-size:.74rem;color:var(--muted);margin-top:2px;line-height:1.6}
+#sheet-selector .sel-tag{display:inline-block;font-size:.66rem;padding:0 6px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+#sheet-selector .sel-tag.w{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+#sheet-selector .sel-tag.n{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+#sheet-selector .pick-item>.pill{flex:0 0 auto;align-self:center;padding:4px 10px;font-size:.72rem;min-width:0;min-height:0;line-height:1.4;border-radius:999px}
+#sheet-selector .pick-item.active>.pill{background:var(--primary);border-color:var(--primary);color:#fff}
 </style>
 </head>
 <body>
@@ -338,7 +397,7 @@ html,body{overflow-x:hidden}
       <button type="button" class="hdr-round-btn" id="topMicBtn" title="أمر صوتي أو تسميع فوري" aria-label="ميكروفون">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>
       </button>
-      <button type="button" class="hdr-round-btn" id="topAsstBtn" data-open="assistant" title="المساعد الذكي (AI)" aria-label="المساعد الذكي">
+      <button type="button" class="hdr-round-btn" id="topAsstBtn" data-open="selector" title="الاختيار السريع — قارئ · سورة · آية" aria-label="الاختيار السريع">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M5 19l.7 1.8L7.5 21.5l-1.8.7L5 24" opacity=".65"/></svg>
       </button>
     </div>
@@ -652,6 +711,27 @@ html,body{overflow-x:hidden}
       </div>
       <div id="recLiveHint" class="hidden" style="font-size:.82rem;color:var(--muted);margin-bottom:8px"></div>
       <div class="menu-list" id="recitersList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: الاختيار السريع -->
+<div class="sheet-bg" id="sheet-selector">
+  <div class="sheet">
+    <div class="sheet-head"><strong>اختيار سريع</strong><button type="button" class="sheet-close" data-close="sheet-selector">✕</button></div>
+    <div class="sel-top">
+      <input type="text" class="search-in" id="selQ" placeholder="اكتب أمر: الحصري الكهف ١٠ · أو ابحث بالاسم" autocomplete="off" spellcheck="false">
+      <div class="sel-tabs" id="selTabs">
+        <button type="button" class="sel-tab on" data-sel-tab="reciters">القرّاء</button>
+        <button type="button" class="sel-tab" data-sel-tab="surah">سور</button>
+        <button type="button" class="sel-tab" data-sel-tab="juz">أجزاء</button>
+        <button type="button" class="sel-tab" data-sel-tab="ayah">آية</button>
+      </div>
+    </div>
+    <div class="sel-body" id="selBody"></div>
+    <div class="sel-foot">
+      <div class="sel-cur" id="selCur"></div>
+      <button type="button" class="tiny-btn primary" id="selRunBtn">▶ تشغيل</button>
     </div>
   </div>
 </div>
@@ -3740,6 +3820,7 @@ function openSheet(id){
   if(id==="offline") refreshOfflineMeta().then(renderOfflineSheet);
   if(id==="timer"){ updateTimerUI(); const cs=parseVK(currentScreenVK())[0]; $("tmFromS").value=cs; $("tmToS").value=Math.min(114,cs+1); }
   if(id==="khatmah") renderKhatmah(); if(id==="memPlan") renderMemPlan();
+  if(id==="selector"){ SEL.open(); }
   if(id==="assistant"){ updateAIBadge(); renderAsstLog(); setTimeout(()=>{ try{$("asstInput").focus();}catch(e){} },120); }
 }
 function closeSheet(id){ $(id).classList.remove("open"); }
@@ -4906,6 +4987,509 @@ async function autoCachePages(){
 }
 setTimeout(autoCachePages, 9000);
 setTimeout(()=>{ try{ vmLearnMount(); }catch(e){} }, 1500);
+
+
+/* ============================================================
+   الاختيار السريع (v59) — لوحة واحدة: قارئ · سورة · جزء · آية
+   البيانات من كتالوج التطبيق نفسه (SURAHS / RECITERS)، والتحليل
+   بنفس قواعد النموذج المُختبَر: الموضع الصريح يتقدّم، والجزء يُتجاهَل ويُقال.
+   ============================================================ */
+const SEL = (function(){
+  const SURAHS_SEL = SURAHS.map(s => ({ id:s[0], name:s[1], ayahs:s[2], page:s[4] }));
+  const SBY = {}; SURAHS_SEL.forEach(s => { SBY[s.id] = s; });
+  const JUZ_SEL = [{"juz":1,"surah":1,"ayah":1},{"juz":2,"surah":2,"ayah":142},{"juz":3,"surah":2,"ayah":253},{"juz":4,"surah":3,"ayah":93},{"juz":5,"surah":4,"ayah":24},{"juz":6,"surah":4,"ayah":148},{"juz":7,"surah":5,"ayah":82},{"juz":8,"surah":6,"ayah":111},{"juz":9,"surah":7,"ayah":88},{"juz":10,"surah":8,"ayah":41},{"juz":11,"surah":9,"ayah":93},{"juz":12,"surah":11,"ayah":6},{"juz":13,"surah":12,"ayah":53},{"juz":14,"surah":15,"ayah":1},{"juz":15,"surah":17,"ayah":1},{"juz":16,"surah":18,"ayah":75},{"juz":17,"surah":21,"ayah":1},{"juz":18,"surah":23,"ayah":1},{"juz":19,"surah":25,"ayah":21},{"juz":20,"surah":27,"ayah":56},{"juz":21,"surah":29,"ayah":46},{"juz":22,"surah":33,"ayah":31},{"juz":23,"surah":36,"ayah":28},{"juz":24,"surah":39,"ayah":32},{"juz":25,"surah":41,"ayah":47},{"juz":26,"surah":46,"ayah":1},{"juz":27,"surah":51,"ayah":31},{"juz":28,"surah":58,"ayah":1},{"juz":29,"surah":67,"ayah":1},{"juz":30,"surah":78,"ayah":1}];
+  const FAMOUS = {
+  1:[[1,"الفاتحة"]],
+  2:[[1,"بداية البقرة"],[187,"آية الصيام"],[255,"آية الكرسي"],[282,"آية الدَّين"],[285,"خواتيم البقرة"]],
+  3:[[1,"بداية آل عمران"],[190,"إن في خلق السماوات والأرض"]],
+  4:[[1,"بداية النساء"],[11,"آية المواريث"]],
+  5:[[3,"اليوم أكملت لكم دينكم"],[6,"آية الوضوء"],[32,"من قتل نفسًا"]],
+  6:[[1,"بداية الأنعام"]],
+  7:[[1,"بداية الأعراف"]],
+  9:[[5,"آية السيف"],[128,"آخر التوبة"]],
+  12:[[4,"رؤيا يوسف"]],
+  13:[[11,"له معقبات من بين يديه"]],
+  14:[[7,"لئن شكرتم لأزيدنكم"]],
+  17:[[1,"الإسراء ١"],[23,"وقضى ربك"],[82,"وننزل من القرآن ما هو شفاء"]],
+  18:[[1,"بداية الكهف"],[10,"أصحاب الكهف"],[60,"موسى والخضر"],[83,"ذو القرنين"]],
+  19:[[1,"بداية مريم"]],
+  20:[[1,"بداية طه"]],
+  21:[[87,"لا إله إلا أنت سبحانك"]],
+  24:[[31,"وقل للمؤمنات"],[35,"آية النور"]],
+  33:[[40,"ما كان محمد أبا أحد"]],
+  36:[[1,"أوائل يس"],[78,"من يحيي العظام"]],
+  39:[[53,"قل يا عبادي الذين أسرفوا"]],
+  40:[[60,"ادعوني أستجب لكم"]],
+  48:[[1,"إنا فتحنا لك"]],
+  55:[[1,"الرحمن"],[13,"فبأي آلاء ربكما تكذبان"]],
+  56:[[1,"الواقعة"]],
+  59:[[22,"خواتيم الحشر"]],
+  65:[[2,"ومن يتق الله يجعل له مخرجًا"]],
+  67:[[1,"تبارك"]],
+  78:[[1,"عمّ يتساءلون"]],
+  94:[[5,"فإن مع العسر يسرًا"]],
+  112:[[1,"قل هو الله أحد"]],
+  113:[[1,"الفلق"]],
+  114:[[1,"الناس"]]
+};
+  const RIWAYAT = ["ورش","قالون","الدوري","شعبة"];
+  const RIW_SET = new Set(RIWAYAT);
+
+  /* ---------- أدوات نصية ---------- */
+  const ARD_IN = {"٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+                  "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9"};
+  function selNorm(s){
+    return String(s||"")
+      .replace(/[٠-٩۰-۹]/g, d => ARD_IN[d] || d)
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+      .replace(/[^\w\u0600-\u06FF\s:]/g, " ")
+      .replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  const selStripAl = t => t.replace(/^ال/, "");
+  function selLev(a,b,max){
+    if(a===b) return 0;
+    const m=a.length, n=b.length;
+    if(Math.abs(m-n) > max) return max+1;
+    let prev = new Array(n+1), cur = new Array(n+1);
+    for(let j=0;j<=n;j++) prev[j]=j;
+    for(let i=1;i<=m;i++){
+      cur[0]=i; let best=cur[0];
+      for(let j=1;j<=n;j++){
+        const cost = a[i-1]===b[j-1] ? 0 : 1;
+        cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost);
+        if(cur[j]<best) best=cur[j];
+      }
+      if(best > max) return max+1;
+      const t=prev; prev=cur; cur=t;
+    }
+    return prev[n];
+  }
+  function selFuzzy(a,b){
+    if(!a||!b) return 99;
+    const max = Math.min(a.length,b.length) <= 3 ? 1 : 2;
+    const d = selLev(a,b,max);
+    return d > max ? 99 : d;
+  }
+
+  /* ---------- القرّاء: نفس كتالوج التطبيق ---------- */
+  function allRecs(){
+    const extra = (state.customReciters||[]).map(r=>({id:r.id,name:r.name,shortName:r.shortName,c:r.c||"",style:r.style,ea:!!r.ea,keys:r.keys||[],egypt:!!r.egypt}));
+    return RECITERS.concat(extra);
+  }
+  function regionOf(c){
+    if(c==="مصر") return "مصر";
+    if(c==="الحرم المكي"||c==="المسجد النبوي") return "الحرمين";
+    if(c==="السعودية") return "السعودية";
+    if(c==="الكويت"||c==="عُمان"||c==="الإمارات") return "الخليج";
+    return "أخرى";
+  }
+  function metaOf(r){
+    const riw = RIW_SET.has(r.style) ? r.style : "حفص";
+    const kind = r.style==="مجود" ? "مجوّد" : (r.style==="المعلم" ? "تعليمي" : "مرتّل");
+    return { riw, kind, region: regionOf(r.c||"") };
+  }
+  const FG = [
+    { key:"region", label:"الجهة",   opts:["مصر","الحرمين","السعودية","الخليج","أخرى"], hit:(r,o)=>metaOf(r).region===o },
+    { key:"kind",   label:"الأداء",   opts:["مرتّل","مجوّد","تعليمي"],                   hit:(r,o)=>metaOf(r).kind===o },
+    { key:"riwaya", label:"الرواية", opts:["حفص","ورش","قالون","الدوري"],               hit:(r,o)=>metaOf(r).riw===o }
+  ];
+
+  /* ---------- فهرس الأشخاص لمطابقة الأسماء في الأمر ---------- */
+  let PEOPLE = [];
+  function rebuildPeople(){
+    const map = new Map();
+    allRecs().forEach(r=>{
+      const k = selNorm(r.name);
+      if(!map.has(k)) map.set(k, { key:k, name:r.name, short:r.shortName, aliases:new Set(), recs:[] });
+      const p = map.get(k);
+      p.recs.push(r);
+      p.aliases.add(selNorm(r.shortName));
+      p.aliases.add(k);
+      selNorm(r.name).split(" ").forEach(w=>{ if(w.length>=3) p.aliases.add(w); });
+      (r.keys||[]).forEach(x=>p.aliases.add(selNorm(x)));
+    });
+    PEOPLE = [...map.values()].map(p=>{
+      const recs = p.recs;
+      const def = recs.find(x=>x.ea && !RIW_SET.has(x.style)) || recs.find(x=>x.ea) || recs.find(x=>!RIW_SET.has(x.style)) || recs[0];
+      return { key:p.key, name:p.name, short:p.short, aliases:[...p.aliases].filter(Boolean), recs, defaultRec:def };
+    });
+  }
+  function recById(id){ return allRecs().find(r=>r.id===id) || null; }
+
+  /* ---------- المطابقة ---------- */
+  function matchSurahWord(w){
+    const ws = selStripAl(w);
+    if(!ws) return null;
+    let best = null;
+    for(const s of SURAHS_SEL){
+      const nm = selNorm(s.name), nmS = selStripAl(nm);
+      let sc = 0;
+      if(ws === nm || ws === nmS) sc = 100;
+      else if(ws.length >= 3 && (nm.startsWith(ws) || nmS.startsWith(ws))) sc = 70;
+      else if(ws.length >= 3 && (nm.includes(ws) || nmS.includes(ws))) sc = 56;
+      else { const d = selFuzzy(ws, nmS); if(d <= 2) sc = 52 - d*10; }
+      if(sc > 0 && (!best || sc > best.score)) best = { surah:s, score:sc };
+    }
+    return best;
+  }
+  function matchReciterWord(w){
+    const ws = selStripAl(w);
+    if(ws.length < 2) return null;
+    let best = null;
+    for(const p of PEOPLE){
+      for(const k0 of p.aliases){
+        const k = selStripAl(k0);
+        if(!k) continue;
+        let sc = 0;
+        if(ws === k) sc = 100;
+        else if(ws.length >= 3 && k.startsWith(ws)) sc = 72;
+        else if(ws.length >= 3 && k.includes(ws)) sc = 58;
+        if(sc > 0 && (!best || sc > best.score)) best = { person:p, score:sc };
+      }
+    }
+    if(best && best.score >= 55) return best;
+    for(const p of PEOPLE){
+      for(const k0 of p.aliases){
+        const k = selStripAl(k0);
+        if(k.length < 3) continue;
+        const d = selFuzzy(ws, k);
+        if(d <= 2){
+          const sc = 50 - d*10;
+          if(!best || sc > best.score) best = { person:p, score:sc };
+        }
+      }
+    }
+    return best;
+  }
+
+  const JUZ_ALIAS = {"عم":30,"العم":30,"جزء عم":30,"تبارك":29,"التبارك":29};
+  const JUZ_ORD = {
+    "الاول":1,"الثاني":2,"الثالث":3,"الرابع":4,"الخامس":5,"السادس":6,"السابع":7,"الثامن":8,"التاسع":9,"العاشر":10,
+    "الحادي عشر":11,"الثاني عشر":12,"الثالث عشر":13,"الرابع عشر":14,"الخامس عشر":15,"السادس عشر":16,
+    "السابع عشر":17,"الثامن عشر":18,"التاسع عشر":19,"العشرون":20,"الحادي والعشرون":21,"الثاني والعشرون":22,
+    "الثالث والعشرون":23,"الرابع والعشرون":24,"الخامس والعشرون":25,"السادس والعشرون":26,"السابع والعشرون":27,
+    "الثامن والعشرون":28,"التاسع والعشرون":29,"الثلاثون":30
+  };
+  function juzPhrase(words){
+    for(let i=0;i<words.length;i++){
+      if(words[i] !== "جزء" && words[i] !== "الجزء") continue;
+      const a = words[i+1], b = words[i+2];
+      if(a && /^\d+$/.test(a)) return { juz:+a, take:[i,i+1] };
+      if(a && b && JUZ_ORD[a+" "+b]) return { juz:JUZ_ORD[a+" "+b], take:[i,i+1,i+2] };
+      if(a && JUZ_ORD[a]) return { juz:JUZ_ORD[a], take:[i,i+1] };
+      return { juz:null, take:[i] };
+    }
+    return null;
+  }
+
+  function selParse(raw){
+    const n = selNorm(raw);
+    if(!n) return { kind:"none" };
+    if(JUZ_ALIAS[n]){
+      const j = JUZ_SEL[JUZ_ALIAS[n]-1];
+      return { kind:"full", surah:j.surah, ayah:j.ayah, juz:j, recId:null, label:"الجزء "+toAr(j.juz) };
+    }
+    let s = n;
+    let surahNo = null, ayahNo = null, juzNo = null, surahHit = null, recHit = null, ayahKey = false;
+
+    /* ١) ٢:٢٥٥ — أوضح إشارة */
+    const m = s.match(/(\d{1,3})\s*:\s*(\d{1,3})/);
+    if(m){ surahNo = +m[1]; ayahNo = +m[2]; s = s.replace(m[0], " "); }
+
+    /* ٢) عبارة الجزء (رقم أو كلمة) */
+    const words = s.split(/\s+/).filter(Boolean);
+    const jz = juzPhrase(words);
+    const taken = new Set(jz ? jz.take : []);
+    if(jz && jz.juz !== null) juzNo = jz.juz;
+    const rest = words.filter((w,i)=>!taken.has(i));
+
+    /* ٣) بقية الكلمات */
+    const nums = [];
+    for(const w of rest){
+      if(/^\d+$/.test(w)){ nums.push(+w); continue; }
+      if(w === "ايه" || w === "الايه"){ ayahKey = true; continue; }
+      const sm = matchSurahWord(w);
+      if(sm && sm.score >= 56 && (!surahHit || sm.score > surahHit.score)){ surahHit = sm; continue; }
+      const rm = matchReciterWord(w);
+      if(rm && (!recHit || rm.score > recHit.score)){ recHit = rm; }
+    }
+
+    /* ٤) الأرقام المتبقية */
+    if(surahNo === null && nums.length >= 2){ surahNo = nums[0]; ayahNo = nums[1]; }
+    else if(surahNo === null && nums.length === 1){
+      const v = nums[0];
+      if(ayahKey || surahHit) ayahNo = v;
+      else if(v >= 1 && v <= 114) surahNo = v;
+      else ayahNo = v;
+    }
+
+    const pickedId = recHit ? recHit.person.defaultRec.id : null;
+    const ignored = (juzNo !== null && (surahNo !== null || surahHit || ayahNo !== null)) ? { juz:juzNo } : null;
+
+    if(surahNo !== null){
+      if(surahNo < 1 || surahNo > 114) return { kind:"none", reason:"surah-range" };
+      const s2 = SBY[surahNo], a = ayahNo === null ? 1 : ayahNo;
+      if(a < 1 || a > s2.ayahs) return { kind:"none", reason:"ayah-range", surah:s2, max:s2.ayahs };
+      return { kind:"full", surah:surahNo, ayah:a, recId:pickedId, ignored };
+    }
+    if(surahHit){
+      const a = ayahNo === null ? 1 : ayahNo;
+      if(a < 1 || a > surahHit.surah.ayahs) return { kind:"none", reason:"ayah-range", surah:surahHit.surah, max:surahHit.surah.ayahs };
+      return { kind:"full", surah:surahHit.surah.id, ayah:a, recId:pickedId, ignored };
+    }
+    if(ayahNo !== null){
+      const s2 = SBY[sst.selSurah] || SBY[1];
+      if(ayahNo >= 1 && ayahNo <= s2.ayahs) return { kind:"full", surah:s2.id, ayah:ayahNo, recId:pickedId };
+      return { kind:"none", reason:"ayah-range", surah:s2, max:s2.ayahs };
+    }
+    if(juzNo !== null && juzNo >= 1 && juzNo <= 30){
+      const j = JUZ_SEL[juzNo-1];
+      return { kind:"full", surah:j.surah, ayah:j.ayah, juz:j, recId:pickedId, label:"الجزء "+toAr(juzNo) };
+    }
+    if(recHit){
+      const words2 = rest.filter(w=>w && !/^\d+$/.test(w) && w !== "ايه");
+      if(words2.length >= 2 && recHit.score < 58) return { kind:"none" };
+      return { kind:"reciter", recId:recHit.person.defaultRec.id, person:recHit.person };
+    }
+    return { kind:"none" };
+  }
+
+  /* ---------- الحالة ---------- */
+  const sst = { tab:"reciters", q:"", groups:{region:null,kind:null,riwaya:null},
+                pad:"", selRec:null, selSurah:null, selAyah:null, sug:null, open:false };
+
+  function seed(){
+    rebuildPeople();
+    const vk = state.curVK || "1:1";
+    const [s,a] = parseVK(vk);
+    sst.tab = "reciters"; sst.q = ""; sst.groups = {region:null,kind:null,riwaya:null};
+    sst.pad = ""; sst.sug = null;
+    sst.selRec = state.reciterId || null;
+    sst.selSurah = (SBY[s] ? s : 1);
+    sst.selAyah = Math.max(1, Math.min(SBY[sst.selSurah].ayahs, a || 1));
+  }
+
+  /* ---------- تصفية ---------- */
+  function passGroups(r, skipKey){
+    for(const g of FG){
+      if(g.key === skipKey) continue;
+      const v = sst.groups[g.key];
+      if(v && !g.hit(r,v)) return false;
+    }
+    return true;
+  }
+  function filteredRecs(){
+    const q = (sst.sug && sst.sug.kind !== "none") ? "" : selNorm(sst.q);
+    return allRecs().filter(r=>{
+      if(!passGroups(r)) return false;
+      if(!q) return true;
+      const hay = [r.name, r.shortName, r.c, r.style].concat(r.keys||[]).map(selNorm).join(" ");
+      if(hay.includes(q)) return true;
+      return selNorm(r.name).split(" ").some(w=>w.length>=2 && w.startsWith(q));
+    });
+  }
+  function optionCount(g, opt){
+    return allRecs().filter(r=>g.hit(r,opt) && passGroups(r,g.key)).length;
+  }
+
+  /* ---------- الرسم ---------- */
+  function rowHtml(r){
+    const m = metaOf(r), cur = state.reciterId === r.id, sel = sst.selRec === r.id;
+    const bits = [esc(recStyleLabel(r.style))];
+    if(m.riw !== "حفص") bits.push('<span class="sel-tag w">'+esc(m.riw)+'</span>');
+    if(!r.ea) bits.push('<span class="sel-tag n">بدون آية بآية</span>');
+    return '<button type="button" class="pick-item '+(sel?"active":"")+'" data-sel-rec="'+esc(r.id)+'">'
+      + '<div><strong>'+esc(r.name)+' <span class="sel-ctry">'+esc(r.c||"")+'</span></strong>'
+      + '<span class="sel-meta">'+bits.join(" · ")+'</span></div>'
+      + '<span class="pill '+(sel?"active":"")+'">'+(sel?"✓":(cur?"الحالي":"اختيار"))+'</span></button>';
+  }
+  function chipsHtml(){
+    return FG.map(g=>{
+      const chips = ['<button type="button" class="sel-chip '+(sst.groups[g.key]===null?"on":"")+'" data-sel-chip="'+g.key+'">الكل</button>']
+        .concat(g.opts.map(o=>{
+          const n = optionCount(g,o), on = sst.groups[g.key]===o;
+          return '<button type="button" class="sel-chip '+(on?"on":"")+'" data-sel-chip="'+g.key+'" data-sel-opt="'+esc(o)+'"'+(n===0&&!on?' disabled':'')+'>'+esc(o)+' <b>'+toAr(n)+'</b></button>';
+        }));
+      return '<div class="sel-fg"><b>'+esc(g.label)+'</b><div class="sel-chips">'+chips.join("")+'</div></div>';
+    }).join("");
+  }
+  function recsHtml(){
+    const list = filteredRecs();
+    const rows = list.map(rowHtml).join("");
+    return chipsHtml()
+      + '<div class="sel-count">'+toAr(list.length)+' قارئًا'+(sst.q?' · «'+esc(sst.q)+'»':'')+'</div>'
+      + (rows ? '<div class="menu-list">'+rows+'</div>'
+              : '<div class="loading-box" style="padding:16px">مفيش قارئ بالفلتر ده — <button type="button" class="tiny-btn" data-sel-clear="1">مسح الفلاتر</button></div>');
+  }
+  function surahHtml(){
+    const q = (sst.sug && sst.sug.kind !== "none") ? "" : selNorm(sst.q);
+    const list = SURAHS_SEL.filter(s=>!q || selNorm(s.name).includes(q) || String(s.id)===q || selNorm(s.name).startsWith(q));
+    return '<div class="sel-count">'+toAr(list.length)+' سورة</div>'
+      + '<div class="menu-list">' + list.map(s=>
+          '<button type="button" class="pick-item '+(sst.selSurah===s.id?"active":"")+'" data-sel-sur="'+s.id+'">'
+          + '<div><strong>'+toAr(s.id)+'. '+esc(s.name)+'</strong><span>'+toAr(s.ayahs)+' آية · صفحة '+toAr(s.page)+'</span></div>'
+          + '<span class="pill '+(sst.selSurah===s.id?"active":"")+'">'+(sst.selSurah===s.id?"✓":"اختيار")+'</span></button>').join("") + '</div>';
+  }
+  function juzHtml(){
+    return '<div class="sel-count">اختَر الجزء — يبدأ من أول آية فيه</div><div class="sel-juz">'
+      + JUZ_SEL.map(j=>{
+          const s = SBY[j.surah];
+          const on = sst.selSurah===j.surah && sst.selAyah===j.ayah;
+          return '<button type="button" class="sel-jz '+(on?"on":"")+'" data-sel-juz="'+j.juz+'">'+toAr(j.juz)+'<small>'+esc(s.name)+' '+toAr(j.ayah)+'</small></button>';
+        }).join("") + '</div>';
+  }
+  function ayahHtml(){
+    const sid = sst.selSurah || 1, s = SBY[sid];
+    const fam = (FAMOUS[sid]||[]).map(f=>
+      '<button type="button" class="'+(sst.selAyah===f[0]?"on":"")+'" data-sel-ayah="'+f[0]+'">'+esc(f[1])+' · '+toAr(f[0])+'</button>').join("");
+    const val = sst.pad === "" ? null : parseInt(sst.pad,10);
+    const bad = val !== null && (val < 1 || val > s.ayahs);
+    const shown = sst.pad === "" ? (sst.selAyah||null) : val;
+    let picker;
+    if(s.ayahs <= 40){
+      picker = '<div class="sel-nums">' + Array.from({length:s.ayahs},(_,i)=>i+1).map(n=>
+        '<button type="button" class="sel-num '+(n===shown?"on":"")+'" data-sel-ayah="'+n+'">'+toAr(n)+'</button>').join("") + '</div>';
+    } else {
+      picker = '<div class="sel-padwrap"><span class="sel-padval'+(shown?"":" empty")+'">'+(shown?toAr(shown):"—")+'</span>'
+        + '<span class="sel-padhint'+(bad?" bad":"")+'">'+(bad ? "الآية خارج النطاق" : "١ – "+toAr(s.ayahs))+'</span></div>'
+        + '<div class="sel-pad">'
+        + [1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" class="sel-key" data-sel-key="'+n+'">'+toAr(n)+'</button>').join("")
+        + '<button type="button" class="sel-key fn" data-sel-key="clear">مسح</button>'
+        + '<button type="button" class="sel-key" data-sel-key="0">٠</button>'
+        + '<button type="button" class="sel-key fn" data-sel-key="back">⌫</button></div>';
+    }
+    return '<div class="sel-count">آية من سورة '+esc(s.name)+' — '+toAr(s.ayahs)+' آية</div>'
+      + (fam ? '<div class="sel-fam">'+fam+'</div>' : '')
+      + picker;
+  }
+  function sugHtml(p){
+    if(!p || p.kind === "none"){
+      if(p && p.reason === "ayah-range" && p.surah)
+        return '<div class="sel-sug ign"><strong>الآية خارج النطاق</strong><span>'+esc(p.surah.name)+' فيها '+toAr(p.max)+' آية</span></div>';
+      return "";
+    }
+    if(p.kind === "reciter"){
+      const r = recById(p.recId);
+      return '<button type="button" class="sel-sug" data-sel-go="1"><strong>▶ القارئ: '+esc(p.person?p.person.name:r.name)+'</strong>'
+        + '<span>'+esc(r.shortName)+' · '+esc(recStyleLabel(r.style))+' — يشتغل على '+esc(SBY[sst.selSurah].name)+' آية '+toAr(sst.selAyah)+'</span></button>';
+    }
+    const s = SBY[p.surah], r = p.recId ? recById(p.recId) : null;
+    let sub = (r ? r.shortName+" · " : "") + s.name + " · آية " + toAr(p.ayah);
+    if(p.ignored) sub += " · تجاهلنا الجزء " + toAr(p.ignored.juz);
+    return '<button type="button" class="sel-sug'+(p.ignored?" ign":"")+'" data-sel-go="1"><strong>▶ '+esc(s.name)+' · آية '+toAr(p.ayah)+'</strong><span>'+esc(sub)+'</span></button>';
+  }
+  function curHtml(){
+    const p = sst.sug;
+    if(p && p.kind === "full"){
+      const s2 = SBY[p.surah] || SBY[1];
+      const rr = p.recId ? recById(p.recId) : (sst.selRec ? recById(sst.selRec) : null);
+      return '<b>'+esc(rr?rr.shortName:getReciter().shortName)+'</b> · '+esc(s2.name)+' · آية '+toAr(p.ayah);
+    }
+    const r = sst.selRec ? recById(sst.selRec) : null;
+    const s = SBY[sst.selSurah] || SBY[1];
+    return '<b>'+esc(r?r.shortName:getReciter().shortName)+'</b> · '+esc(s.name)+' · آية '+toAr(sst.selAyah||1);
+  }
+  function render(){
+    if(!sst.open) return;
+    const q = $("selQ");
+    if(q && q.value !== sst.q) q.value = sst.q;
+    [...document.querySelectorAll("#selTabs .sel-tab")].forEach(b=>b.classList.toggle("on", b.dataset.selTab === sst.tab));
+    $("selCur").innerHTML = curHtml();
+    let html = sugHtml(sst.sug);
+    if(sst.tab === "reciters") html += recsHtml();
+    else if(sst.tab === "surah") html += surahHtml();
+    else if(sst.tab === "juz") html += juzHtml();
+    else html += ayahHtml();
+    $("selBody").innerHTML = html;
+  }
+
+  /* ---------- الأفعال ---------- */
+  function setAyah(n){
+    const s = SBY[sst.selSurah] || SBY[1];
+    sst.selAyah = Math.max(1, Math.min(s.ayahs, n));
+    sst.pad = "";
+  }
+  function run(sug){
+    const p = sug || sst.sug;
+    let s = sst.selSurah, a = sst.selAyah, recId = sst.selRec;
+    if(p && p.kind === "full"){ s = p.surah; a = p.ayah; if(p.recId) recId = p.recId; }
+    else if(p && p.kind === "reciter"){ if(p.recId) recId = p.recId; }
+    const S = SBY[s] || SBY[1];
+    a = Math.max(1, Math.min(S.ayahs, a || 1));
+    closeSheet("sheet-selector");
+    if(recId && recById(recId)){
+      clearFullConfirm(); state.reciterId = recId; state.activeRecId = null; state.audioMode = "idle"; save(); updateAudioButtons();
+    }
+    setMode("listen", true);
+    playVK(s + ":" + a);
+    toast("▶ " + getSurah(s)[1] + " · آية " + toAr(a) + " · " + getReciter().shortName);
+  }
+  function onBody(ev){
+    const t = ev.target.closest("[data-sel-go],[data-sel-rec],[data-sel-sur],[data-sel-juz],[data-sel-ayah],[data-sel-chip],[data-sel-key],[data-sel-clear]");
+    if(!t) return;
+    if(t.hasAttribute("data-sel-go")){ run(sst.sug); return; }
+    if(t.hasAttribute("data-sel-clear")){ sst.groups = {region:null,kind:null,riwaya:null}; sst.q = ""; sst.sug = null; render(); return; }
+    if(t.hasAttribute("data-sel-chip")){
+      const k = t.dataset.selChip, o = t.dataset.selOpt || null;
+      sst.groups[k] = (sst.groups[k] === o) ? null : o;
+      if(sst.groups[k] === null && o === null) sst.groups[k] = null;
+      render(); return;
+    }
+    if(t.hasAttribute("data-sel-rec")){
+      sst.selRec = t.dataset.selRec;
+      sst.sug = null;
+      render(); return;
+    }
+    if(t.hasAttribute("data-sel-sur")){
+      sst.selSurah = +t.dataset.selSur; sst.selAyah = 1; sst.pad = ""; sst.tab = "ayah"; sst.sug = null;
+      render(); return;
+    }
+    if(t.hasAttribute("data-sel-juz")){
+      const j = JUZ_SEL[+t.dataset.selJuz - 1];
+      sst.selSurah = j.surah; sst.selAyah = j.ayah; sst.pad = ""; sst.tab = "ayah"; sst.sug = null;
+      render(); return;
+    }
+    if(t.hasAttribute("data-sel-ayah")){
+      setAyah(+t.dataset.selAyah); render(); return;
+    }
+    if(t.hasAttribute("data-sel-key")){
+      const k = t.dataset.selKey;
+      if(k === "clear"){ sst.pad = ""; }
+      else if(k === "back"){ sst.pad = sst.pad.slice(0,-1); }
+      else { if(sst.pad.length < 3) sst.pad += k; }
+      const v = sst.pad === "" ? null : parseInt(sst.pad,10);
+      const s = SBY[sst.selSurah] || SBY[1];
+      if(v !== null && v >= 1 && v <= s.ayahs) sst.selAyah = v;
+      render(); return;
+    }
+  }
+  function open(){
+    sst.open = true;
+    seed();
+    render();
+  }
+  function bind(){
+    $("selQ").addEventListener("input", e=>{
+      sst.q = e.target.value;
+      sst.sug = sst.q.trim() ? selParse(sst.q) : null;
+      if(sst.sug && sst.sug.kind === "full" && sst.tab === "reciters" && !sst.groups.region && !sst.groups.kind && !sst.groups.riwaya){ /* الاقتراح فوق القائمة */ }
+      render();
+    });
+    $("selTabs").addEventListener("click", e=>{
+      const b = e.target.closest("[data-sel-tab]"); if(!b) return;
+      sst.tab = b.dataset.selTab; render();
+    });
+    $("selBody").addEventListener("click", onBody);
+    $("selRunBtn").addEventListener("click", ()=>run(null));
+  }
+  const api = { open, bind, render, sst, parse:selParse, people:()=>PEOPLE,
+    info:()=>({mode:state.mode, vk:state.curVK, rec:state.reciterId, src:(audioEl.currentSrc||"").slice(-44), paused:audioEl.paused}) };
+  try{ window.__sel = api; }catch(e){}
+  return api;
+})();
+SEL.bind();
 
 /* Service Worker: التطبيق نفسه يفتح بدون نت */
 if("serviceWorker" in navigator){
