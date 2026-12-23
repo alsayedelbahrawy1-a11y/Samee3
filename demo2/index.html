@@ -892,7 +892,8 @@ const RECITERS = (function build(){
       }
       if(used.has(name)){ name = name + " " + FAMILY[Math.floor(rnd()*FAMILY.length)]; }
       used.add(name);
-      pool.push({name, shortName:fam, letter});
+      const short = name.split(" ").pop();
+      pool.push({name, shortName:short, letter});
     }
   });
   let i = 0;
