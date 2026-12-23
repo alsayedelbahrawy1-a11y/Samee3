@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-7vhSsmAWrCjqR6uXIWcWk+ivbV3sC0idYirsVKZJIQM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-EBYrC+JsXGWlN2k2aTzuT/gdhk68FYUsRnAn2Hpa4V0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -1788,7 +1788,7 @@ async function playVK(vk, exactSec){
     releaseBlob(); state.audioMode="fallback_ea"; state.activeSurah=s; state.activeRecId=rec.id; state.activeTimings=[];
     state.pendingSeekSec=null; state.pendingSeekAyah=null;
     audioEl.src=`https://everyayah.com/data/${rec.ea}/${pad3(s)}${pad3(a)}.mp3`; audioEl.playbackRate=state.speed; audioEl.volume=1;
-    audioEl.play().catch(()=>toast("تعذّر التشغيل"));
+    audioEl.play().catch(err=>playFailed(err,"تعذّر التشغيل"));
     if(a+1<=getSurah(s)[2]) preloadAudio.src=`https://everyayah.com/data/${rec.ea}/${pad3(s)}${pad3(a+1)}.mp3`;
     recordListenCheckpoint(true); updateAudioButtons(); updateMediaSession(); ensureVKVisible(state.curVK); return;
   }
@@ -1802,7 +1802,7 @@ async function playVK(vk, exactSec){
     if(!state.noTimingSaid[nk]){ state.noTimingSaid[nk]=1; toast("القارئ ده مفيهوش توقيتات للسورة دي — التظليل مش هيتحرك"); }
     recordListenCheckpoint(true); updateAudioButtons(); updateMediaSession(); ensureVKVisible(state.curVK); return;
   }
-  toast("تعذّر تشغيل هذا القارئ");
+  playbackFailed("تعذّر تشغيل "+rec.shortName+" — مفيش ملف للسورة دي");
 }
 /* لو السبّك اتطبّق، لازم العلامة تترفع مهما حصل — عشان ما تقفلش تحديث التظليل */
 audioEl.addEventListener("seeked",()=>{
@@ -1813,8 +1813,8 @@ audioEl.addEventListener("seeked",()=>{
   if(Math.abs((audioEl.currentTime||0)-target)<=2.5){ state.pendingSeekSec=null; state.pendingSeekAyah=null; }
 });
 audioEl.addEventListener("loadedmetadata",()=>{ try{ audioEl.playbackRate=state.speed; }catch(e){} if(state.pendingSeekSec!==null||(state.pendingSeekAyah&&state.pendingSeekAyah>1)) applyExactSeek(); });
-audioEl.addEventListener("canplay",()=>{ if(state.pendingSeekSec!==null||(state.pendingSeekAyah&&state.pendingSeekAyah>1)) applyExactSeek(); });
-audioEl.addEventListener("playing",()=>{
+audioEl.addEventListener("canplay",()=>{ state.pendingRecSwitch=null; if(state.pendingSeekSec!==null||(state.pendingSeekAyah&&state.pendingSeekAyah>1)) applyExactSeek(); });
+audioEl.addEventListener("playing",()=>{ stallTries=0; clearStallWatch(); state.pendingRecSwitch=null;
   try{ if(audioEl.playbackRate!==state.speed) audioEl.playbackRate=state.speed; }catch(e){}
   if(state.pendingSeekSec!==null||state.pendingSeekAyah!==null){
     let want=state.pendingSeekSec; if(want===null&&state.activeTimings.length){ const hit=state.activeTimings.find(x=>x[0]===state.pendingSeekAyah); if(hit&&isFinite(hit[1])) want=hit[1]/1000; }
@@ -1853,9 +1853,47 @@ function stepAyah(dir){
 }
 audioEl.addEventListener("play",()=>{ state.resumeDismissed=true; updateAudioButtons(); updateMediaSession(); });
 audioEl.addEventListener("pause",()=>{ recordListenCheckpoint(true); updateAudioButtons(); updateMediaSession(); });
-audioEl.addEventListener("error",()=>{ if(audioEl.src&&audioAllowed()) toast("تعذّر تحميل الصوت"); });
+/* ===== مسار الفشل: أي تحميل بيفشل لازم يرجّع الواجهة للقارئ اللي بيشتغل فعلًا ===== */
+function recNameOf(id){ const r=RECITERS.find(x=>x.id===id); return r?r.shortName:"القارئ"; }
+function playbackFailed(msg){
+  const sw=state.pendingRecSwitch; state.pendingRecSwitch=null; clearStallWatch();
+  try{ audioEl.pause(); }catch(e){}
+  if(sw&&sw.prev&&sw.prev.reciterId&&sw.prev.reciterId!==state.reciterId){
+    const back=sw.prev;
+    state.reciterId=back.reciterId; state.curVK=back.curVK; save(); updateAudioButtons(); highlightVK();
+    toast((msg||"تعذّر التشغيل")+" — رجعنا لـ "+recNameOf(back.reciterId));
+    if(back.wasPlaying) playVK(back.curVK, back.t>1?back.t:null);
+    return;
+  }
+  toast(msg||"تعذّر التشغيل — جرّب قارئًا آخر");
+  updateAudioButtons(); highlightVK();
+}
+function playFailed(err,msg){
+  if(err&&err.name==="NotAllowedError"){ toast("اضغط تشغيل"); return; }
+  playbackFailed(msg);
+}
+/* ===== مراقبة التقطيع: لو الصوت وقف يستنى بيانات بنحاول نكمّل من نفس المكان ===== */
+let stallTimer=null, stallTries=0;
+function clearStallWatch(){ if(stallTimer){ clearTimeout(stallTimer); stallTimer=null; } }
+function armStallWatch(){ clearStallWatch(); stallTimer=setTimeout(onStall,9000); }
+function onStall(){
+  if(audioEl.paused||!audioEl.src) return;
+  const t=audioEl.currentTime||0;
+  if(stallTries<1){
+    stallTries++;
+    try{ audioEl.load(); audioEl.currentTime=t; audioEl.play().catch(()=>{}); }catch(e){}
+    toast("التحميل اتأخر — بنكمّل من نفس المكان");
+    armStallWatch(); return;
+  }
+  stallTries=0;
+  playbackFailed("الصوت قطع");
+}
+audioEl.addEventListener("waiting",()=>{ if(!audioEl.paused) armStallWatch(); });
+audioEl.addEventListener("stalled",()=>{ if(!audioEl.paused) armStallWatch(); });
+audioEl.addEventListener("error",()=>{ if(audioEl.src&&audioAllowed()) playbackFailed("تعذّر تحميل الصوت"); });
 audioEl.addEventListener("timeupdate",()=>{
   if(!audioAllowed()) return;
+  if(!audioEl.paused) armStallWatch();
   if(audioEl.duration) $("audioProgFill").style.width=((audioEl.currentTime/audioEl.duration)*100)+"%";
   if(state.audioMode==="continuous"&&state.activeTimings.length&&state.pendingSeekSec===null&&state.pendingSeekAyah===null){
     const ms=audioEl.currentTime*1000, hit=state.activeTimings.find(t=>ms>=t[1]&&ms<=t[2]);
@@ -5639,9 +5677,12 @@ const SEL = (function(){
   function quickPickReciter(id){
     const r = recById(id); if(!r) return;
     const wasPlaying = audioAllowed() && !audioEl.paused;
+    /* بنحفظ اللي بيشتغل فعلًا قبل ما نغيّر أي حاجة — لو التحميل فشل بنرجع له */
+    const prev = {reciterId: state.reciterId, curVK: state.curVK, t: (audioEl.currentTime||0), wasPlaying};
     clearFullConfirm(); state.reciterId = id; state.activeRecId = null; state.audioMode = "idle"; save(); updateAudioButtons();
     closeSheet("sheet-selector");
-    if(wasPlaying) playVK(state.curVK);
+    state.pendingRecSwitch = wasPlaying ? {prev, name: r.shortName} : null;
+    if(wasPlaying){ playVK(state.curVK); }
     toast((wasPlaying ? "▶ " : "") + r.shortName + " · " + (recStyleLabel(r.style)));
   }
   function bind(){
