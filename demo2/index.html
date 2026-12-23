@@ -311,6 +311,29 @@ input{font:inherit}
 .fChip .cnt{font-size:9.5px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 .fChip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
 .fChip.on .cnt{color:rgba(255,255,255,.75)}
+.fChip.off{opacity:.38;background:var(--paper);color:var(--muted);border-color:transparent;cursor:not-allowed}
+.fGroups{padding:4px 0 9px;margin-bottom:2px;border-bottom:1px solid var(--line-soft)}
+.fRow{display:flex;align-items:center;gap:6px;padding:2px 0}
+.fLabel{flex:0 0 auto;width:38px;font-size:9.5px;font-weight:600;color:var(--muted);text-align:right}
+.fChips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1}
+.fChips::-webkit-scrollbar{display:none}
+.favToggle{
+  font-size:11px;font-weight:600;color:var(--primary);background:var(--white);
+  border:1px solid rgba(15,76,58,.18);border-radius:999px;padding:4px 10px;
+  display:flex;align-items:center;gap:5px;box-shadow:var(--shadow-1);
+}
+.favToggle b{font-weight:600;font-size:9.5px;color:var(--muted)}
+.favToggle.on{background:var(--gold-soft);border-color:#EEDFBE;color:#8A6A22}
+.favToggle.on b{color:#8A6A22}
+.pickedRow{
+  display:flex;align-items:center;gap:7px;margin:10px 0 2px;padding:7px 10px;
+  background:var(--sage);border:1px solid rgba(15,76,58,.12);border-radius:11px;font-size:11.5px;
+}
+.pickedRow .prLbl{color:#5D6F67;font-size:10px}
+.pickedRow b{font-weight:600;color:var(--primary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickedRow .prChk{color:var(--primary);font-size:11px}
+.surBody{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.surCheck{color:var(--primary);font-size:11px;font-weight:700}
 
 .listWrap{position:relative;padding-inline-end:16px}
 .recRow{
@@ -376,8 +399,8 @@ input{font:inherit}
   width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;font-size:11px;font-weight:600;
   color:var(--gold);background:var(--gold-soft);border-radius:50%;
 }
-.surName{flex:1;font-size:13px;font-weight:500}
-.surMeta{font-size:10px;color:var(--muted)}
+.surName{display:block;font-size:13px;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.surMeta{display:block;font-size:9.5px;color:var(--muted);line-height:1.3}
 .famChip{font-size:10px;color:var(--gold);background:var(--gold-soft);border-radius:6px;padding:2px 6px}
 
 /* ---------- juz grid ---------- */
@@ -474,7 +497,7 @@ input{font:inherit}
 .hintChips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 2px}
 .hintChip{font-size:10.5px;padding:5px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line-soft);color:var(--ink-2)}
 .hintChip:active{background:var(--sage)}
-.secLabel{font-size:10.5px;font-weight:600;color:var(--muted);padding:10px 0 6px}
+.secLabel{font-size:10.5px;font-weight:600;color:var(--muted);padding:10px 0 6px;display:flex;justify-content:space-between;align-items:center}
 
 /* ============================================================
    10. TESTING COMPANION PANEL
@@ -496,7 +519,7 @@ input{font:inherit}
 .metric .mVal{font-size:15px;font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums;line-height:1.25}
 .metric .mVal.sm{font-size:11px}
 .metric .mLbl{font-size:9px;color:var(--muted);margin-top:1px}
-.metric.mode .mVal{font-size:11px}
+.metric.mode .mVal{font-size:9.5px;line-height:1.15;white-space:nowrap;letter-spacing:-.2px}
 .lastAction{font-size:10.5px;color:var(--ink-2);background:var(--sage);border-radius:9px;padding:7px 9px;margin-top:7px;line-height:1.5;min-height:31px}
 
 .scenList{display:flex;flex-direction:column;gap:6px}
@@ -611,13 +634,13 @@ input{font:inherit}
 
           <div class="pControls">
             <button class="pCtrl" id="btnPrev" aria-label="السابق">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>
             </button>
             <button class="pPlay" id="btnPlay" aria-label="تشغيل">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19 12 7 19.5z"/></svg>
             </button>
             <button class="pCtrl" id="btnNext" aria-label="التالي">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>
             </button>
           </div>
         </section>
@@ -694,7 +717,7 @@ input{font:inherit}
       <div class="panelTitle">لوحة الاختبار</div>
       <button class="panelClose" id="panelClose" aria-label="إغلاق">✕</button>
     </div>
-    <div class="panelSub">كل رقم هنا حقيقي: اللمسات والأحرف تُعد من الجهاز نفسه، والزمن من أول لمسة في السيناريو.</div>
+    <div class="panelSub">كل رقم هنا حقيقي: اللمسات والأحرف تُعد من الجهاز نفسه، والزمن من أول لمسة في التدفّق الحالي.</div>
 
     <div class="panelSec" style="margin-top:0">
       <div class="panelSecT">قياسات حيّة</div>
@@ -704,17 +727,6 @@ input{font:inherit}
         <div class="metric"><div class="mVal" id="mTime">٠٫٠</div><div class="mLbl">ثانية</div></div>
       </div>
       <div class="lastAction" id="mLast">اضغط سيناريو، أو العب في التطبيق مباشرة.</div>
-    </div>
-
-    <div class="panelSec">
-      <div class="panelSecT">سيناريوهات بلمسة</div>
-      <div class="scenList" id="scenList">
-        <button class="scen" data-scen="hotswap"><span class="sN">١</span><span class="sT">تبديل القارئ على نفس الآية</span></button>
-        <button class="scen" data-scen="typo"><span class="sN">٢</span><span class="sT">خطأ إملائي / لقب</span><span class="sQ">باسط</span></button>
-        <button class="scen" data-scen="nl"><span class="sN">٣</span><span class="sT">أمر بلغة طبيعية</span><span class="sQ">الحصري الكهف 10</span></button>
-        <button class="scen" data-scen="verse"><span class="sN">٤</span><span class="sT">اختصار آية</span><span class="sQ">2:255</span></button>
-        <button class="scen" data-scen="juz"><span class="sN">٥</span><span class="sT">قفز لجزء</span><span class="sQ">جزء 30</span></button>
-      </div>
     </div>
 
     <div class="panelSec">
@@ -974,7 +986,8 @@ const el = id => document.getElementById(id);
    ============================================================ */
 const live = { reciterId:"r1", surahId:18, ayahId:1, playing:false, progress:0, ayahDur:34 };
 const draft = { reciterId:null, surahId:null, ayahId:null, juz:null };
-const ui = { open:false, mode:"edit", tab:"reciters", query:"", filters:new Set(),
+const ui = { open:false, mode:"edit", tab:"reciters", query:"",
+             groups:{"country":null,"style":null,"riwayah":null}, favOnly:false,
              pad:"", padBad:false, sel:0, jump:null, focusTab:null };
 const toggles = { autoAdvance:true, hotSwap:"instant" };
 const meter = { mode:"—", taps:0, keys:0, t0:0, running:false, last:"" };
@@ -991,12 +1004,7 @@ function beginFlow(mode, label){
   if(label) meter.last = label;
   renderPanel();
 }
-function startMeter(mode, label){
-  meter.mode = mode; meter.taps = 0; meter.keys = 0; meter.t0 = performance.now();
-  meter.running = true;
-  if(label) meter.last = label;
-  renderPanel();
-}
+
 function bumpTap(){ meter.taps++; if(!meter.running){ meter.t0=performance.now(); meter.running=true; } renderPanel(); }
 function bumpKey(){ meter.keys++; if(!meter.running){ meter.t0=performance.now(); meter.running=true; } renderPanel(); }
 function setMode(mode, label){
@@ -1212,7 +1220,8 @@ function openSheet(mode, tab){
   ui.open = true;
   ui.mode = mode;
   ui.query = "";
-  ui.filters.clear();
+  ui.groups = {"country":null,"style":null,"riwayah":null};
+  ui.favOnly = false;
   ui.pad = ""; ui.padBad = false; ui.sel = 0; ui.pendingReciter = null;
   ui.tab = tab || (mode === "edit" ? "reciters" : "reciters");
   draft.reciterId = live.reciterId;
@@ -1246,12 +1255,19 @@ function setModeUI(mode){
   renderSheet();
 }
 
+const EDIT_TABS = ["reciters","surah"];
 function renderSheet(){
   if(!ui.open) return;
   el("modeEdit").classList.toggle("on", ui.mode === "edit");
   el("modeNew").classList.toggle("on", ui.mode === "new");
   el("draftStrip").classList.toggle("on", ui.mode === "new");
-  el("tabs").querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.tab === ui.tab));
+  /* التعديل السريع = قارئ وسورة فقط؛ اختيار الآية يبقى في الأمر الجديد */
+  if(ui.mode === "edit" && EDIT_TABS.indexOf(ui.tab) < 0) ui.tab = "reciters";
+  el("tabs").querySelectorAll(".tab").forEach(t=>{
+    const hidden = ui.mode === "edit" && EDIT_TABS.indexOf(t.dataset.tab) < 0;
+    t.style.display = hidden ? "none" : "";
+    t.classList.toggle("on", t.dataset.tab === ui.tab);
+  });
   el("cntRec").textContent = toAr(RECITERS.length);
   const showTabs = ui.query.trim() === "" || true;
   el("tabs").style.display = showTabs ? "flex" : "none";
@@ -1292,28 +1308,40 @@ function renderDraftStrip(){
 /* ============================================================
    I. RECITER FILTERING + LIST
    ============================================================ */
-const CHIPS = ["الكل","مصر","الحرمين","مجوّد","مرتّل","ورش"];
-const CHIP_MATCH = {
+/* ثلاث مجموعات، كل واحدة اختيار واحد فقط: لا جمع بين مصر والحرمين ولا بين مجوّد ومرتّل */
+const FILTER_GROUPS = [
+  { key:"country", label:"الدولة",  opts:["مصر","الحرمين"] },
+  { key:"style",   label:"الأداء",  opts:["مجوّد","مرتّل"] },
+  { key:"riwayah", label:"الرواية", opts:["حفص","ورش"] }
+];
+const OPT_MATCH = {
   "مصر": r=>r.country === "مصر",
   "الحرمين": r=>r.country === "الحرمين",
   "مجوّد": r=>r.style === "مجود",
   "مرتّل": r=>r.style === "مرتل",
+  "حفص": r=>r.riwayah === "حفص",
   "ورش": r=>r.riwayah === "ورش"
 };
-function passesChip(r, chip){ const f = CHIP_MATCH[chip]; return f ? f(r) : true; }
-function passesFilters(r, skip){
-  for(const f of ui.filters){ if(f === skip) continue; if(!passesChip(r, f)) return false; }
+function passesOpt(r, opt){ const f = OPT_MATCH[opt]; return f ? f(r) : true; }
+function passesGroups(r, skipKey, override){
+  if(ui.favOnly && !r.isFavorite) return false;
+  for(const g of FILTER_GROUPS){
+    if(override && override.key === g.key){
+      if(override.value && !passesOpt(r, override.value)) return false;
+      continue;
+    }
+    if(g.key === skipKey) continue;
+    const v = ui.groups[g.key];
+    if(v && !passesOpt(r, v)) return false;
+  }
   return true;
 }
 function filteredReciters(){
-  return RECITERS.filter(r => passesFilters(r, null));
+  return RECITERS.filter(r => passesGroups(r, null, null));
 }
-const CHIP_GROUP = {"مصر":"country","الحرمين":"country","مجوّد":"style","مرتّل":"style","ورش":"riwayah"};
-function chipCount(chip){
-  if(chip === "الكل") return RECITERS.length;
-  const group = CHIP_GROUP[chip];
-  const others = [...ui.filters].filter(f => f !== chip && CHIP_GROUP[f] !== group);
-  return RECITERS.filter(r => others.every(f => passesChip(r, f)) && passesChip(r, chip)).length;
+/* كم قارئ سيعطيه هذا الاختيار مع بقية الاختيارات الحالية */
+function optCount(groupKey, opt){
+  return RECITERS.filter(r => passesGroups(r, groupKey, {key:groupKey, value:opt})).length;
 }
 
 let listItems = [], listOffsets = [], presentLetters = new Set();
@@ -1387,32 +1415,54 @@ function renderBody(){
 function renderBodyReciters(){
   const body = el("sheetBody");
   const favs = FAVOURITES.concat(RECENTS.filter(r=>!r.isFavorite));
-  const chips = CHIPS.map(c=>{
-    const on = c === "الكل" ? ui.filters.size === 0 : ui.filters.has(c);
-    return '<button class="fChip'+(on?" on":"")+'" data-chip="'+c+'">'+c+
-      '<span class="cnt">'+toAr(chipCount(c))+'</span></button>';
+
+  const groupRows = FILTER_GROUPS.map(g=>{
+    const cur = ui.groups[g.key];
+    const allCount = optCount(g.key, null);
+    const chips = ['<button class="fChip'+(cur===null?" on":"")+(allCount===0?" off":"")+'" data-g="'+g.key+'" data-opt="">الكل'+
+        '<span class="cnt">'+toAr(allCount)+'</span></button>']
+      .concat(g.opts.map(o=>{
+        const n = optCount(g.key, o);
+        return '<button class="fChip'+(cur===o?" on":"")+(n===0?" off":"")+'" data-g="'+g.key+'" data-opt="'+o+'"'+
+          (n===0?" disabled":"")+'>'+o+'<span class="cnt">'+toAr(n)+'</span></button>';
+      })).join("");
+    return '<div class="fRow"><span class="fLabel">'+g.label+'</span><div class="fChips">'+chips+'</div></div>';
   }).join("");
-  body.innerHTML =
-    '<div class="favLbl"><span>المفضلة والحديثة</span><span>'+toAr(favs.length)+' قارئ</span></div>'+
-    '<div class="favRow">'+favs.slice(0,14).map(r=>
+
+  const favCount = RECITERS.filter(r=>r.isFavorite && passesGroups(r,null,null)).length;
+  const picked = ui.mode === "new" && draft.reciterId
+    ? '<div class="pickedRow"><span class="prLbl">القارئ المختار</span><b>'+esc(BY_ID[draft.reciterId].name)+'</b><span class="prChk">✓</span></div>'
+    : "";
+
+  body.innerHTML = picked +
+    '<div class="favLbl"><span>'+(ui.favOnly ? "المفضلة فقط" : "المفضلة والحديثة")+'</span>'+
+      '<button class="favToggle'+(ui.favOnly?" on":"")+'" id="favToggle">★ المفضلة <b>'+toAr(favCount)+'</b></button></div>'+
+    (ui.favOnly ? "" : '<div class="favRow">'+favs.slice(0,14).map(r=>
       '<button class="favChip'+(r.id===live.reciterId?" on":"")+'" data-rec="'+r.id+'">'+
       '<span class="avatar">'+esc(r.shortName.replace(/^ال/,"").charAt(0))+'</span>'+
-      '<span class="fcName">'+esc(r.shortName)+'</span></button>').join("")+'</div>'+
-    '<div class="filterRow">'+chips+'</div>'+
+      '<span class="fcName">'+esc(r.shortName)+'</span></button>').join("")+'</div>')+
+    '<div class="fGroups">'+groupRows+'</div>'+
     '<div class="listWrap" id="listWrap"></div>';
   const host = el("scrubHost");
   host.classList.add("on");
   host.innerHTML = scrubberHtml();
 
-  body.querySelectorAll("[data-chip]").forEach(b=>{
+  body.querySelectorAll("[data-g]").forEach(b=>{
     b.addEventListener("click", ()=>{
-      const c = b.dataset.chip;
-      if(c === "الكل") ui.filters.clear();
-      else if(ui.filters.has(c)) ui.filters.delete(c);
-      else ui.filters.add(c);
-      setMode(meter.mode, "فلتر: " + (ui.filters.size ? [...ui.filters].join(" + ") : "الكل"));
+      if(b.disabled) return;
+      const g = b.dataset.g, opt = b.dataset.opt || null;
+      ui.groups[g] = opt;
+      const label = opt || "الكل";
+      setMode(meter.mode, "فلتر " + label + " · " + toAr(filteredReciters().length) + " قارئ");
       renderBodyReciters();
     });
+  });
+  const ft = el("favToggle");
+  if(ft) ft.addEventListener("click", ()=>{
+    ui.favOnly = !ui.favOnly;
+    if(ui.favOnly){ ui.groups = {"country":null,"style":null,"riwayah":null}; }
+    setMode(meter.mode, ui.favOnly ? "عرض المفضلة فقط" : "عرض كل القرّاء");
+    renderBodyReciters();
   });
   body.querySelectorAll("[data-rec]").forEach(b=>{
     b.addEventListener("click", ()=>chooseReciter(b.dataset.rec));
@@ -1496,14 +1546,18 @@ function renderBodySurah(){
     const s = SURAH_BY_ID[id];
     return '<button class="popChip'+(id===sel?" on":"")+'" data-sur="'+id+'">'+esc(s.name)+'</button>';
   }).join("");
-  body.innerHTML = '<div class="popRow">'+pop+'</div>'+
-    '<div class="secLabel">كل السور · '+toAr(SURAHS.length)+'</div>'+
+  const picked = ui.mode === "new"
+    ? '<div class="pickedRow"><span class="prLbl">القارئ</span><b>'+
+      esc((draft.reciterId ? BY_ID[draft.reciterId] : reciter()).name)+'</b><span class="prChk">✓</span></div>'
+    : "";
+  body.innerHTML = picked + '<div class="popRow">'+pop+'</div>'+
+    '<div class="secLabel"><span>كل السور</span><span>'+toAr(SURAHS.length)+' سورة</span></div>'+
     SURAHS.map(s=>{
-      const fam = FAMOUS[s.id] ? '<span class="famChip">آيات مشهورة</span>' : "";
       return '<button class="surRow'+(s.id===sel?" cur":"")+'" data-sur="'+s.id+'">'+
         '<span class="surNum">'+toAr(s.id)+'</span>'+
-        '<span class="surName">'+esc(s.name)+'</span>'+fam+
-        '<span class="surMeta">'+toAr(s.ayahs)+' آية</span></button>';
+        '<span class="surBody"><span class="surName">'+esc(s.name)+'</span>'+
+        '<span class="surMeta">'+esc(s.type)+' · '+toAr(s.ayahs)+' آية</span></span>'+
+        (s.id===sel?'<span class="surCheck">✓</span>':'')+'</button>';
     }).join("");
   body.querySelectorAll("[data-sur]").forEach(b=>b.addEventListener("click", ()=>chooseSurah(+b.dataset.sur)));
 }
@@ -2092,64 +2146,6 @@ function moveSel(dir){
 /* ============================================================
    O. SCENARIOS + METER HOOKS
    ============================================================ */
-function tapEl(node){
-  if(!node) return false;
-  node.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true}));
-  node.click();
-  return true;
-}
-function typeQuery(text, done){
-  const q = el("q");
-  q.value = ""; ui.query = "";
-  let i = 0;
-  const step = ()=>{
-    if(i >= text.length){ if(done) done(); return; }
-    q.value += text.charAt(i++);
-    bumpKey();
-    ui.query = q.value;
-    el("qClear").classList.add("on");
-    renderSheet();
-    setTimeout(step, 40);
-  };
-  step();
-}
-function pressEnter(){
-  el("q").dispatchEvent(new KeyboardEvent("keydown", {key:"Enter", bubbles:true}));
-}
-
-const SCENARIOS = {
-  hotswap(){
-    startMeter("Edit/Hot-Swap", "سيناريو ١: تبديل القارئ على نفس الآية");
-    live.playing = true; renderPlayer();
-    tapEl(el("segReciterBtn"));
-    setTimeout(()=>{
-      const row = document.querySelector('.favChip[data-rec="r0"]') || document.querySelector('.recRow[data-rec="r0"]');
-      if(row && row.scrollIntoView) row.scrollIntoView({block:"center"});
-      tapEl(row);
-    }, 430);
-  },
-  typo(){
-    startMeter("NL Parser", "سيناريو ٢: كتابة لقب فيه اختصار");
-    tapEl(el("quickBar"));
-    setTimeout(()=>typeQuery("باسط"), 420);
-  },
-  nl(){
-    startMeter("NL Parser", "سيناريو ٣: أمر كامل");
-    tapEl(el("quickBar"));
-    setTimeout(()=>typeQuery("الحصري الكهف 10", ()=>setTimeout(pressEnter, 90)), 420);
-  },
-  verse(){
-    startMeter("NL Parser", "سيناريو ٤: اختصار 2:255");
-    tapEl(el("quickBar"));
-    setTimeout(()=>typeQuery("2:255", ()=>setTimeout(pressEnter, 90)), 420);
-  },
-  juz(){
-    startMeter("NL Parser", "سيناريو ٥: قفز لجزء");
-    tapEl(el("quickBar"));
-    setTimeout(()=>typeQuery("جزء 30", ()=>setTimeout(pressEnter, 90)), 420);
-  }
-};
-
 /* ============================================================
    P. BOOT
    ============================================================ */
@@ -2170,7 +2166,8 @@ function bindApp(){
 
   el("segReciterBtn").addEventListener("click", ()=>openSheet("edit","reciters"));
   el("segSurahBtn").addEventListener("click", ()=>openSheet("edit","surah"));
-  el("segAyahBtn").addEventListener("click", ()=>openSheet("edit","ayah"));
+  /* في التعديل السريع مفيش منتقي آية: الضغط عليه يفتح الأمر الجديد على تبويب الآية */
+  el("segAyahBtn").addEventListener("click", ()=>openSheet("new","ayah"));
   el("quickBar").addEventListener("click", ()=>openSheet("new","reciters"));
 
   el("pFav").addEventListener("click", ()=>{
@@ -2188,9 +2185,7 @@ function bindApp(){
   el("panelClose").addEventListener("click", closePanel);
   el("panelScrim").addEventListener("click", closePanel);
 
-  document.querySelectorAll("[data-scen]").forEach(b=>{
-    b.addEventListener("click", ()=>{ const f = SCENARIOS[b.dataset.scen]; if(f) f(); });
-  });
+
 
   el("swAuto").addEventListener("click", ()=>{
     toggles.autoAdvance = !toggles.autoAdvance;
@@ -2228,10 +2223,10 @@ function boot(){
   bindApp();
   renderAll();
   startTicker();
-  window.__app = { live, ui, draft, toggles, meter, RECITERS, SURAHS, JUZ,
+  window.__app = { live, ui, draft, toggles, meter, RECITERS, SURAHS, JUZ, FILTER_GROUPS,
                    parseQuery, openSheet, closeSheet, setPlayback, swapReciter, runParsed,
-                   SCENARIOS, typeQuery, setQuery, chooseReciter, chooseSurah, chooseAyah, chooseJuz,
-                   filteredReciters, norm, listModel:()=>listItems };
+                   setQuery, chooseReciter, chooseSurah, chooseAyah, chooseJuz,
+                   filteredReciters, optCount, norm, listModel:()=>listItems };
 }
 boot();
 </script>
