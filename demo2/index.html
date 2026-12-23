@@ -1374,14 +1374,8 @@ let listItems = [], listOffsets = [], presentLetters = new Set();
 function buildListModel(list){
   const sorted = list.slice().sort((a,b)=> a.sortKey.localeCompare(b.sortKey, "ar"));
   const items = [];
-  const wellKnown = sorted.filter(r => r.id.charAt(0) === "r");
-  const others = sorted.filter(r => r.id.charAt(0) !== "r");
-  if(wellKnown.length){
-    items.push({t:"head", letter:"★", label:"القرّاء المشهورون", n:wellKnown.length});
-    wellKnown.forEach(r => items.push({t:"row", rec:r}));
-  }
   let cur = null;
-  for(const r of others){
+  for(const r of sorted){
     const L = r.sortKey.charAt(0);
     if(L !== cur){ items.push({t:"head", letter:L}); cur = L; }
     items.push({t:"row", rec:r});
@@ -1412,13 +1406,9 @@ function renderReciterList(list){
     listOffsets.push(y);
     if(it.t === "head"){
       y += 30;
-      if(it.label){
-        html += '<div class="recHead fam"><span>'+esc(it.letter)+'</span><em>'+esc(it.label)+' · '+toAr(it.n)+'</em></div>';
-      } else {
-        presentLetters.add(it.letter);
-        const n = list.filter(r=>r.sortKey.charAt(0) === it.letter).length;
-        html += '<div class="recHead"><span>'+esc(it.letter)+'</span><em>'+toAr(n)+' قارئ</em></div>';
-      }
+      presentLetters.add(it.letter);
+      const n = list.filter(r=>r.sortKey.charAt(0) === it.letter).length;
+      html += '<div class="recHead"><span>'+esc(it.letter)+'</span><em>'+toAr(n)+' قارئ</em></div>';
     }
     else { y += 54; html += rowHtml(it.rec); }
   }
