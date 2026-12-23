@@ -1,0 +1,1126 @@
+{
+ "meta": {
+  "generated": "2026-12-23",
+  "totalRecordings": 6073,
+  "totalReciters": 68,
+  "byKind": {
+   "radio": 4569,
+   "mahfil": 13,
+   "khatma": 1491
+  },
+  "completeSingleSurah": 550
+ },
+ "reciters": [
+  {
+   "slug": "محمود-خليل-الحصري",
+   "name": "محمود خليل الحصري",
+   "count": 858,
+   "complete": 29,
+   "byKind": {
+    "radio": 507,
+    "mahfil": 0,
+    "khatma": 351
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/محمود-خليل-الحصري.json",
+   "bytes": 253655
+  },
+  {
+   "slug": "محمد-صديق-المنشاوي",
+   "name": "محمد صديق المنشاوي",
+   "count": 847,
+   "complete": 46,
+   "byKind": {
+    "radio": 620,
+    "mahfil": 6,
+    "khatma": 221
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/محمد-صديق-المنشاوي.json",
+   "bytes": 295119
+  },
+  {
+   "slug": "عبد-الباسط-عبد-الصمد",
+   "name": "عبد الباسط عبد الصمد",
+   "count": 576,
+   "complete": 38,
+   "byKind": {
+    "radio": 336,
+    "mahfil": 2,
+    "khatma": 238
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/عبد-الباسط-عبد-الصمد.json",
+   "bytes": 175988
+  },
+  {
+   "slug": "كامل-يوسف-البهتيمي",
+   "name": "كامل يوسف البهتيمي",
+   "count": 314,
+   "complete": 32,
+   "byKind": {
+    "radio": 93,
+    "mahfil": 2,
+    "khatma": 219
+   },
+   "sources": [
+    "mazameer",
+    "misrquran",
+    "tilawah"
+   ],
+   "file": "recordings/كامل-يوسف-البهتيمي.json",
+   "bytes": 130453
+  },
+  {
+   "slug": "مصطفي-اسماعيل",
+   "name": "مصطفى إسماعيل",
+   "count": 260,
+   "complete": 27,
+   "byKind": {
+    "radio": 141,
+    "mahfil": 1,
+    "khatma": 118
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/مصطفي-اسماعيل.json",
+   "bytes": 83154
+  },
+  {
+   "slug": "احمد-احمد-نعينع",
+   "name": "أحمد أحمد نعينع",
+   "count": 222,
+   "complete": 3,
+   "byKind": {
+    "radio": 222,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/احمد-احمد-نعينع.json",
+   "bytes": 62943
+  },
+  {
+   "slug": "فرج-الله-الشاذلي",
+   "name": "فرج الله الشاذلي",
+   "count": 154,
+   "complete": 37,
+   "byKind": {
+    "radio": 124,
+    "mahfil": 0,
+    "khatma": 30
+   },
+   "sources": [
+    "misrquran",
+    "tilawah"
+   ],
+   "file": "recordings/فرج-الله-الشاذلي.json",
+   "bytes": 50566
+  },
+  {
+   "slug": "محمد-محمود-الطبلاوي",
+   "name": "محمد محمود الطبلاوي",
+   "count": 142,
+   "complete": 13,
+   "byKind": {
+    "radio": 139,
+    "mahfil": 0,
+    "khatma": 3
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/محمد-محمود-الطبلاوي.json",
+   "bytes": 34146
+  },
+  {
+   "slug": "محمود-علي-البنا",
+   "name": "محمود علي البنا",
+   "count": 137,
+   "complete": 26,
+   "byKind": {
+    "radio": 127,
+    "mahfil": 0,
+    "khatma": 10
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/محمود-علي-البنا.json",
+   "bytes": 37484
+  },
+  {
+   "slug": "صابر-عبد-الحكم",
+   "name": "صابر عبد الحكم",
+   "count": 129,
+   "complete": 129,
+   "byKind": {
+    "radio": 129,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "mazameer"
+   ],
+   "file": "recordings/صابر-عبد-الحكم.json",
+   "bytes": 35103
+  },
+  {
+   "slug": "الشحات-محمد-انور",
+   "name": "الشحات محمد أنور",
+   "count": 125,
+   "complete": 13,
+   "byKind": {
+    "radio": 114,
+    "mahfil": 1,
+    "khatma": 10
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/الشحات-محمد-انور.json",
+   "bytes": 36706
+  },
+  {
+   "slug": "حلمي-الجمل",
+   "name": "حلمي الجمل",
+   "count": 124,
+   "complete": 42,
+   "byKind": {
+    "radio": 108,
+    "mahfil": 0,
+    "khatma": 16
+   },
+   "sources": [
+    "misrquran",
+    "tilawah"
+   ],
+   "file": "recordings/حلمي-الجمل.json",
+   "bytes": 38570
+  },
+  {
+   "slug": "احمد-محمد-عامر",
+   "name": "القارئ أحمد محمد عامر",
+   "count": 119,
+   "complete": 0,
+   "byKind": {
+    "radio": 119,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/احمد-محمد-عامر.json",
+   "bytes": 32033
+  },
+  {
+   "slug": "محمود-حسين-منصور",
+   "name": "القارئ محمود حسين منصور",
+   "count": 108,
+   "complete": 1,
+   "byKind": {
+    "radio": 108,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمود-حسين-منصور.json",
+   "bytes": 30088
+  },
+  {
+   "slug": "محمد-الصيفي",
+   "name": "محمد الصيفي",
+   "count": 104,
+   "complete": 2,
+   "byKind": {
+    "radio": 35,
+    "mahfil": 0,
+    "khatma": 69
+   },
+   "sources": [
+    "misrquran",
+    "tilawah"
+   ],
+   "file": "recordings/محمد-الصيفي.json",
+   "bytes": 36726
+  },
+  {
+   "slug": "علي-حجاج-السويسي",
+   "name": "القارئ علي حجاج السويسي",
+   "count": 93,
+   "complete": 1,
+   "byKind": {
+    "radio": 93,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/علي-حجاج-السويسي.json",
+   "bytes": 25877
+  },
+  {
+   "slug": "محمود-عبد-الحكم",
+   "name": "محمود عبد الحكم",
+   "count": 92,
+   "complete": 7,
+   "byKind": {
+    "radio": 35,
+    "mahfil": 0,
+    "khatma": 57
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/محمود-عبد-الحكم.json",
+   "bytes": 25625
+  },
+  {
+   "slug": "عبد-الفتاح-الشعشاعي",
+   "name": "عبد الفتاح الشعشاعي",
+   "count": 90,
+   "complete": 0,
+   "byKind": {
+    "radio": 90,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عبد-الفتاح-الشعشاعي.json",
+   "bytes": 21009
+  },
+  {
+   "slug": "السيد-متولي",
+   "name": "السيد متولي",
+   "count": 83,
+   "complete": 7,
+   "byKind": {
+    "radio": 30,
+    "mahfil": 1,
+    "khatma": 52
+   },
+   "sources": [
+    "mazameer",
+    "misrquran",
+    "tilawah"
+   ],
+   "file": "recordings/السيد-متولي.json",
+   "bytes": 33180
+  },
+  {
+   "slug": "محمد-عبد-العزيز-حصان",
+   "name": "محمد عبدالعزيز حصان",
+   "count": 78,
+   "complete": 0,
+   "byKind": {
+    "radio": 78,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-عبد-العزيز-حصان.json",
+   "bytes": 17363
+  },
+  {
+   "slug": "محمود-صديق-المنشاوي",
+   "name": "محمود صديق المنشاوي",
+   "count": 76,
+   "complete": 6,
+   "byKind": {
+    "radio": 75,
+    "mahfil": 0,
+    "khatma": 1
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/محمود-صديق-المنشاوي.json",
+   "bytes": 23803
+  },
+  {
+   "slug": "ابو-العينين-شعيشع",
+   "name": "أبو العينين شعيشع",
+   "count": 76,
+   "complete": 25,
+   "byKind": {
+    "radio": 28,
+    "mahfil": 0,
+    "khatma": 48
+   },
+   "sources": [
+    "mazameer"
+   ],
+   "file": "recordings/ابو-العينين-شعيشع.json",
+   "bytes": 25405
+  },
+  {
+   "slug": "محمد-رفعت",
+   "name": "محمد رفعت",
+   "count": 70,
+   "complete": 7,
+   "byKind": {
+    "radio": 66,
+    "mahfil": 0,
+    "khatma": 4
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/محمد-رفعت.json",
+   "bytes": 16295
+  },
+  {
+   "slug": "ابراهيم-الشعشاعي",
+   "name": "إبراهيم الشعشاعي",
+   "count": 64,
+   "complete": 6,
+   "byKind": {
+    "radio": 63,
+    "mahfil": 0,
+    "khatma": 1
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/ابراهيم-الشعشاعي.json",
+   "bytes": 14538
+  },
+  {
+   "slug": "شعبان-عبد-العزيز-الصياد",
+   "name": "القارئ شعبان عبد العزيز الصياد",
+   "count": 56,
+   "complete": 0,
+   "byKind": {
+    "radio": 56,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/شعبان-عبد-العزيز-الصياد.json",
+   "bytes": 12832
+  },
+  {
+   "slug": "محمود-محمد-رمضان",
+   "name": "القارئ محمود محمد رمضان",
+   "count": 54,
+   "complete": 0,
+   "byKind": {
+    "radio": 54,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمود-محمد-رمضان.json",
+   "bytes": 11884
+  },
+  {
+   "slug": "منصور-الشامي-الدمنهوري",
+   "name": "القارئ منصور الشامي الدمنهوري",
+   "count": 51,
+   "complete": 0,
+   "byKind": {
+    "radio": 51,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/منصور-الشامي-الدمنهوري.json",
+   "bytes": 11434
+  },
+  {
+   "slug": "علي-محمود",
+   "name": "علي محمود",
+   "count": 51,
+   "complete": 9,
+   "byKind": {
+    "radio": 35,
+    "mahfil": 0,
+    "khatma": 16
+   },
+   "sources": [
+    "mazameer",
+    "misrquran",
+    "tilawah"
+   ],
+   "file": "recordings/علي-محمود.json",
+   "bytes": 14648
+  },
+  {
+   "slug": "محمد-احمد-بسيوني",
+   "name": "القارئ محمد أحمد بسيوني",
+   "count": 50,
+   "complete": 0,
+   "byKind": {
+    "radio": 50,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-احمد-بسيوني.json",
+   "bytes": 10883
+  },
+  {
+   "slug": "عبد-العزيز-علي-فرج",
+   "name": "القارئ عبد العزيز علي فرج",
+   "count": 50,
+   "complete": 0,
+   "byKind": {
+    "radio": 50,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عبد-العزيز-علي-فرج.json",
+   "bytes": 11666
+  },
+  {
+   "slug": "سيد-عبد-الشافي-هلال",
+   "name": "القارئ سيد عبد الشافي هلال",
+   "count": 45,
+   "complete": 1,
+   "byKind": {
+    "radio": 45,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/سيد-عبد-الشافي-هلال.json",
+   "bytes": 9910
+  },
+  {
+   "slug": "ابراهيم-المنصوري",
+   "name": "القارئ إبراهيم المنصوري",
+   "count": 45,
+   "complete": 0,
+   "byKind": {
+    "radio": 45,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/ابراهيم-المنصوري.json",
+   "bytes": 9798
+  },
+  {
+   "slug": "عبد-العظيم-زاهر",
+   "name": "عبدالعظيم زاهر",
+   "count": 45,
+   "complete": 15,
+   "byKind": {
+    "radio": 44,
+    "mahfil": 0,
+    "khatma": 1
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/عبد-العظيم-زاهر.json",
+   "bytes": 10520
+  },
+  {
+   "slug": "محمد-عبد-الحليم-سلامه",
+   "name": "القارئ محمد عبد الحليم سلامة",
+   "count": 42,
+   "complete": 0,
+   "byKind": {
+    "radio": 42,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-عبد-الحليم-سلامه.json",
+   "bytes": 9124
+  },
+  {
+   "slug": "احمد-الرزيقي",
+   "name": "القارئ أحمد الرزيقي",
+   "count": 40,
+   "complete": 2,
+   "byKind": {
+    "radio": 40,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/احمد-الرزيقي.json",
+   "bytes": 8994
+  },
+  {
+   "slug": "راغب-مصطفي-غلوش",
+   "name": "القارئ راغب مصطفى غلوش",
+   "count": 39,
+   "complete": 0,
+   "byKind": {
+    "radio": 39,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/راغب-مصطفي-غلوش.json",
+   "bytes": 9006
+  },
+  {
+   "slug": "محمود-محمد-الخشت",
+   "name": "القارئ محمود محمد الخشت",
+   "count": 38,
+   "complete": 0,
+   "byKind": {
+    "radio": 38,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمود-محمد-الخشت.json",
+   "bytes": 8467
+  },
+  {
+   "slug": "محمد-ساعي-نصر-الجرزاوي",
+   "name": "القارئ محمد ساعي نصر الجرزاوي",
+   "count": 36,
+   "complete": 0,
+   "byKind": {
+    "radio": 36,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-ساعي-نصر-الجرزاوي.json",
+   "bytes": 7972
+  },
+  {
+   "slug": "عبد-العاطي-ناصف",
+   "name": "عبدالعاطي ناصف",
+   "count": 33,
+   "complete": 3,
+   "byKind": {
+    "radio": 32,
+    "mahfil": 0,
+    "khatma": 1
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/عبد-العاطي-ناصف.json",
+   "bytes": 7589
+  },
+  {
+   "slug": "طه-الفشني",
+   "name": "طه الفشني",
+   "count": 32,
+   "complete": 16,
+   "byKind": {
+    "radio": 26,
+    "mahfil": 0,
+    "khatma": 6
+   },
+   "sources": [
+    "mazameer",
+    "misrquran"
+   ],
+   "file": "recordings/طه-الفشني.json",
+   "bytes": 8689
+  },
+  {
+   "slug": "محمود-اسماعيل-الشريف",
+   "name": "القارئ محمود إسماعيل الشريف",
+   "count": 31,
+   "complete": 1,
+   "byKind": {
+    "radio": 31,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمود-اسماعيل-الشريف.json",
+   "bytes": 6737
+  },
+  {
+   "slug": "محمد-احمد-شبيب",
+   "name": "القارئ محمد أحمد شبيب",
+   "count": 31,
+   "complete": 3,
+   "byKind": {
+    "radio": 31,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-احمد-شبيب.json",
+   "bytes": 6830
+  },
+  {
+   "slug": "حمدي-الزامل",
+   "name": "القارئ حمدي الزامل",
+   "count": 30,
+   "complete": 0,
+   "byKind": {
+    "radio": 30,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/حمدي-الزامل.json",
+   "bytes": 7041
+  },
+  {
+   "slug": "احمد-ابو-المعاطي",
+   "name": "القارئ أحمد أبو المعاطي",
+   "count": 30,
+   "complete": 0,
+   "byKind": {
+    "radio": 30,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/احمد-ابو-المعاطي.json",
+   "bytes": 6502
+  },
+  {
+   "slug": "عثمان-الشبراوي",
+   "name": "القارئ عثمان الشبراوي",
+   "count": 30,
+   "complete": 1,
+   "byKind": {
+    "radio": 30,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عثمان-الشبراوي.json",
+   "bytes": 6688
+  },
+  {
+   "slug": "عبد-الحميد-الباسوسي",
+   "name": "القارئ عبد الحميد الباسوسي",
+   "count": 29,
+   "complete": 0,
+   "byKind": {
+    "radio": 29,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عبد-الحميد-الباسوسي.json",
+   "bytes": 6439
+  },
+  {
+   "slug": "عبد-الرحمن-الدروي",
+   "name": "القارئ عبد الرحمن الدروي",
+   "count": 28,
+   "complete": 0,
+   "byKind": {
+    "radio": 28,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عبد-الرحمن-الدروي.json",
+   "bytes": 6227
+  },
+  {
+   "slug": "احمد-سليمان-السعدني",
+   "name": "القارئ أحمد سليمان السعدني",
+   "count": 25,
+   "complete": 0,
+   "byKind": {
+    "radio": 25,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/احمد-سليمان-السعدني.json",
+   "bytes": 5548
+  },
+  {
+   "slug": "محمود-ابو-الوفا-الصعيدي",
+   "name": "القارئ محمود أبو الوفا الصعيدي",
+   "count": 22,
+   "complete": 0,
+   "byKind": {
+    "radio": 22,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمود-ابو-الوفا-الصعيدي.json",
+   "bytes": 4976
+  },
+  {
+   "slug": "محمد-الليثي",
+   "name": "القارئ محمد الليثي",
+   "count": 22,
+   "complete": 0,
+   "byKind": {
+    "radio": 22,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-الليثي.json",
+   "bytes": 5239
+  },
+  {
+   "slug": "الحافظ-خليل-اسماعيل-العمر",
+   "name": "الحافظ خليل إسماعيل العمر",
+   "count": 20,
+   "complete": 1,
+   "byKind": {
+    "radio": 1,
+    "mahfil": 0,
+    "khatma": 19
+   },
+   "sources": [
+    "mazameer"
+   ],
+   "file": "recordings/الحافظ-خليل-اسماعيل-العمر.json",
+   "bytes": 5699
+  },
+  {
+   "slug": "ابراهيم-سليمان-الدرعه",
+   "name": "القارئ إبراهيم سليمان الدرعة",
+   "count": 15,
+   "complete": 0,
+   "byKind": {
+    "radio": 15,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/ابراهيم-سليمان-الدرعه.json",
+   "bytes": 3268
+  },
+  {
+   "slug": "محمدي-بحيري-عبد-الفتاح",
+   "name": "القارئ محمدي بحيري عبد الفتاح",
+   "count": 15,
+   "complete": 0,
+   "byKind": {
+    "radio": 15,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمدي-بحيري-عبد-الفتاح.json",
+   "bytes": 3376
+  },
+  {
+   "slug": "طه-النعماني",
+   "name": "القارئ طه النعماني",
+   "count": 14,
+   "complete": 0,
+   "byKind": {
+    "radio": 14,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/طه-النعماني.json",
+   "bytes": 3301
+  },
+  {
+   "slug": "ياسر-الشرقاوي",
+   "name": "القارئ ياسر الشرقاوي",
+   "count": 13,
+   "complete": 0,
+   "byKind": {
+    "radio": 13,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/ياسر-الشرقاوي.json",
+   "bytes": 3044
+  },
+  {
+   "slug": "هاشم-هيبه",
+   "name": "القارئ هاشم هيبه",
+   "count": 13,
+   "complete": 0,
+   "byKind": {
+    "radio": 13,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/هاشم-هيبه.json",
+   "bytes": 2886
+  },
+  {
+   "slug": "سيد-عطيه-ندا",
+   "name": "القارئ سيد عطية ندا",
+   "count": 11,
+   "complete": 0,
+   "byKind": {
+    "radio": 11,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/سيد-عطيه-ندا.json",
+   "bytes": 2434
+  },
+  {
+   "slug": "محمد-عبد-البصير",
+   "name": "القارئ محمد عبد البصير",
+   "count": 9,
+   "complete": 0,
+   "byKind": {
+    "radio": 9,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-عبد-البصير.json",
+   "bytes": 2130
+  },
+  {
+   "slug": "عبد-الناصر-حرك",
+   "name": "القارئ عبد الناصر حرك",
+   "count": 8,
+   "complete": 0,
+   "byKind": {
+    "radio": 8,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عبد-الناصر-حرك.json",
+   "bytes": 1810
+  },
+  {
+   "slug": "محمد-بدر-حسين",
+   "name": "القارئ محمد بدر حسين",
+   "count": 6,
+   "complete": 1,
+   "byKind": {
+    "radio": 6,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-بدر-حسين.json",
+   "bytes": 1547
+  },
+  {
+   "slug": "محمد-عطيه-حسب",
+   "name": "القارئ محمد عطية حسب",
+   "count": 6,
+   "complete": 0,
+   "byKind": {
+    "radio": 6,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-عطيه-حسب.json",
+   "bytes": 1343
+  },
+  {
+   "slug": "عبد-الفتاح-الطاروطي",
+   "name": "القارئ عبد الفتاح الطاروطي",
+   "count": 5,
+   "complete": 0,
+   "byKind": {
+    "radio": 5,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عبد-الفتاح-الطاروطي.json",
+   "bytes": 1626
+  },
+  {
+   "slug": "حجاج-الهنداوي",
+   "name": "القارئ حجاج الهنداوي",
+   "count": 4,
+   "complete": 0,
+   "byKind": {
+    "radio": 4,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/حجاج-الهنداوي.json",
+   "bytes": 1049
+  },
+  {
+   "slug": "محمد-السيد-السعدني",
+   "name": "محمد السيد السعدني",
+   "count": 3,
+   "complete": 0,
+   "byKind": {
+    "radio": 3,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-السيد-السعدني.json",
+   "bytes": 811
+  },
+  {
+   "slug": "صديق-السيد-المنشاوي",
+   "name": "صديق السيد المنشاوي",
+   "count": 2,
+   "complete": 0,
+   "byKind": {
+    "radio": 2,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/صديق-السيد-المنشاوي.json",
+   "bytes": 792
+  },
+  {
+   "slug": "عبد-الواحد-زكي-راضي",
+   "name": "القارئ عبد الواحد زكي راضي",
+   "count": 1,
+   "complete": 0,
+   "byKind": {
+    "radio": 1,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/عبد-الواحد-زكي-راضي.json",
+   "bytes": 300
+  },
+  {
+   "slug": "فتحي-قنديل",
+   "name": "القارئ فتحي قنديل",
+   "count": 1,
+   "complete": 0,
+   "byKind": {
+    "radio": 1,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/فتحي-قنديل.json",
+   "bytes": 284
+  },
+  {
+   "slug": "محمد-عبد-الحميد-عبد-الله",
+   "name": "القارئ محمد عبد الحميد عبد الله",
+   "count": 1,
+   "complete": 0,
+   "byKind": {
+    "radio": 1,
+    "mahfil": 0,
+    "khatma": 0
+   },
+   "sources": [
+    "misrquran"
+   ],
+   "file": "recordings/محمد-عبد-الحميد-عبد-الله.json",
+   "bytes": 298
+  }
+ ]
+}
