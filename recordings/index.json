@@ -1,12 +1,12 @@
 {
  "meta": {
   "generated": "2026-12-23",
-  "totalRecordings": 6073,
+  "totalRecordings": 6788,
   "totalReciters": 68,
   "byKind": {
-   "radio": 4529,
+   "radio": 5095,
    "mahfil": 13,
-   "khatma": 1531
+   "khatma": 1680
   },
   "completeSingleSurah": 283,
   "durationCheck": {
@@ -14,6 +14,12 @@
    "long": 73,
    "partial": 148,
    "cannot-tell": 10
+  },
+  "bySource": {
+   "tilawah": 485,
+   "archiveorg": 715,
+   "misrquran": 3640,
+   "mazameer": 1948
   }
  },
  "reciters": [
@@ -71,20 +77,21 @@
   {
    "slug": "كامل-يوسف-البهتيمي",
    "name": "كامل يوسف البهتيمي",
-   "count": 314,
+   "count": 343,
    "complete": 15,
    "byKind": {
-    "radio": 92,
+    "radio": 115,
     "mahfil": 2,
-    "khatma": 220
+    "khatma": 226
    },
    "sources": [
+    "archiveorg",
     "mazameer",
     "misrquran",
     "tilawah"
    ],
    "file": "recordings/كامل-يوسف-البهتيمي.json",
-   "bytes": 132014
+   "bytes": 148136
   },
   {
    "slug": "مصطفي-اسماعيل",
@@ -122,19 +129,20 @@
   {
    "slug": "فرج-الله-الشاذلي",
    "name": "فرج الله الشاذلي",
-   "count": 154,
+   "count": 160,
    "complete": 17,
    "byKind": {
     "radio": 123,
     "mahfil": 0,
-    "khatma": 31
+    "khatma": 37
    },
    "sources": [
+    "archiveorg",
     "misrquran",
     "tilawah"
    ],
    "file": "recordings/فرج-الله-الشاذلي.json",
-   "bytes": 52395
+   "bytes": 55400
   },
   {
    "slug": "محمد-محمود-الطبلاوي",
@@ -206,19 +214,20 @@
   {
    "slug": "حلمي-الجمل",
    "name": "حلمي الجمل",
-   "count": 124,
+   "count": 266,
    "complete": 13,
    "byKind": {
-    "radio": 106,
+    "radio": 209,
     "mahfil": 0,
-    "khatma": 18
+    "khatma": 57
    },
    "sources": [
+    "archiveorg",
     "misrquran",
     "tilawah"
    ],
    "file": "recordings/حلمي-الجمل.json",
-   "bytes": 40537
+   "bytes": 92878
   },
   {
    "slug": "احمد-محمد-عامر",
@@ -255,19 +264,20 @@
   {
    "slug": "محمد-الصيفي",
    "name": "محمد الصيفي",
-   "count": 104,
+   "count": 116,
    "complete": 0,
    "byKind": {
-    "radio": 33,
+    "radio": 41,
     "mahfil": 0,
-    "khatma": 71
+    "khatma": 75
    },
    "sources": [
+    "archiveorg",
     "misrquran",
     "tilawah"
    ],
    "file": "recordings/محمد-الصيفي.json",
-   "bytes": 36752
+   "bytes": 41290
   },
   {
    "slug": "علي-حجاج-السويسي",
@@ -288,19 +298,20 @@
   {
    "slug": "محمود-عبد-الحكم",
    "name": "محمود عبد الحكم",
-   "count": 92,
+   "count": 106,
    "complete": 1,
    "byKind": {
-    "radio": 32,
+    "radio": 46,
     "mahfil": 0,
     "khatma": 60
    },
    "sources": [
+    "archiveorg",
     "mazameer",
     "misrquran"
    ],
    "file": "recordings/محمود-عبد-الحكم.json",
-   "bytes": 25816
+   "bytes": 32092
   },
   {
    "slug": "عبد-الفتاح-الشعشاعي",
@@ -321,20 +332,21 @@
   {
    "slug": "السيد-متولي",
    "name": "السيد متولي",
-   "count": 83,
+   "count": 200,
    "complete": 1,
    "byKind": {
-    "radio": 30,
+    "radio": 130,
     "mahfil": 1,
-    "khatma": 52
+    "khatma": 69
    },
    "sources": [
+    "archiveorg",
     "mazameer",
     "misrquran",
     "tilawah"
    ],
    "file": "recordings/السيد-متولي.json",
-   "bytes": 33531
+   "bytes": 67245
   },
   {
    "slug": "محمد-عبد-العزيز-حصان",
@@ -372,35 +384,37 @@
   {
    "slug": "ابو-العينين-شعيشع",
    "name": "أبو العينين شعيشع",
-   "count": 76,
+   "count": 130,
    "complete": 8,
    "byKind": {
-    "radio": 28,
+    "radio": 37,
     "mahfil": 0,
-    "khatma": 48
+    "khatma": 93
    },
    "sources": [
+    "archiveorg",
     "mazameer"
    ],
    "file": "recordings/ابو-العينين-شعيشع.json",
-   "bytes": 26672
+   "bytes": 47930
   },
   {
    "slug": "محمد-رفعت",
    "name": "محمد رفعت",
-   "count": 70,
+   "count": 168,
    "complete": 1,
    "byKind": {
-    "radio": 66,
+    "radio": 151,
     "mahfil": 0,
-    "khatma": 4
+    "khatma": 17
    },
    "sources": [
+    "archiveorg",
     "mazameer",
     "misrquran"
    ],
    "file": "recordings/محمد-رفعت.json",
-   "bytes": 16634
+   "bytes": 44370
   },
   {
    "slug": "ابراهيم-الشعشاعي",
@@ -470,20 +484,21 @@
   {
    "slug": "علي-محمود",
    "name": "علي محمود",
-   "count": 51,
+   "count": 178,
    "complete": 3,
    "byKind": {
-    "radio": 35,
+    "radio": 144,
     "mahfil": 0,
-    "khatma": 16
+    "khatma": 34
    },
    "sources": [
+    "archiveorg",
     "mazameer",
     "misrquran",
     "tilawah"
    ],
    "file": "recordings/علي-محمود.json",
-   "bytes": 15098
+   "bytes": 56450
   },
   {
    "slug": "محمد-احمد-بسيوني",
@@ -666,19 +681,20 @@
   {
    "slug": "طه-الفشني",
    "name": "طه الفشني",
-   "count": 32,
+   "count": 148,
    "complete": 6,
    "byKind": {
-    "radio": 26,
+    "radio": 141,
     "mahfil": 0,
-    "khatma": 6
+    "khatma": 7
    },
    "sources": [
+    "archiveorg",
     "mazameer",
     "misrquran"
    ],
    "file": "recordings/طه-الفشني.json",
-   "bytes": 9490
+   "bytes": 46184
   },
   {
    "slug": "محمود-اسماعيل-الشريف",
