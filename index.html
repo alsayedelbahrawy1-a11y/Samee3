@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-pF/kjd1uYEu64Cz4tfw4cHto+ynSE+Gj38/m67/5rCk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-gxTY+Y2go5v8OE74zhnwYMOJ3lqOFE+alTqIbWFgqhs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com; connect-src 'self' blob: https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -3543,7 +3543,7 @@ function renderOfflineSheet(){
   $("offTotalSize").textContent=fmtMB(state.offlineMeta.reduce((a,x)=>a+(x.size||0),0));
   const grp={}; state.offlineMeta.forEach(x=>{ if(!grp[x.recId]) grp[x.recId]={recId:x.recId,recName:x.recName,recStyle:x.recStyle,items:[],size:0}; grp[x.recId].items.push(x); grp[x.recId].size+=x.size||0; });
   const ga=Object.values(grp);
-  $("offlineSavedList").innerHTML=ga.length?ga.map(g=>`<div class="menu-row" style="background:var(--gold-soft);border-color:var(--gold)"><div><strong>${esc(g.recName)} · ${esc(g.recStyle)}</strong><small>${toAr(g.items.length)} سورة · ${fmtMB(g.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn primary" data-play-off="${esc(g.recId)}:${esc(g.items[0].surah)}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-rec-off="${esc(g.recId)}">حذف الكل</button></div></div>`+[...g.items].sort((a,b)=>a.surah-b.surah).slice(0,12).map(it=>`<div class="menu-row"><div><strong>سورة ${getSurah(it.surah)[1]}</strong><small>${fmtMB(it.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn" data-play-off="${esc(it.recId)}:${esc(it.surah)}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-off="${esc(it.key)}">حذف</button></div></div>`).join("")).join(""):`<div class="loading-box" style="padding:18px">لا توجد تسجيلات محمّلة</div>`;
+  $("offlineSavedList").innerHTML=ga.length?ga.map(g=>{ const armed=state.offRecDeleteArm===g.recId; return `<div class="menu-row" style="background:var(--gold-soft);border-color:var(--gold)"><div><strong>${esc(g.recName)} · ${esc(g.recStyle)}</strong><small>${toAr(g.items.length)} سورة · ${fmtMB(g.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn primary" data-play-off="${esc(g.recId)}:${esc(g.items[0].surah)}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-rec-off="${esc(g.recId)}">${armed?"متأكد؟ احذف":"حذف الكل"}</button></div></div>`+[...g.items].sort((a,b)=>a.surah-b.surah).slice(0,12).map(it=>`<div class="menu-row"><div><strong>سورة ${getSurah(it.surah)[1]}</strong><small>${fmtMB(it.size)}</small></div><div style="display:flex;gap:5px"><button type="button" class="tiny-btn" data-play-off="${esc(it.recId)}:${esc(it.surah)}">تشغيل</button><button type="button" class="tiny-btn danger" data-del-off="${esc(it.key)}">حذف</button></div></div>`).join(""); }).join(""):`<div class="loading-box" style="padding:18px">لا توجد تسجيلات محمّلة</div>`;
 }
 
 /* =============== PAGE RENDERING & MODES =============== */
@@ -3623,7 +3623,13 @@ async function renderPages(curlDir){
   try{
     const datas=await Promise.all(pages.map(fetchQcfPage)); if(visiblePages().join(",")!==rKey) return;
     const need=new Set(); datas.forEach(d=>{ if(d.font) need.add(d.font); (d.lines||[]).forEach(l=>(l.words||[]).forEach(w=>{ if(w.font) need.add(w.font); })); });
-    const ok=await Promise.all([...need].map(ensureFont)); if(visiblePages().join(",")!==rKey) return; if(ok.some(x=>!x)) throw new Error("fh");
+    const needList=[...need];
+    const ok=await Promise.all(needList.map(ensureFont)); if(visiblePages().join(",")!==rKey) return;
+    /* خط أساسي واحد فشل = الصفحة مش هتترسم صح. خط ثانوي فشل (عناوين) مش سبب
+       لرمي كل الخطوط والرجوع لخط بديل بيكسر الحفظ والتسميع. */
+    const primary=new Set(datas.map(d=>d.font).filter(Boolean));
+    const hardFail=needList.some((f,i)=>primary.has(f)&&!ok[i]);
+    if(hardFail) throw new Error("fh");
     state.hifzWords=[]; state.hifzIdx=0;
     pages.forEach((p,i)=>{ const c=sw.querySelector(`.page-col[data-page="${p}"] .page-lines`); if(c) c.innerHTML=buildLinesHTML(datas[i]); });
     updateTopMeta(pages); requestAnimationFrame(()=>{ fitAllPages(); setTimeout(fitAllPages,80); setTimeout(fitAllPages,260); });
@@ -3698,13 +3704,17 @@ async function toggleRecord(){
 
 /* =============== RECITERS & SHEETS =============== */
 let recSearchT=null;
+let recLiveTok=0, tafsirTok=0;
 async function renderReciters(){
   const q=normAr($("recSearch").value), box=$("recitersList"), hint=$("recLiveHint"); hint.classList.add("hidden");
   if(state.recCat==="live"){
+    const myTok=++recLiveTok;
     box.innerHTML=`<div class="loading-box" style="padding:18px"><div class="spinner"></div>جارٍ الجلب…</div>`;
     try{
       const url=q?`${MP3Q_API}/reciters?q=${encodeURIComponent($("recSearch").value.trim())}&locale=ar`:`${MP3Q_API}/reciters?locale=ar&all=true`;
-      const items=extractArray(await fetch(url).then(r=>r.json())).map(normalizeV4Reciter).slice(0,80);
+      const rr=await fetch(url); if(!rr.ok) throw new Error("live_http_"+rr.status);
+      const items=extractArray(await rr.json()).map(normalizeV4Reciter).slice(0,80);
+      if(myTok!==recLiveTok) return;   /* بحث قديم وصل متأخر — مايغطّيش على الأحدث */
       hint.classList.remove("hidden"); hint.textContent=`${toAr(items.length)} قارئًا — تلاوة متصلة`;
       box.innerHTML=items.map(it=>{ const dc=(it.recs[0]&&it.recs[0].fullCode)||`${it.code}/r1`, st=(it.recs[0]&&it.recs[0].style)||"مرتل", sel=state.reciterId===`live_${it.code}`; return `<button type="button" class="pick-item ${sel?"active":""}" data-pick-live="${esc(it.code)}" data-live-name="${esc(it.name)}" data-live-code="${esc(dc)}" data-live-style="${esc(st)}"><div><strong>${esc(it.name)}</strong><span>${esc(st)} · متصل</span></div><span class="pill ${sel?"active":""}">${sel?"✓":"اختيار"}</span></button>`; }).join("")||`<div class="loading-box">لا نتائج</div>`;
     }catch(e){ box.innerHTML=`<div class="loading-box">تعذّر البحث</div>`; } return;
@@ -3740,7 +3750,17 @@ function renderJuzs(){ const c=juzByPage(state.page); $("juzList").innerHTML=JUZ
 function renderHizbs(){ const c=hizbByPage(state.page); $("hizbList").innerHTML=HIZB_PAGES.map((p,i)=>`<button type="button" class="pick-item ${c===i+1?"active":""}" data-go-p="${p}"><div><strong>الحزب ${toAr(i+1)}</strong><span>الجزء ${toAr(Math.floor(i/2)+1)} · ${surahByPage(p)[1]}</span></div><span>${toAr(p)}</span></button>`).join(""); }
 function renderBms(){ $("bmSheetList").innerHTML=state.bookmarks.length?`<div class="menu-list">${state.bookmarks.map((b,i)=>`<div class="menu-row"><button type="button" style="text-align:right;flex:1" data-go-p="${Number(b.page)}"><strong>${esc(b.label)}</strong><small>ص ${toAr(b.page)}</small></button><button type="button" class="tiny-btn danger" data-del-bm="${i}">حذف</button></div>`).join("")}</div>`:`<div class="loading-box" style="padding:18px">لا توجد علامات</div>`; }
 async function openTafsir(vk){ const [s,a]=parseVK(vk); state.tafsirCtx={vk,text:getAyahTextFromCache(vk)}; $("tafsirTitle").textContent=`تفسير ${getSurah(s)[1]}: ${toAr(a)}`; $("tafsirBookSel").value=state.tafsirBook; openSheet("tafsir"); await loadTafsirBody(); }
-async function loadTafsirBody(){ const [s,a]=parseVK(state.tafsirCtx.vk); $("tafsirAyahText").textContent=state.tafsirCtx.text||`${getSurah(s)[1]}: ${toAr(a)}`; $("tafsirBody").textContent="جارٍ التحميل…"; try{ const m=await fetchTafsir(s,state.tafsirBook); $("tafsirBody").textContent=m[a]||"غير متوفر."; }catch(e){ $("tafsirBody").textContent="تعذّر التحميل — جرّب الميسر."; } }
+async function loadTafsirBody(){
+  const myTok=++tafsirTok;
+  const [s,a]=parseVK(state.tafsirCtx.vk);
+  $("tafsirAyahText").textContent=state.tafsirCtx.text||`${getSurah(s)[1]}: ${toAr(a)}`;
+  $("tafsirBody").textContent="جارٍ التحميل…";
+  try{
+    const m=await fetchTafsir(s,state.tafsirBook);
+    if(myTok!==tafsirTok) return;   /* رد قديم وصل متأخر — مايغطّيش على الأحدث */
+    $("tafsirBody").textContent=m[a]||"غير متوفر.";
+  }catch(e){ if(myTok===tafsirTok) $("tafsirBody").textContent="تعذّر التحميل — جرّب الميسر."; }
+}
 function khSanitize(list){
   return (Array.isArray(list)?list:[]).filter(k=>k&&typeof k==="object"&&Array.isArray(k.items)).map(k=>({
     id:String(k.id||("kh_"+Math.random().toString(36).slice(2))),
@@ -3837,7 +3857,18 @@ document.addEventListener("click", async e=>{
   if(d.pickLive){ clearFullConfirm(); const id=`live_${d.pickLive}`, obj={id,egypt:false,c:"",shortName:d.liveName.split(" ").slice(0,2).join(" "),name:d.liveName,style:d.liveStyle,mp3q:d.liveCode,keys:[]}; if(!state.customReciters.find(r=>r.id===id)) state.customReciters.push(obj); state.reciterId=id; state.activeRecId=null; state.audioMode="idle"; save(); updateAudioButtons(); closeSheet("sheet-reciters"); if(audioAllowed()) playVK(state.curVK); toast(obj.name); return; }
   if(d.playOff){ clearFullConfirm(); const [rId,sN]=d.playOff.split(":"); state.reciterId=rId; state.activeRecId=null; state.audioMode="idle"; state.page=getSurah(+sN)[4]; save(); closeSheet("sheet-offline"); setMode("listen", true); playVK(`${sN}:1`); return; }
   if(d.delOff){ await idbDelAudioWithMeta(d.delOff); await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
-  if(d.delRecOff){ for(const it of state.offlineMeta.filter(x=>x.recId===d.delRecOff)){ await idbDelAudioWithMeta(it.key); } await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return; }
+  if(d.delRecOff){
+    /* حذف كل تحميلات قارئ بضغطة واحدة كان بيمسح جيجا بالغلط — دوسة تنضيف، دوسة تأكيد */
+    if(state.offRecDeleteArm!==d.delRecOff){
+      state.offRecDeleteArm=d.delRecOff;
+      clearTimeout(state.offRecArmTimer);
+      state.offRecArmTimer=setTimeout(()=>{ if(state.offRecDeleteArm===d.delRecOff){ state.offRecDeleteArm=null; try{ renderOfflineSheet(); }catch(e){} } },6000);
+      renderOfflineSheet(); toast("دوسة تانية على «متأكد؟ احذف» تمسح كل تحميلات القارئ ده"); return;
+    }
+    state.offRecDeleteArm=null; clearTimeout(state.offRecArmTimer);
+    for(const it of state.offlineMeta.filter(x=>x.recId===d.delRecOff)){ await idbDelAudioWithMeta(it.key); }
+    await refreshOfflineMeta(); renderOfflineSheet(); updateAudioButtons(); toast("تم الحذف"); return;
+  }
   if(d.khp){ $("khDays").value=d.khp; document.querySelectorAll("[data-khp]").forEach(p=>p.classList.toggle("active",p.dataset.khp===d.khp)); return; }
 
   switch(d.act){
@@ -3937,7 +3968,7 @@ const T3_KEY="samee3_tasmee3_cfg";
 let T3_CFG=parseObj(store.get(T3_KEY));
 const T3={mod:null,modP:null,refReady:false,ready:false,session:null,mic:null,
   words:[],widx:new Map(),ord:new Map(),marks:new Map(),
-  running:false,busy:false,aborted:false,ended:false,
+  running:false,busy:false,aborted:false,ended:false,gen:0,
   thr:Math.max(1,Number(T3_CFG.thr)||2),tier:T3_CFG.tier==="lite"?"lite":"full",
   tick:null,t0:0,
   passage:null,range:null,
@@ -4454,6 +4485,7 @@ function t3EnterPage(){
   document.body.classList.add("mode-tasmee3");
 }
 async function t3ExitPage(skipRestore){
+  T3.gen=(T3.gen||0)+1;   /* أي t3Begin شغال بيشوف الرمز اتغيّر ويقف */
   t3Flush();
   clearInterval(T3.tick);
   if(T3.mic){ const m=T3.mic; T3.mic=null; try{ await Promise.race([m.stop(), new Promise(r=>setTimeout(r,1200))]); }catch(e){} }
@@ -4602,12 +4634,18 @@ function t3PickSurah(segs){
 async function t3Begin(opts){
   opts=opts||{};
   if(T3.running||T3.busy) return null;
+  /* رمز الجلسة: الخروج أثناء تنزيل الموديل لازم يلغي البدء، مش يرجّعنا للتسميع
+     لوحده بعد ما التنزيل يخلص */
+  const gen=T3.gen||0;
+  const stale=()=>gen!==(T3.gen||0);
   if(!opts.feed) micStopPlayback();   /* أي تسميع بيقفل التلاوة الأول */
   if($("sheet-t3res")) closeSheet("sheet-t3res");
   if(!T3.mod){ try{ await t3Load(); }catch(e){ toast("مشكلة: "+t3Err(e)); if(!opts.feed) micRestorePlayback(); return null; } }
+  if(stale()) return null;
   T3.busy=true;
   try{
     const p=await t3PagePassage(opts.range||null);
+    if(stale()) return null;
     if(!p){ toast("الصفحة لسه بتتحمّل — جرّب بعد ثانية"); if(!opts.feed) micRestorePlayback(); return null; }
     if((p.segments||[]).length>1&&!opts.oneSurah){
       T3.busy=false;
@@ -4621,6 +4659,7 @@ async function t3Begin(opts){
       if(!T3.mod.hasReference()){
         t3Note("بننزّل نص القرآن للمقارنة… (مرة واحدة)");
         await T3.mod.loadReference(pc=>t3Note(`بننزّل النص المرجعي… ${toAr(Math.round(pc*100))}٪`));
+        if(stale()){ t3Note(""); return null; }
       }
       T3.refReady=true;
     }
@@ -4629,6 +4668,7 @@ async function t3Begin(opts){
       const stage=pr.stage==="model"?"الموديل":pr.stage==="warmup"?"التجهيز":"النص";
       t3Note(`بننزّل ${stage}… ${toAr(Math.round(pr.fraction*100))}٪`);
     });
+    if(stale()){ t3Note(""); return null; }
     T3.ready=true;
     t3Note("");
     T3.passage=p;
@@ -4667,6 +4707,7 @@ async function t3Begin(opts){
     t3EnterPage();
     renderPages(0);
     await new Promise(r=>setTimeout(r,200));
+    if(stale()) return null;
     t3Paint();
     t3UpdateChip(); t3RenderRes();
     const _startSeg=(i)=>{ const sg=T3.segments[i];
