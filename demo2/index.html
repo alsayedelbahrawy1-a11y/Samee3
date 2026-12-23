@@ -1169,7 +1169,7 @@ const PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4
 
 function renderPlayer(){
   const r = reciter(), s = surah();
-  el("pAvatar").textContent = r.shortName.replace(/^ال/,"").charAt(0);
+  el("pAvatar").textContent = r.sortKey.charAt(0);
   el("pName").textContent = r.name;
   el("pMeta").textContent = r.style + " · " + r.riwayah + " · " + r.country;
   el("pFav").textContent = r.isFavorite ? "★" : "☆";
@@ -1365,7 +1365,7 @@ function rowHtml(r){
   if(r.riwayah === "ورش") tags.push('<span class="tag w">ورش</span>');
   if(!r.hasAyahSync) tags.push('<span class="tag n">بدون مزامنة</span>');
   return '<button class="recRow'+(isCur?" cur":"")+(isSel?" sel":"")+'" data-rec="'+r.id+'">'+
-    '<span class="avatar">'+esc(r.shortName.replace(/^ال/,"").charAt(0))+'</span>'+
+    '<span class="avatar">'+esc(r.sortKey.charAt(0))+'</span>'+
     '<span class="rInfo"><span class="rName">'+esc(r.name)+'</span>'+
     '<span class="rMeta">'+esc(r.style+" · "+r.riwayah+" · "+r.country)+'</span></span>'+
     '<span class="rTags">'+tags.join("")+'</span></button>';
