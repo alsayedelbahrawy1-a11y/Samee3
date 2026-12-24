@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-RQU3C0XLoq3ffQZMHABmZROGWgzw/zg2wqfv9Q+Hhno='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://archive.org https://*.archive.org https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://media.assabile.com https://media.way2quran.com https://www.mazameer.com https://mazameer.com https://eu2.contabostorage.com; connect-src 'self' blob: https://archive.org https://*.archive.org https://api.misrquran.gov.eg https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-yZNraCOUAMEgL0MNCxm2kcGkB15YnRWmS9AYNaitx7s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://archive.org https://*.archive.org https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://media.assabile.com https://media.way2quran.com https://www.mazameer.com https://mazameer.com https://eu2.contabostorage.com; connect-src 'self' blob: https://archive.org https://*.archive.org https://api.misrquran.gov.eg https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -5761,7 +5761,7 @@ const SEL = (function(){
 /* ================= التسجيلات: إذاعة ومحفل وختمة ================= */
 const REC_URL="recordings/index.json";
 const REC_KIND={radio:"إذاعة",mahfil:"محفل",khatma:"ختمة",rare:"تلاوة نادرة"};
-const recState={idx:null,cur:null,items:null,busy:false};
+const recState={idx:null,cur:null,items:null,busy:false,savedKeys:new Set()};
 function recFmt(s){ if(!s) return ""; const m=Math.floor(s/60), sec=s%60; const mm=Math.floor(m/60)>0?(Math.floor(m/60)+":"+String(m%60).padStart(2,"0")):String(m); return toAr(mm)+":"+toAr(String(sec).padStart(2,"0")); }
 function recEsc(s){ return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function recShowSheet(){ document.querySelectorAll(".sheet-bg.open").forEach(s=>s.classList.remove("open")); const el=$("sheet-recordings"); if(el) el.classList.add("open"); }
@@ -5787,8 +5787,9 @@ async function recDownload(it){
     const blob=await r.blob();
     const db=await openIDB();
     await new Promise((res,rej)=>{ const tx=db.transaction(ST_AUDIO,"readwrite"); tx.objectStore(ST_AUDIO).put({key:recSavedKey(it),blob,savedAt:Date.now(),title:it.title}); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); });
+    recState.savedKeys.add(recKey(it));
     toast("التسجيل اتحفظ — هيشتغل بدون نت");
-    recRenderItems();
+    if(recState.favOnly) recRenderFavs(); else recRenderItems();
   }catch(e){
     toast("المصدر ده مش بيسمح بالتحميل من المتصفح");
   }
@@ -5798,11 +5799,12 @@ function recRow(r,i){
   const dur=r.durSec?recFmt(r.durSec):"";
   const whole=(r.complete===true)?'<span class="sel-tag">سورة كاملة</span>':"";
   const unnamed=(r.unnamed===true)?'<span class="sel-tag w">غير مسمّى</span>':"";
+  const saved=(recState.savedKeys&&recState.savedKeys.has(recKey(r)))?'<span class="sel-tag">محفوظ</span>':"";
   const playable=!!r.url||!!r.ref;
   const fav=recIsFav(r);
   const tag=playable?'<span class="pill">'+(r.url?'تشغيل':'إذاعة')+'</span>':'<span class="sel-tag w">مفيش مصدر</span>';
   const dl=r.url?'<button type="button" class="rec-ico" data-rec-dl="'+i+'" title="تحميل">⤓</button>':'<span class="rec-ico off" title="تسجيل إذاعي مشفّر — مينفعش يتحفظ كملف">⤓</span>';
-  return '<div class="pick-item '+(playable?'':'dim')+'"><button type="button" class="rec-main" data-rec-play="'+i+'" '+(playable?'':'disabled')+'><div><strong>'+recEsc(r.title)+'</strong><span class="sel-meta">'+kind+(dur?' · '+dur:'')+' · '+whole+unnamed+'</span></div>'+tag+'</button>'
+  return '<div class="pick-item '+(playable?'':'dim')+'"><button type="button" class="rec-main" data-rec-play="'+i+'" '+(playable?'':'disabled')+'><div><strong>'+recEsc(r.title)+'</strong><span class="sel-meta">'+kind+(dur?' · '+dur:'')+' · '+whole+unnamed+saved+'</span></div>'+tag+'</button>'
     +'<button type="button" class="rec-ico '+(fav?'on':'')+'" data-rec-fav="'+i+'" title="المفضلة">'+(fav?'★':'☆')+'</button>'+dl+'</div>';
 }
 function recRenderIndex(){
