@@ -1,13 +1,13 @@
 {
  "meta": {
   "generated": "2026-12-23",
-  "totalRecordings": 8870,
+  "totalRecordings": 9639,
   "totalReciters": 68,
   "byKind": {
    "radio": 4529,
    "mahfil": 30,
    "khatma": 1680,
-   "rare": 2631
+   "rare": 3400
   },
   "completeSingleSurah": 706,
   "durationCheck": {
@@ -18,10 +18,11 @@
   },
   "bySource": {
    "tilawah": 485,
-   "archiveorg": 2797,
+   "archiveorg": 3566,
    "misrquran": 3640,
    "mazameer": 1948
-  }
+  },
+  "unnamed": 769
  },
  "reciters": [
   {
@@ -81,13 +82,13 @@
   {
    "slug": "كامل-يوسف-البهتيمي",
    "name": "كامل يوسف البهتيمي",
-   "count": 343,
+   "count": 702,
    "complete": 15,
    "byKind": {
     "radio": 92,
     "mahfil": 2,
     "khatma": 226,
-    "rare": 23
+    "rare": 382
    },
    "sources": [
     "archiveorg",
@@ -96,7 +97,7 @@
     "tilawah"
    ],
    "file": "recordings/كامل-يوسف-البهتيمي.json",
-   "bytes": 157543
+   "bytes": 310743
   },
   {
    "slug": "مصطفي-اسماعيل",
@@ -226,13 +227,13 @@
   {
    "slug": "حلمي-الجمل",
    "name": "حلمي الجمل",
-   "count": 266,
+   "count": 423,
    "complete": 13,
    "byKind": {
     "radio": 106,
     "mahfil": 0,
     "khatma": 57,
-    "rare": 103
+    "rare": 260
    },
    "sources": [
     "archiveorg",
@@ -240,7 +241,7 @@
     "tilawah"
    ],
    "file": "recordings/حلمي-الجمل.json",
-   "bytes": 109639
+   "bytes": 173045
   },
   {
    "slug": "احمد-محمد-عامر",
@@ -279,13 +280,13 @@
   {
    "slug": "محمد-الصيفي",
    "name": "محمد الصيفي",
-   "count": 116,
+   "count": 184,
    "complete": 0,
    "byKind": {
     "radio": 33,
     "mahfil": 0,
     "khatma": 75,
-    "rare": 8
+    "rare": 76
    },
    "sources": [
     "archiveorg",
@@ -293,7 +294,7 @@
     "tilawah"
    ],
    "file": "recordings/محمد-الصيفي.json",
-   "bytes": 42796
+   "bytes": 70805
   },
   {
    "slug": "علي-حجاج-السويسي",
@@ -371,19 +372,20 @@
   {
    "slug": "محمد-عبد-العزيز-حصان",
    "name": "محمد عبدالعزيز حصان",
-   "count": 78,
+   "count": 191,
    "complete": 0,
    "byKind": {
     "radio": 78,
     "mahfil": 0,
     "khatma": 0,
-    "rare": 0
+    "rare": 113
    },
    "sources": [
+    "archiveorg",
     "misrquran"
    ],
    "file": "recordings/محمد-عبد-العزيز-حصان.json",
-   "bytes": 17363
+   "bytes": 51040
   },
   {
    "slug": "محمود-صديق-المنشاوي",
@@ -703,20 +705,21 @@
   {
    "slug": "عبد-العاطي-ناصف",
    "name": "عبدالعاطي ناصف",
-   "count": 33,
+   "count": 105,
    "complete": 2,
    "byKind": {
     "radio": 32,
     "mahfil": 0,
     "khatma": 1,
-    "rare": 0
+    "rare": 72
    },
    "sources": [
+    "archiveorg",
     "mazameer",
     "misrquran"
    ],
    "file": "recordings/عبد-العاطي-ناصف.json",
-   "bytes": 7737
+   "bytes": 37632
   },
   {
    "slug": "طه-الفشني",
