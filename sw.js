@@ -3,13 +3,18 @@
    القاعدة: HTML دائمًا من الشبكة الأول (لو فيه نت)، والكاش بديل.
    أي نشر جديد بياخد الأولوية على طول، والكاش القديم بيتشال في activate. */
 
-const BUILD = "v77";                       /* بيتغيّر مع كل نشر */
+const BUILD = "v78";                       /* بيتغيّر مع كل نشر */
 const SHELL_CACHE = "samee3-shell-" + BUILD;
 const RUNTIME_CACHE = "samee3-runtime-" + BUILD;
 const SHELL = [
   "./",
   "./index.html",
-  "./samee3-asr.js"
+  "./samee3-asr.js",
+  "./manifest.webmanifest",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-512-maskable.png",
+  "./icons/apple-touch-icon.png"
 ];
 const NET_TIMEOUT = 3500;                   /* أقصى انتظار للشبكة قبل الكاش */
 
