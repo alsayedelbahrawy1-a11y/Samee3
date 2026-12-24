@@ -1,23 +1,24 @@
 {
  "meta": {
   "generated": "2026-12-23",
-  "totalRecordings": 6788,
+  "totalRecordings": 8870,
   "totalReciters": 68,
   "byKind": {
-   "radio": 5095,
-   "mahfil": 13,
-   "khatma": 1680
+   "radio": 4529,
+   "mahfil": 30,
+   "khatma": 1680,
+   "rare": 2631
   },
-  "completeSingleSurah": 283,
+  "completeSingleSurah": 706,
   "durationCheck": {
-   "verified": 283,
-   "long": 73,
-   "partial": 148,
+   "verified": 706,
+   "long": 317,
+   "partial": 422,
    "cannot-tell": 10
   },
   "bySource": {
    "tilawah": 485,
-   "archiveorg": 715,
+   "archiveorg": 2797,
    "misrquran": 3640,
    "mazameer": 1948
   }
@@ -31,7 +32,8 @@
    "byKind": {
     "radio": 490,
     "mahfil": 0,
-    "khatma": 368
+    "khatma": 368,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -48,7 +50,8 @@
    "byKind": {
     "radio": 618,
     "mahfil": 6,
-    "khatma": 223
+    "khatma": 223,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -65,7 +68,8 @@
    "byKind": {
     "radio": 327,
     "mahfil": 2,
-    "khatma": 247
+    "khatma": 247,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -80,9 +84,10 @@
    "count": 343,
    "complete": 15,
    "byKind": {
-    "radio": 115,
+    "radio": 92,
     "mahfil": 2,
-    "khatma": 226
+    "khatma": 226,
+    "rare": 23
    },
    "sources": [
     "archiveorg",
@@ -91,7 +96,7 @@
     "tilawah"
    ],
    "file": "recordings/كامل-يوسف-البهتيمي.json",
-   "bytes": 148136
+   "bytes": 157543
   },
   {
    "slug": "مصطفي-اسماعيل",
@@ -101,7 +106,8 @@
    "byKind": {
     "radio": 139,
     "mahfil": 1,
-    "khatma": 120
+    "khatma": 120,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -118,7 +124,8 @@
    "byKind": {
     "radio": 222,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -129,12 +136,13 @@
   {
    "slug": "فرج-الله-الشاذلي",
    "name": "فرج الله الشاذلي",
-   "count": 160,
-   "complete": 17,
+   "count": 300,
+   "complete": 49,
    "byKind": {
     "radio": 123,
     "mahfil": 0,
-    "khatma": 37
+    "khatma": 37,
+    "rare": 140
    },
    "sources": [
     "archiveorg",
@@ -142,7 +150,7 @@
     "tilawah"
    ],
    "file": "recordings/فرج-الله-الشاذلي.json",
-   "bytes": 55400
+   "bytes": 115864
   },
   {
    "slug": "محمد-محمود-الطبلاوي",
@@ -152,7 +160,8 @@
    "byKind": {
     "radio": 138,
     "mahfil": 0,
-    "khatma": 4
+    "khatma": 4,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -169,7 +178,8 @@
    "byKind": {
     "radio": 127,
     "mahfil": 0,
-    "khatma": 10
+    "khatma": 10,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -186,7 +196,8 @@
    "byKind": {
     "radio": 129,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "mazameer"
@@ -202,7 +213,8 @@
    "byKind": {
     "radio": 114,
     "mahfil": 1,
-    "khatma": 10
+    "khatma": 10,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -217,9 +229,10 @@
    "count": 266,
    "complete": 13,
    "byKind": {
-    "radio": 209,
+    "radio": 106,
     "mahfil": 0,
-    "khatma": 57
+    "khatma": 57,
+    "rare": 103
    },
    "sources": [
     "archiveorg",
@@ -227,7 +240,7 @@
     "tilawah"
    ],
    "file": "recordings/حلمي-الجمل.json",
-   "bytes": 92878
+   "bytes": 109639
   },
   {
    "slug": "احمد-محمد-عامر",
@@ -237,7 +250,8 @@
    "byKind": {
     "radio": 119,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -253,7 +267,8 @@
    "byKind": {
     "radio": 108,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -267,9 +282,10 @@
    "count": 116,
    "complete": 0,
    "byKind": {
-    "radio": 41,
+    "radio": 33,
     "mahfil": 0,
-    "khatma": 75
+    "khatma": 75,
+    "rare": 8
    },
    "sources": [
     "archiveorg",
@@ -277,7 +293,7 @@
     "tilawah"
    ],
    "file": "recordings/محمد-الصيفي.json",
-   "bytes": 41290
+   "bytes": 42796
   },
   {
    "slug": "علي-حجاج-السويسي",
@@ -287,7 +303,8 @@
    "byKind": {
     "radio": 93,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -301,9 +318,10 @@
    "count": 106,
    "complete": 1,
    "byKind": {
-    "radio": 46,
+    "radio": 32,
     "mahfil": 0,
-    "khatma": 60
+    "khatma": 60,
+    "rare": 14
    },
    "sources": [
     "archiveorg",
@@ -311,7 +329,7 @@
     "misrquran"
    ],
    "file": "recordings/محمود-عبد-الحكم.json",
-   "bytes": 32092
+   "bytes": 35246
   },
   {
    "slug": "عبد-الفتاح-الشعشاعي",
@@ -321,7 +339,8 @@
    "byKind": {
     "radio": 90,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -332,12 +351,13 @@
   {
    "slug": "السيد-متولي",
    "name": "السيد متولي",
-   "count": 200,
-   "complete": 1,
+   "count": 1818,
+   "complete": 346,
    "byKind": {
-    "radio": 130,
-    "mahfil": 1,
-    "khatma": 69
+    "radio": 30,
+    "mahfil": 15,
+    "khatma": 69,
+    "rare": 1704
    },
    "sources": [
     "archiveorg",
@@ -346,7 +366,7 @@
     "tilawah"
    ],
    "file": "recordings/السيد-متولي.json",
-   "bytes": 67245
+   "bytes": 898236
   },
   {
    "slug": "محمد-عبد-العزيز-حصان",
@@ -356,7 +376,8 @@
    "byKind": {
     "radio": 78,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -372,7 +393,8 @@
    "byKind": {
     "radio": 75,
     "mahfil": 0,
-    "khatma": 1
+    "khatma": 1,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -384,29 +406,31 @@
   {
    "slug": "ابو-العينين-شعيشع",
    "name": "أبو العينين شعيشع",
-   "count": 130,
-   "complete": 8,
+   "count": 365,
+   "complete": 54,
    "byKind": {
-    "radio": 37,
-    "mahfil": 0,
-    "khatma": 93
+    "radio": 28,
+    "mahfil": 2,
+    "khatma": 93,
+    "rare": 242
    },
    "sources": [
     "archiveorg",
     "mazameer"
    ],
    "file": "recordings/ابو-العينين-شعيشع.json",
-   "bytes": 47930
+   "bytes": 143193
   },
   {
    "slug": "محمد-رفعت",
    "name": "محمد رفعت",
-   "count": 168,
+   "count": 257,
    "complete": 1,
    "byKind": {
-    "radio": 151,
-    "mahfil": 0,
-    "khatma": 17
+    "radio": 66,
+    "mahfil": 1,
+    "khatma": 17,
+    "rare": 173
    },
    "sources": [
     "archiveorg",
@@ -414,7 +438,7 @@
     "misrquran"
    ],
    "file": "recordings/محمد-رفعت.json",
-   "bytes": 44370
+   "bytes": 125908
   },
   {
    "slug": "ابراهيم-الشعشاعي",
@@ -424,7 +448,8 @@
    "byKind": {
     "radio": 63,
     "mahfil": 0,
-    "khatma": 1
+    "khatma": 1,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -441,7 +466,8 @@
    "byKind": {
     "radio": 56,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -457,7 +483,8 @@
    "byKind": {
     "radio": 54,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -473,7 +500,8 @@
    "byKind": {
     "radio": 51,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -487,9 +515,10 @@
    "count": 178,
    "complete": 3,
    "byKind": {
-    "radio": 144,
+    "radio": 35,
     "mahfil": 0,
-    "khatma": 34
+    "khatma": 34,
+    "rare": 109
    },
    "sources": [
     "archiveorg",
@@ -498,7 +527,7 @@
     "tilawah"
    ],
    "file": "recordings/علي-محمود.json",
-   "bytes": 56450
+   "bytes": 56941
   },
   {
    "slug": "محمد-احمد-بسيوني",
@@ -508,7 +537,8 @@
    "byKind": {
     "radio": 50,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -524,7 +554,8 @@
    "byKind": {
     "radio": 50,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -540,7 +571,8 @@
    "byKind": {
     "radio": 45,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -556,7 +588,8 @@
    "byKind": {
     "radio": 45,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -572,7 +605,8 @@
    "byKind": {
     "radio": 44,
     "mahfil": 0,
-    "khatma": 1
+    "khatma": 1,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -589,7 +623,8 @@
    "byKind": {
     "radio": 42,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -605,7 +640,8 @@
    "byKind": {
     "radio": 40,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -621,7 +657,8 @@
    "byKind": {
     "radio": 39,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -637,7 +674,8 @@
    "byKind": {
     "radio": 38,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -653,7 +691,8 @@
    "byKind": {
     "radio": 36,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -669,7 +708,8 @@
    "byKind": {
     "radio": 32,
     "mahfil": 0,
-    "khatma": 1
+    "khatma": 1,
+    "rare": 0
    },
    "sources": [
     "mazameer",
@@ -684,9 +724,10 @@
    "count": 148,
    "complete": 6,
    "byKind": {
-    "radio": 141,
+    "radio": 26,
     "mahfil": 0,
-    "khatma": 7
+    "khatma": 7,
+    "rare": 115
    },
    "sources": [
     "archiveorg",
@@ -694,7 +735,7 @@
     "misrquran"
    ],
    "file": "recordings/طه-الفشني.json",
-   "bytes": 46184
+   "bytes": 55869
   },
   {
    "slug": "محمود-اسماعيل-الشريف",
@@ -704,7 +745,8 @@
    "byKind": {
     "radio": 31,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -720,7 +762,8 @@
    "byKind": {
     "radio": 31,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -736,7 +779,8 @@
    "byKind": {
     "radio": 30,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -752,7 +796,8 @@
    "byKind": {
     "radio": 30,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -768,7 +813,8 @@
    "byKind": {
     "radio": 30,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -784,7 +830,8 @@
    "byKind": {
     "radio": 29,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -800,7 +847,8 @@
    "byKind": {
     "radio": 28,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -816,7 +864,8 @@
    "byKind": {
     "radio": 25,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -832,7 +881,8 @@
    "byKind": {
     "radio": 22,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -848,7 +898,8 @@
    "byKind": {
     "radio": 22,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -864,7 +915,8 @@
    "byKind": {
     "radio": 1,
     "mahfil": 0,
-    "khatma": 19
+    "khatma": 19,
+    "rare": 0
    },
    "sources": [
     "mazameer"
@@ -880,7 +932,8 @@
    "byKind": {
     "radio": 15,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -896,7 +949,8 @@
    "byKind": {
     "radio": 15,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -912,7 +966,8 @@
    "byKind": {
     "radio": 14,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -928,7 +983,8 @@
    "byKind": {
     "radio": 13,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -944,7 +1000,8 @@
    "byKind": {
     "radio": 13,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -960,7 +1017,8 @@
    "byKind": {
     "radio": 11,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -976,7 +1034,8 @@
    "byKind": {
     "radio": 9,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -992,7 +1051,8 @@
    "byKind": {
     "radio": 8,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1008,7 +1068,8 @@
    "byKind": {
     "radio": 6,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1024,7 +1085,8 @@
    "byKind": {
     "radio": 6,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1040,7 +1102,8 @@
    "byKind": {
     "radio": 5,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1056,7 +1119,8 @@
    "byKind": {
     "radio": 4,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1072,7 +1136,8 @@
    "byKind": {
     "radio": 3,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1088,7 +1153,8 @@
    "byKind": {
     "radio": 2,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1104,7 +1170,8 @@
    "byKind": {
     "radio": 1,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1120,7 +1187,8 @@
    "byKind": {
     "radio": 1,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"
@@ -1136,7 +1204,8 @@
    "byKind": {
     "radio": 1,
     "mahfil": 0,
-    "khatma": 0
+    "khatma": 0,
+    "rare": 0
    },
    "sources": [
     "misrquran"

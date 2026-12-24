@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-B5KDqoTfA9/d3g3T5Z+45kPHEQoJOGefwJm3ki1LAXs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://archive.org https://*.archive.org https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://media.assabile.com https://media.way2quran.com https://www.mazameer.com https://mazameer.com https://eu2.contabostorage.com; connect-src 'self' blob: https://api.misrquran.gov.eg https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://tilawa.dev 'sha256-MKg9B4hJAm6pHqpgBTw730lc6iHnenm9cH1GJIE1VCk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://archive.org https://*.archive.org https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://media.assabile.com https://media.way2quran.com https://www.mazameer.com https://mazameer.com https://eu2.contabostorage.com; connect-src 'self' blob: https://archive.org https://*.archive.org https://api.misrquran.gov.eg https://service.webvideocore.net https://cdnvideo.webvideocore.net https://cdnvideobak.webvideocore.net https://cdnvideobak2.webvideocore.net https://api.alquran.cloud https://api.mp3quran.net https://*.mp3quran.net https://everyayah.com https://audio.qurancdn.com https://tilawa.dev https://cdn.jsdelivr.net https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b46'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fffdf7'%3E%D8%B3%3C/text%3E%3C/svg%3E">
@@ -65,6 +65,13 @@ svg{display:block;flex-shrink:0}
 .rec-tab:active{background:var(--surface-2)}
 .sel-note{padding:8px 10px;color:var(--muted);font-size:.85rem;line-height:1.6}
 .pick-item.dim{opacity:.55}
+.rec-entry{display:none;margin-inline-start:8px;padding:3px 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--primary);font-weight:700;font-size:.82rem;align-items:center}
+.rec-entry:active{background:var(--surface-2)}
+.pick-item:has(.rec-main){display:flex;align-items:center;gap:6px}
+.rec-main{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;background:none;border:0;padding:0}
+.rec-ico{width:30px;height:30px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:1rem;line-height:1}
+.rec-ico.on{color:#C59B43;border-color:#C59B43}
+.rec-ico.off{opacity:.35}
 .hdr-round-btn{width:29px;height:29px;border-radius:50%;border:1.3px solid var(--border);color:var(--gold);display:inline-flex;align-items:center;justify-content:center;background:var(--surface);transition:.16s;position:relative}
 .hdr-round-btn:hover{background:var(--gold-soft);border-color:var(--gold)}
 .hdr-round-btn.ai-active{border-color:var(--primary);color:var(--primary)}
@@ -408,8 +415,8 @@ html,body{overflow-x:hidden}
         <button type="button" data-mode="reader" class="active">القارئ</button>
         <button type="button" data-mode="listen">المستمع</button>
         <button type="button" data-mode="hifz">الحافظ</button>
-        <button type="button" id="btnRecordings" class="rec-tab">التسجيلات</button>
       </div>
+      <button type="button" id="btnRecordings" class="rec-entry">التسجيلات ›</button>
       <button type="button" class="hdr-round-btn" id="topMicBtn" title="أمر صوتي أو تسميع فوري" aria-label="ميكروفون">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>
       </button>
@@ -1737,6 +1744,8 @@ function toggleFavRec(){
 }
 function updateAudioButtons(){
   const r=getReciter();
+  const _be=$("btnRecordings"); if(_be) _be.style.display=(state.mode==="listen")?"inline-flex":"none";
+
   const _ln=$("lblRecName"), _ls=$("lblRecStyle");
   const _rec=(state.audioMode==="recording"&&state.recLabel)?state.recLabel:null;
   if(_ln) _ln.textContent=_rec?"تسجيل":r.shortName;
@@ -5751,27 +5760,67 @@ const SEL = (function(){
 })();
 /* ================= التسجيلات: إذاعة ومحفل وختمة ================= */
 const REC_URL="recordings/index.json";
-const REC_KIND={radio:"إذاعة",mahfil:"محفل",khatma:"ختمة"};
+const REC_KIND={radio:"إذاعة",mahfil:"محفل",khatma:"ختمة",rare:"تلاوة نادرة"};
 const recState={idx:null,cur:null,items:null,busy:false};
 function recFmt(s){ if(!s) return ""; const m=Math.floor(s/60), sec=s%60; const mm=Math.floor(m/60)>0?(Math.floor(m/60)+":"+String(m%60).padStart(2,"0")):String(m); return toAr(mm)+":"+toAr(String(sec).padStart(2,"0")); }
 function recEsc(s){ return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function recShowSheet(){ document.querySelectorAll(".sheet-bg.open").forEach(s=>s.classList.remove("open")); const el=$("sheet-recordings"); if(el) el.classList.add("open"); }
+/* مفضلة التسجيلات + التحميل */
+const REC_FAV_KEY="samee3.recfavs.v1";
+function recFavs(){ try{ return JSON.parse(localStorage.getItem(REC_FAV_KEY)||"[]"); }catch(e){ return []; } }
+function recKey(it){ return (it.src||"")+"|"+(it.url||it.ref||"")+"|"+(it.title||""); }
+function recIsFav(it){ return recFavs().some(x=>x.k===recKey(it)); }
+function recToggleFav(it,reciter){
+  const k=recKey(it); const list=recFavs(); const i=list.findIndex(x=>x.k===k);
+  if(i>=0){ list.splice(i,1); toast("شيلنا التسجيل من المفضلة"); }
+  else { list.unshift({k,title:it.title,kind:it.kind,durSec:it.durSec,url:it.url||null,ref:it.ref||null,src:it.src,reciter:reciter||""}); toast("التسجيل في المفضلة"); }
+  try{ localStorage.setItem(REC_FAV_KEY,JSON.stringify(list.slice(0,300))); }catch(e){}
+  if(recState.favOnly) recRenderFavs(); else recRenderItems();
+}
+function recSavedKey(it){ return "rec:"+recKey(it).slice(0,120); }
+async function recIsSaved(it){ return !!(await idbGet(ST_AUDIO, recSavedKey(it))); }
+async function recDownload(it){
+  if(!it.url){ toast("التسجيل ده إذاعة مشفّرة — مينفعش يتحفظ كملف واحد"); return; }
+  toast("بنحمّل التسجيل…");
+  try{
+    const r=await fetch(it.url); if(!r.ok) throw new Error("http");
+    const blob=await r.blob();
+    const db=await openIDB();
+    await new Promise((res,rej)=>{ const tx=db.transaction(ST_AUDIO,"readwrite"); tx.objectStore(ST_AUDIO).put({key:recSavedKey(it),blob,savedAt:Date.now(),title:it.title}); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); });
+    toast("التسجيل اتحفظ — هيشتغل بدون نت");
+    recRenderItems();
+  }catch(e){
+    toast("المصدر ده مش بيسمح بالتحميل من المتصفح");
+  }
+}
+function recRow(r,i){
+  const kind=REC_KIND[r.kind]||r.kind;
+  const dur=r.durSec?recFmt(r.durSec):"";
+  const whole=(r.complete===true)?'<span class="sel-tag">سورة كاملة</span>':"";
+  const playable=!!r.url||!!r.ref;
+  const fav=recIsFav(r);
+  const tag=playable?'<span class="pill">'+(r.url?'تشغيل':'إذاعة')+'</span>':'<span class="sel-tag w">مفيش مصدر</span>';
+  const dl=r.url?'<button type="button" class="rec-ico" data-rec-dl="'+i+'" title="تحميل">⤓</button>':'<span class="rec-ico off" title="تسجيل إذاعي مشفّر — مينفعش يتحفظ كملف">⤓</span>';
+  return '<div class="pick-item '+(playable?'':'dim')+'"><button type="button" class="rec-main" data-rec-play="'+i+'" '+(playable?'':'disabled')+'><div><strong>'+recEsc(r.title)+'</strong><span class="sel-meta">'+kind+(dur?' · '+dur:'')+' · '+whole+'</span></div>'+tag+'</button>'
+    +'<button type="button" class="rec-ico '+(fav?'on':'')+'" data-rec-fav="'+i+'" title="المفضلة">'+(fav?'★':'☆')+'</button>'+dl+'</div>';
+}
 function recRenderIndex(){
   const b=$("recBody"); if(!b) return;
   if(!recState.idx){ b.innerHTML='<div class="sel-note">بنحمّل قائمة التسجيلات…</div>'; return; }
+  const favN=recFavs().length;
   const rows=recState.idx.reciters.map(r=>'<button type="button" class="pick-item" data-rec-open="'+recEsc(r.slug)+'"><div><strong>'+recEsc(r.name)+' <span class="sel-ctry">'+toAr(r.count)+' تسجيل</span></strong><span class="sel-meta">'+recEsc(r.sources.join(" · "))+(r.complete?' · '+toAr(r.complete)+' سورة كاملة مؤكدة':'')+'</span></div><span class="pill">فتح</span></button>').join("");
-  b.innerHTML='<div class="sel-note">تسجيلات أداء — من غير توقيتات، مفيش تظليل آية. اختار شيخًا لعرض تسجيلاته.</div>'+rows;
+  b.innerHTML='<div class="sel-note">تسجيلات أداء — من غير توقيتات، مفيش تظليل آية. اختار شيخًا لعرض تسجيلاته.</div>'
+    +'<div class="sel-chips" style="padding:0 10px 8px"><button type="button" class="sel-chip '+(recState.favOnly?"on":"")+'" data-rec-favonly="1">★ المفضلة فقط <b>'+toAr(favN)+'</b></button></div>'+rows;
+}
+function recRenderFavs(){
+  const b=$("recBody"); if(!b) return;
+  const list=recFavs();
+  const rows=list.map((f,i)=>'<div class="pick-item"><button type="button" class="rec-main" data-rec-favplay="'+i+'"><div><strong>'+recEsc(f.title)+'</strong><span class="sel-meta">'+recEsc(f.reciter||"")+' · '+(REC_KIND[f.kind]||"")+(f.durSec?' · '+recFmt(f.durSec):'')+'</span></div><span class="pill">'+(f.url?'تشغيل':'إذاعة')+'</span></button><button type="button" class="rec-ico on" data-rec-favdel="'+i+'" title="شيل من المفضلة">★</button>'+(f.url?'<button type="button" class="rec-ico" data-rec-favdl="'+i+'" title="تحميل">⤓</button>':'<span class="rec-ico off" title="تسجيل إذاعي مشفّر — مينفعش يتحفظ كملف">⤓</span>')+'</div>').join("");
+  b.innerHTML='<div class="sel-note"><button type="button" class="tiny-btn" data-rec-back="1">‹ كل الشيخ</button> المفضلة · '+toAr(list.length)+' تسجيل</div>'+(rows||'<div class="sel-note">مفيش تسجيلات في المفضلة لسه.</div>');
 }
 function recRenderItems(){
   const b=$("recBody"); if(!b||!recState.items) return;
-  const list=recState.items.recordings.map((r,i)=>{
-    const kind=REC_KIND[r.kind]||r.kind;
-    const dur=r.durSec?recFmt(r.durSec):"";
-    const whole=(r.complete===true)?'<span class="sel-tag">سورة كاملة</span>':"";
-    const playable=!!r.url||!!r.ref;
-    const tag=playable?'<span class="pill">'+(r.url?'تشغيل':'إذاعة')+'</span>':'<span class="sel-tag w">مفيش مصدر</span>';
-    return '<button type="button" class="pick-item '+(playable?'':'dim')+'" data-rec-play="'+i+'" '+(playable?'':'disabled')+'><div><strong>'+recEsc(r.title)+'</strong><span class="sel-meta">'+kind+(dur?' · '+dur:'')+' · '+whole+'</span></div>'+tag+'</button>';
-  }).join("");
+  const list=recState.items.recordings.map((r,i)=>recRow(r,i)).join("");
   b.innerHTML='<div class="sel-note"><button type="button" class="tiny-btn" data-rec-back="1">‹ كل الشيخ</button> '+recEsc(recState.items.name)+' · '+toAr(recState.items.count)+' تسجيل</div>'+list;
 }
 async function recOpenIndex(){
@@ -5835,10 +5884,14 @@ async function recPlayRadio(it){
     updateAudioButtons();
   }
 }
+function recPlayItem(it){ if(!it) return; if(!it.url&&it.ref){ recPlayRadio(it); return; } if(!it.url) return; recPlayUrl(it); }
 function recPlay(i){
   const it=recState.items&&recState.items.recordings[i]; if(!it) return;
   if(!it.url&&it.ref){ recPlayRadio(it); return; }
   if(!it.url) return;
+  recPlayUrl(it);
+}
+function recPlayUrl(it){
   clearFade(); state.recLabel=(REC_KIND[it.kind]||"")+" · "+(it.title||"").slice(0,28);
   state.audioMode="recording"; state.activeTimings=[]; state.activeSurah=null; state.activeRecId=null;
   audioEl.src=it.url; audioEl.volume=1; audioEl.playbackRate=1;
@@ -5848,9 +5901,15 @@ function recPlay(i){
   toast("تسجيل "+(REC_KIND[it.kind]||"")+" — من غير توقيتات، مفيش تظليل آية");
 }
 document.addEventListener("click",e=>{
-  if(e.target.closest("#btnRecordings")){ recOpenIndex(); return; }
-  const op=e.target.closest("[data-rec-open]"); if(op){ recOpenReciter(op.dataset.recOpen); return; }
-  if(e.target.closest("[data-rec-back]")){ recState.items=null; recRenderIndex(); return; }
+  if(e.target.closest("#btnRecordings")){ recState.favOnly=false; recOpenIndex(); return; }
+  const op=e.target.closest("[data-rec-open]"); if(op){ recState.favOnly=false; recOpenReciter(op.dataset.recOpen); return; }
+  if(e.target.closest("[data-rec-back]")){ recState.items=null; recState.favOnly=false; recRenderIndex(); return; }
+  if(e.target.closest("[data-rec-favonly]")){ recState.favOnly=true; recState.items=null; recRenderFavs(); return; }
+  const fv=e.target.closest("[data-rec-fav]"); if(fv){ const i=+fv.dataset.recFav; const it=recState.items&&recState.items.recordings[i]; if(it) recToggleFav(it, recState.items.name); return; }
+  const dl=e.target.closest("[data-rec-dl]"); if(dl){ const i=+dl.dataset.recDl; const it=recState.items&&recState.items.recordings[i]; if(it) recDownload(it); return; }
+  const fp=e.target.closest("[data-rec-favplay]"); if(fp){ const f=recFavs()[+fp.dataset.recFavplay]; if(f) recPlayItem(f); return; }
+  const fd=e.target.closest("[data-rec-favdel]"); if(fd){ const list=recFavs(); const f=list[+fd.dataset.recFavdel]; if(f){ const i=list.findIndex(x=>x.k===f.k); if(i>=0){ list.splice(i,1); localStorage.setItem(REC_FAV_KEY,JSON.stringify(list)); toast("شيلنا التسجيل من المفضلة"); recRenderFavs(); } } return; }
+  const fdl=e.target.closest("[data-rec-favdl]"); if(fdl){ const f=recFavs()[+fdl.dataset.recFavdl]; if(f) recDownload(f); return; }
   const pl=e.target.closest("[data-rec-play]"); if(pl){ recPlay(+pl.dataset.recPlay); return; }
 });
 
